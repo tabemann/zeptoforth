@@ -2126,6 +2126,9 @@ forth set-current
 
 \ Inner case of [else]
 : [else]-case ( -- )
+  over c@ [char] " = if
+    drop 1+ source drop - >parse ! [char] " skip-esc-string exit
+  then
   case
     s" [if]" ofstrcase 1+ endof
     s" [else]" ofstrcase 1- dup if 1+ then endof
