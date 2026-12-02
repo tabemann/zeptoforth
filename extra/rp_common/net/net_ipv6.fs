@@ -2569,6 +2569,10 @@ begin-module net-ipv6
       method send-ipv6-syn-ack
       ( ipv6-0 ipv6-1 ipv6-2 ipv6-3 addr bytes endpoint self -- ) 
 
+      \ Send an IPv6 TCP RST packet in response to a SYN packet
+      method send-ipv6-rst-for-syn-packet
+      ( src-0 src-1 src-2 src-3 dest-0 dest-1 dest-2 dest-3 addr bytes self -- )
+
       \ Send an IPv6 TCP RST packet in response to a packet
       method send-ipv6-rst-for-packet
       ( src-0 src-1 src-2 src-3 dest-0 dest-1 dest-2 dest-3 addr bytes self -- )
@@ -3549,7 +3553,7 @@ begin-module net-ipv6
         [: send-ipv6-syn-ack ;] endpoint with-endpoint
       else
         drop src-0 src-1 src-2 src-3 dest-0 dest-1 dest-2 dest-3 addr bytes
-        self send-ipv6-rst-for-packet
+        self send-ipv6-rst-for-syn-packet
       then
 
     ; define process-ipv6-syn-packet
@@ -3599,6 +3603,26 @@ begin-module net-ipv6
 
     ; define send-ipv6-syn-ack
 
+    \ Send an IPv6 TCP RST packet in response to a SYN packet
+    :noname
+      { src-0 src-1 src-2 src-3 dest-0 dest-1 dest-2 dest-3 addr bytes self -- }
+
+      src-0 src-1 src-2 src-3
+      addr tcp-src-port h@ rev16
+      dest-0 dest-1 dest-2 dest-3
+      addr tcp-dest-port h@ rev16
+      0
+      addr tcp-seq-no @ rev 1+
+      0
+      [ TCP_RST TCP_ACK or ] literal
+      src-0 src-1 src-2 src-3 self address-map lookup-mac-addr-by-ipv6 if
+        self send-ipv6-basic-tcp
+      else
+        2drop 2drop 2drop 2drop 2drop 2drop 2drop 2drop \ Should never happen
+      then
+      
+    ; define send-ipv6-rst-for-syn-packet
+
     \ Send an IPv6 TCP RST packet in response to a packet
     :noname
       { src-0 src-1 src-2 src-3 dest-0 dest-1 dest-2 dest-3 addr bytes self -- }
@@ -3607,7 +3631,7 @@ begin-module net-ipv6
       addr tcp-src-port h@ rev16
       dest-0 dest-1 dest-2 dest-3
       addr tcp-dest-port h@ rev16
-      prandom
+      addr tcp-ack-no @ rev
       addr tcp-seq-no @ rev
       0
       TCP_RST

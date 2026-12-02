@@ -2478,7 +2478,10 @@ begin-module net-ipv4
       method send-syn ( endpoint self -- )
       
       \ Send an IPv4 TCP SYN+ACK packet
-      method send-ipv4-syn-ack ( src-addr addr bytes endpoint self -- ) 
+      method send-ipv4-syn-ack ( src-addr addr bytes endpoint self -- )
+
+      \ Send an IPv4 TCP RST packet in response to a SYN packet
+      method send-ipv4-rst-for-syn-packet ( src-addr addr bytes self -- )
 
       \ Send an IPv4 TCP RST packet in response to a packet
       method send-ipv4-rst-for-packet ( src-addr addr bytes self -- )
@@ -2990,7 +2993,7 @@ begin-module net-ipv4
       2over 2over find-listen-ipv4-endpoint if
         [: swap send-ipv4-syn-ack ;] over with-endpoint
       else
-        drop send-ipv4-rst-for-packet
+        drop send-ipv4-rst-for-syn-packet
       then
     ; define process-ipv4-syn-packet
 
@@ -3030,13 +3033,30 @@ begin-module net-ipv4
       endpoint reset-endpoint-refresh
     ; define send-ipv4-syn-ack
 
+    \ Send an IPv4 TCP RST packet in response to a SYN packet
+    :noname ( src-addr addr bytes self -- ) { self }
+      drop
+      over { src-addr }
+      dup tcp-src-port h@ rev16 swap
+      dup tcp-dest-port h@ rev16 swap
+      0 swap
+      tcp-seq-no @ rev 1+
+      0
+      [ TCP_RST TCP_ACK or ] literal
+      src-addr self address-map lookup-mac-addr-by-ipv4 if
+        self send-ipv4-basic-tcp
+      else
+        2drop 2drop 2drop 2drop drop \ Should never happen
+      then
+    ; define send-ipv4-rst-for-syn-packet
+
     \ Send an IPv4 TCP RST packet in response to a packet
     :noname ( src-addr addr bytes self -- ) { self }
       drop
       over { src-addr }
       dup tcp-src-port h@ rev16 swap
       dup tcp-dest-port h@ rev16 swap
-      prandom swap
+      dup tcp-ack-no @ rev swap
       tcp-seq-no @ rev
       0
       TCP_RST

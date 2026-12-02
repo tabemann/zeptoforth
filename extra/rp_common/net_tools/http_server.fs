@@ -613,11 +613,14 @@ begin-module net-http
             dup 0= if
               drop
               endpoint endpoint-tcp-state@ { state }
-              state TCP_ESTABLISHED = state TCP_CLOSE_WAIT = or if
+              state TCP_SYN_RECEIVED = state TCP_ESTABLISHED = or
+              state TCP_CLOSE_WAIT = or if
                 self new-http? @ self http-start-set? @ not and if
                   systick-counter self http-start !
                   true self http-start-set? !
                 then
+              then
+              state TCP_ESTABLISHED = state TCP_CLOSE_WAIT = or if
                 state TCP_CLOSE_WAIT = if true self closing? ! then
                 0 self endpoint-rx-offset !
                 self recv-data
@@ -639,7 +642,7 @@ begin-module net-http
               then
             then
           else
-            self init-http-state
+            pause self init-http-state
           then
         again
       ; define http-main
