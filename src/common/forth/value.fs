@@ -63,6 +63,9 @@ continue-module internal
   \ Loop variable not found
   : x-loop-var-not-found ( -- ) ." loop variable not found" cr ;
 
+  \ Locals closed with paren
+  : x-locals-closed-with-paren ( -- ) ." locals closed with paren" cr ;
+  
   \ Validate that a word is a VALUE
   : validate-value ( word -- )
     word-flags h@ init-value-flag and averts x-not-local-or-value
@@ -268,6 +271,7 @@ continue-module internal
   : ignore-local-comment ( "..." "}" -- )
     begin
       token dup if
+        2dup s" )" equal-strings? triggers x-locals-closed-with-paren
         s" }" equal-strings?
       else
         2drop eval-eof @ ?dup if execute else true then
@@ -738,6 +742,7 @@ end-module> import
   block-locals-top @ c@
   begin
     token dup if
+      2dup s" )" equal-strings? triggers x-locals-closed-with-paren
       2dup s" --" equal-strings? if
         2drop block-locals-top @ c@ swap - fill-locals ignore-local-comment true
       else
