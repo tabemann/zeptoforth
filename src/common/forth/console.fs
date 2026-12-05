@@ -53,8 +53,8 @@ begin-module console
       stream stream-output stream-emit? [:
         stream-full? not
       ;] bind
-      stream stream-flush-console stream-flush-console [:
-        begin dup stream-empty? until drop
+      stream stream-output stream-flush-console [:
+        begin dup stream-empty? dup not if pause then until drop
       ;] bind
       stream stream-output stream-type ['] send-stream-parts bind
     ;
