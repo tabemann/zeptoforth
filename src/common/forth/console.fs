@@ -33,133 +33,40 @@ begin-module console
 
   begin-module console-internal
 
-    \ Console alarm delay in ticks
-    500 constant console-alarm-delay
-
-    \ Console buffer size
-    128 constant console-buffer-size
-
-    \ Data associated with stream input and output
-    begin-structure console-stream-data-size
-      
-      \ A closure associated with KEY or EMIT
-      closure-size +field console-io
-
-      \ A closure associated with KEY? or EMIT?
-      closure-size +field console-io?
-      
-      \ The stream associated with the input or output
-      field: console-stream
-
-      \ Buffer start index
-      field: console-start
-
-      \ Buffer end index
-      field: console-end
-      
-      \ Console lock
-      slock-size +field console-slock
-
-      \ Console alarm
-      alarm-size +field console-alarm
-
-      \ Console alarm set
-      field: console-alarm-set?
-
-      \ A buffer associated with the input or output
-      console-buffer-size +field console-buffer
-
+    begin-structure stream-output-size
+      closure-size +field stream-emit
+      closure-size +field stream-emit?
+      closure-size +field stream-flush-console
+      closure-size +field stream-type
     end-structure
 
-    \ Flush the console stream output
-    : flush-console-stream-output ( data -- )
-      begin dup console-alarm-set? @ while pause repeat
-      [: { data }
-        data console-buffer data console-end @
-        data console-stream @ send-stream-parts
-        0 data console-end !
-        false data console-alarm-set? !
-      ;] over console-slock with-slock
-    ;
-
-    \ Data associated with stream output only
-    begin-structure console-out-stream-data-size
-
-      console-stream-data-size +field console-initial-part
-
-      \ Flush closure
-      closure-size +field console-io-flush
-      
+    begin-structure stream-input-size
+      closure-size +field stream-key
+      closure-size +field stream-key?
     end-structure
 
-    \ Initialize console stream data for input
-    : init-console-stream-input { stream data -- }
-      data console-slock init-slock
-      0 data console-start !
-      0 data console-end !
-      false data console-alarm-set? !
-      stream data console-stream !
-      data data console-io [:
-        [: { data }
-          data console-start @ data console-end @ = if
-            data console-buffer console-buffer-size
-            data console-stream @ recv-stream
-            dup 0> averts x-end-of-input
-            data console-end !
-            0 data console-start !
-          then
-          data console-buffer data console-start @ + c@
-          1 data console-start +!
-        ;] over console-slock with-slock
+    \ Initialize stream output
+    : init-stream-output { stream stream-output -- }
+      stream stream-output stream-emit [:
+        { W^ c stream } c 1 stream send-stream
       ;] bind
-      data data console-io? [: { data }
-        data console-stream @ stream-empty? not
-        data console-start @ data console-end @ <> or
+      stream stream-output stream-emit? [:
+        stream-full? not
       ;] bind
+      stream stream-flush-console stream-flush-console [:
+        begin dup stream-empty? until drop
+      ;] bind
+      stream stream-output stream-type ['] send-stream-parts bind
     ;
 
-    \ Initialize console stream data for output
-    : init-console-stream-output { stream data -- }
-      data console-slock init-slock
-      0 data console-start !
-      0 data console-end !
-      false data console-alarm-set? !
-      stream data console-stream !
-      data data console-io [:
-        [: { byte data }
-          byte data console-buffer data console-end @ + c!
-          1 data console-end +!
-          data console-end @ console-buffer-size < if
-            data console-alarm-set? @ not if
-              true data console-alarm-set? !
-              console-alarm-delay
-              current-task task-priority@
-              data
-              [: drop
-                [: { data }
-                  data console-buffer data console-end @
-                  data console-stream @ send-stream-parts
-                  0 data console-end !
-                  false data console-alarm-set? !
-                ;] over console-slock with-slock
-              ;]
-              data console-alarm
-              set-alarm-delay-default
-            then
-          else
-            data console-alarm-set? @ if data console-alarm unset-alarm then
-            data console-buffer console-buffer-size
-            data console-stream @ send-stream-parts
-            0 data console-end !
-            false data console-alarm-set? !
-          then
-        ;] over console-slock with-slock
+    \ Initialize stream input
+    : init-stream-input { stream stream-input -- }
+      stream stream-input stream-key [:
+        { stream } 0 { W^ c } c 1 stream recv-stream drop c c@
       ;] bind
-      data data console-io? [: { data }
-        data console-stream @ stream-full? not
-        data console-end @ console-buffer-size <> or
+      stream stream-input stream-key? [:
+        stream-empty? not
       ;] bind
-      data data console-io-flush ['] flush-console-stream-output bind
     ;
 
   end-module> import
@@ -176,9 +83,28 @@ begin-module console
   : with-output ( output-hook output?-hook flush-console-hook xt -- )
     flush-console-hook @ { saved-flush-console-hook }
     emit-hook @ emit?-hook @ { saved-output-hook saved-output?-hook }
+    type-hook @ { saved-type-hook }
     [:
+      ['] do-type type-hook !
       swap flush-console-hook ! swap emit?-hook ! swap emit-hook ! execute
     ;] try
+    saved-type-hook type-hook !
+    saved-flush-console-hook flush-console-hook !
+    saved-output?-hook emit?-hook ! saved-output-hook emit-hook !
+    ?raise
+  ;
+
+  \ Set the current output within an xt with type-hook redirection
+  : with-output-and-type
+    ( output-hook output?-hook flush-console-hook type-hook xt -- )
+    flush-console-hook @ { saved-flush-console-hook }
+    emit-hook @ emit?-hook @ { saved-output-hook saved-output?-hook }
+    type-hook @ { saved-type-hook }
+    [:
+      swap type-hook !
+      swap flush-console-hook ! swap emit?-hook ! swap emit-hook ! execute
+    ;] try
+    saved-type-hook type-hook !
     saved-flush-console-hook flush-console-hook !
     saved-output?-hook emit?-hook ! saved-output-hook emit-hook !
     ?raise
@@ -189,17 +115,56 @@ begin-module console
     ( error-output-hook error-output?-hook error-flush-console-hook xt -- )
     error-flush-console-hook @ { saved-flush-console-hook }
     error-emit-hook @ error-emit?-hook @
+    error-type-hook @ { saved-type-hook }
     { saved-output-hook saved-output?-hook }
     [:
+      ['] do-type error-type-hook !
       swap error-flush-console-hook !
       swap error-emit?-hook ! swap error-emit-hook ! execute
     ;] try
+    saved-type-hook type-hook !
     saved-flush-console-hook error-flush-console-hook !
     saved-output?-hook error-emit?-hook !
     saved-output-hook error-emit-hook !
     ?raise
   ;
 
+  \ Set the current error output within an xt with type-hook redirection
+  : with-error-output-and-type
+    ( error-output-hook error-output?-hook error-flush-console-hook )
+    ( error-type-hook xt -- )
+    error-flush-console-hook @ { saved-flush-console-hook }
+    error-emit-hook @ error-emit?-hook @
+    error-type-hook @ { saved-type-hook }
+    { saved-output-hook saved-output?-hook }
+    [:
+      swap error-type-hook !
+      swap error-flush-console-hook !
+      swap error-emit?-hook ! swap error-emit-hook ! execute
+    ;] try
+    saved-type-hook type-hook !
+    saved-flush-console-hook error-flush-console-hook !
+    saved-output?-hook error-emit?-hook !
+    saved-output-hook error-emit-hook !
+    ?raise
+  ;
+
+  \ Set the current type hook within an xt
+  : with-type ( type-hook xt -- )
+    type-hook @ { saved-type-hook }
+    [:
+      swap type-hook ! execute
+    ;] try saved-type-hook type-hook ! ?raise
+  ;
+
+  \ Set the current error type hook within an xt
+  : with-error-type ( error-type-hook -- )
+    error-type-hook @ { saved-error-type-hook }
+    [:
+      swap error-type-hook ! execute
+    ;] try saved-error-type-hook error-type-hook ! ?raise
+  ;
+  
   \ Set the current input to null within an xt
   : with-null-input ( xt -- )
     ['] false ['] false rot with-input
@@ -242,35 +207,43 @@ begin-module console
 
   \ Set the current input to a stream within an xt
   : with-stream-input ( stream xt -- )
-    console-stream-data-size [: { data }
-      swap data init-console-stream-input
-      data console-io data console-io? rot with-input
+    stream-input-size [:
+      rot over init-stream-input
+      dup stream-key swap stream-key? rot with-input
     ;] with-aligned-allot
   ;
 
   \ Set the current output to a stream within an xt
   : with-stream-output ( stream xt -- )
-    console-out-stream-data-size [: { data }
-      swap data init-console-stream-output
-      data console-io data console-io? rot data console-io-flush swap
-      with-output
-      data flush-console-stream-output
+    stream-output-size [:
+      rot over init-stream-output
+      dup stream-emit
+      swap dup stream-emit?
+      swap dup stream-flush-console
+      swap stream-type
+      4 roll with-output-and-type
     ;] with-aligned-allot
   ;
 
   \ Set the current error output to a stream within an xt
   : with-stream-error-output ( stream xt -- )
-    console-out-stream-data-size [: { data }
-      swap data init-console-stream-output
-      data console-io data console-io? rot data console-io-flush swap
-      with-error-output
-      data flush-console-stream-output
+    stream-output-size [:
+      rot over init-stream-output
+      dup stream-emit
+      swap dup stream-emit?
+      swap dup stream-flush-console
+      swap stream-type
+      4 roll with-error-output-and-type
     ;] with-aligned-allot
   ;
 
   \ Set the current error output to the current output
   : with-output-as-error-output ( xt -- )
-    emit-hook @ emit?-hook @ rot flush-console-hook @ swap with-error-output
+    emit-hook @
+    swap emit?-hook @
+    swap flush-console-hook @
+    swap type-hook @
+    swap with-error-output-and-type
   ;
 
 end-module

@@ -1,5 +1,5 @@
 \ Copyright (c) 2013? Matthias Koch
-\ Copyright (c) 2020-2025 Travis Bemann
+\ Copyright (c) 2020-2026 Travis Bemann
 \ Copyright (c) 2024 Paul Koning
 \
 \ Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -612,6 +612,7 @@ begin-module uart
     [: base-console-uart @ uart>? ;] key?-hook !
     [: base-console-uart @ >uart ;] dup emit-hook ! error-emit-hook !
     [: base-console-uart @ >uart? ;] dup emit?-hook ! error-emit?-hook !
+    ['] do-type dup type-hook ! error-type-hook !
     [: base-console-uart @ flush-uart ;]
     dup flush-console-hook ! error-flush-console-hook !
   ;

@@ -1,5 +1,5 @@
 \ Copyright (c) 2013? Matthias Koch
-\ Copyright (c) 2020-2024 Travis Bemann
+\ Copyright (c) 2020-2026 Travis Bemann
 \
 \ Permission is hereby granted, free of charge, to any person obtaining a copy
 \ of this software and associated documentation files (the "Software"), to deal
@@ -277,6 +277,8 @@ begin-module serial
     ['] do-key? key?-hook !
     ['] do-emit? emit?-hook !
     ['] do-emit? error-emit?-hook !
+    ['] do-type type-hook !
+    ['] do-type error-type-hook !
     ['] do-flush-console flush-console-hook !
     ['] do-flush-console error-flush-console-hook !
   ;

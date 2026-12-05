@@ -153,6 +153,9 @@ continue-module usb
       ['] usb-key key-hook !
       ['] usb-emit? emit?-hook !
       ['] usb-emit emit-hook !
+      
+      ['] do-type type-hook !
+      ['] do-type error-type-hook !
 
       ['] usb-emit? error-emit?-hook !
       ['] usb-emit error-emit-hook !

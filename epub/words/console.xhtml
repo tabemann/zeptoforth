@@ -32,10 +32,30 @@
 <p>( output-hook output?-hook flush-console-hook xt – )</p>
 <p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code> redirected to call <em>output-hook</em>, <code class="docutils literal notranslate"><span class="pre">emit?</span></code> redirected to call <em>output?-hook</em>, and <code class="docutils literal notranslate"><span class="pre">flush-console</span></code> redirected to call <em>flush-console-hook</em>. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code>, <code class="docutils literal notranslate"><span class="pre">emit?</span></code>, and <code class="docutils literal notranslate"><span class="pre">flush-console</span></code> is restored after <em>xt</em> returns or an exception is raised.</p>
 </section>
+<section id="with-output-and-type">
+<h3><code class="docutils literal notranslate"><span class="pre">with-output-and-type</span></code></h3>
+<p>( output-hook output?-hook flush-console-hook type-hook xt – )</p>
+<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code> redirected to call <em>output-hook</em>, <code class="docutils literal notranslate"><span class="pre">emit?</span></code> redirected to call <em>output?-hook</em>, <code class="docutils literal notranslate"><span class="pre">flush-console</span></code> redirected to call <em>flush-console-hook</em>, and <code class="docutils literal notranslate"><span class="pre">type</span></code> redirected to call <em>type-hook</em>. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code>, <code class="docutils literal notranslate"><span class="pre">emit?</span></code>, <code class="docutils literal notranslate"><span class="pre">flush-console</span></code>, and <code class="docutils literal notranslate"><span class="pre">type</span></code> is restored after <em>xt</em> returns or an exception is raised.</p>
+</section>
 <section id="with-error-output">
 <h3><code class="docutils literal notranslate"><span class="pre">with-error-output</span></code></h3>
 <p>( error-output-hook error-output?-hook error-flush-console-hook xt – )</p>
 <p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code> redirected to call <em>error-output-hook</em>, <code class="docutils literal notranslate"><span class="pre">emit?</span></code> redirected to call <em>error-output?-hook</em>, and <code class="docutils literal notranslate"><span class="pre">flush-console</span></code> redirected to call <em>error-flush-console-hook</em> for error output. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code>, <code class="docutils literal notranslate"><span class="pre">emit?</span></code>, and <code class="docutils literal notranslate"><span class="pre">flush-console</span></code> for error output is restored after <em>xt</em> returns or an exception is raised.</p>
+</section>
+<section id="with-error-output-and-type">
+<h3><code class="docutils literal notranslate"><span class="pre">with-error-output-and-type</span></code></h3>
+<p>( error-output-hook error-output?-hook error-flush-console-hook type-hook xt – )</p>
+<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code> redirected to call <em>error-output-hook</em>, <code class="docutils literal notranslate"><span class="pre">emit?</span></code> redirected to call <em>error-output?-hook</em>, <code class="docutils literal notranslate"><span class="pre">flush-console</span></code> redirected to call <em>error-flush-console-hook</em>, and <code class="docutils literal notranslate"><span class="pre">type</span></code> redirected to call <em>type-hook</em> for error output. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code>, <code class="docutils literal notranslate"><span class="pre">emit?</span></code>, <code class="docutils literal notranslate"><span class="pre">flush-console</span></code>, and <code class="docutils literal notranslate"><span class="pre">type</span></code> for error output is restored after <em>xt</em> returns or an exception is raised.</p>
+</section>
+<section id="with-type">
+<h3><code class="docutils literal notranslate"><span class="pre">with-type</span></code></h3>
+<p>( type-hook xt – )</p>
+<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">type</span></code> redirected to call <em>type-hook</em>. The previous redirection of <code class="docutils literal notranslate"><span class="pre">type</span></code> is restored after <em>xt</em> returns or an exception is raised.</p>
+</section>
+<section id="with-error-type">
+<h3><code class="docutils literal notranslate"><span class="pre">with-error-type</span></code></h3>
+<p>( error-type-hook xt – )</p>
+<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">type</span></code> redirected to call <em>error-type-hook</em> for error output. The previous redirection of <code class="docutils literal notranslate"><span class="pre">type</span></code> for error output is restored after <em>xt</em> returns or an exception is raised.</p>
 </section>
 <section id="with-null-input">
 <h3><code class="docutils literal notranslate"><span class="pre">with-null-input</span></code></h3>
@@ -75,12 +95,12 @@
 <section id="with-stream-output">
 <h3><code class="docutils literal notranslate"><span class="pre">with-stream-output</span></code></h3>
 <p>( stream xt – )</p>
-<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> redirected for output to stream <em>stream</em>. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> is restored after <em>xt</em> returns or an exception is raised.</p>
+<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code>, <code class="docutils literal notranslate"><span class="pre">emit?</span></code>, and <code class="docutils literal notranslate"><span class="pre">type</span></code> redirected for output to stream <em>stream</em>. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code>, <code class="docutils literal notranslate"><span class="pre">emit?</span></code>, and <code class="docutils literal notranslate"><span class="pre">type</span></code> is restored after <em>xt</em> returns or an exception is raised.</p>
 </section>
 <section id="with-stream-error-output">
 <h3><code class="docutils literal notranslate"><span class="pre">with-stream-error-output</span></code></h3>
 <p>( stream xt – )</p>
-<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> redirected for output to stream <em>stream</em> for error output. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> for error output is restored after <em>xt</em> returns or an exception is raised.</p>
+<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code>, <code class="docutils literal notranslate"><span class="pre">emit?</span></code>, and <code class="docutils literal notranslate"><span class="pre">type</span></code> redirected for output to stream <em>stream</em> for error output. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code>, <code class="docutils literal notranslate"><span class="pre">emit?</span></code>, and <code class="docutils literal notranslate"><span class="pre">type</span></code> for error output is restored after <em>xt</em> returns or an exception is raised.</p>
 </section>
 <section id="with-output-as-error-output">
 <h3><code class="docutils literal notranslate"><span class="pre">with-output-as-error-output</span></code></h3>

@@ -881,8 +881,10 @@ user task-key-hook
 user task-key?-hook
 user task-emit-hook
 user task-emit?-hook
+user task-type-hook
 user error-emit-hook
 user error-emit?-hook
+user error-type-hook
 compress-flash
 
 \ Flush console hook variable
@@ -900,10 +902,11 @@ internal set-current
 
 \ Handle with-error-console
 : do-with-error-console ( xt -- )
-  flush-console-hook @ >r emit-hook @ emit?-hook @ 2>r
+  flush-console-hook @ >r emit-hook @ emit?-hook @ 2>r type-hook @ >r
   error-flush-console-hook @ flush-console-hook !
   error-emit-hook @ emit-hook ! error-emit?-hook @ emit?-hook !
-  try 2r> emit?-hook ! emit-hook ! r> flush-console-hook ! ?raise
+  error-type-hook @ type-hook !
+  try r> type-hook ! 2r> emit?-hook ! emit-hook ! r> flush-console-hook ! ?raise
 ;
 
 \ Allocate a byte variable in RAM
@@ -2802,7 +2805,9 @@ commit-flash
   task-key?-hook @
   task-emit-hook @
   task-emit?-hook @
+  task-type-hook @
   next-ram-space cell align dict-base !
+  task-type-hook !
   task-emit?-hook !
   task-emit-hook !
   task-key?-hook !
@@ -2823,6 +2828,7 @@ commit-flash
   ['] drop wait-hook !
   ['] serial-emit error-emit-hook !
   ['] serial-emit? error-emit?-hook !
+  ['] do-type error-type-hook !
   ['] do-with-error-console error-hook !
   0 flush-console-hook !
   0 error-flush-console-hook !

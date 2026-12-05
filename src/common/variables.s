@@ -62,8 +62,11 @@
         @@ The emit?-hook offset
         .equ emit_q_hook_offset, 40
 
+        @@ The type-hook offset
+        .equ type_hook_offset, 44
+        
 	@@ The initial USER offset
-	.equ user_offset, 44
+	.equ user_offset, 48
 
 	@@ Pointer to the current Flash HERE location
 	allot flash_here, 4

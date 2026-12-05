@@ -1,4 +1,4 @@
-@ Copyright (c) 2019-2025 Travis Bemann
+@ Copyright (c) 2019-2026 Travis Bemann
 @
 @ Permission is hereby granted, free of charge, to any person obtaining a copy
 @ of this software and associated documentation files (the "Software"), to deal
@@ -600,9 +600,10 @@ _cr:	push {lr}
 	pop {pc}
 	end_inlined
 
-	@@ Type a string
-	define_word "type", visible_flag
-_type:	push {lr}
+	@@ Default implementation of TYPE
+	define_word "do-type", visible_flag
+_do_type:
+	push {lr}
 	movs r0, tos
 	pull_tos
 	movs r1, tos
@@ -619,6 +620,23 @@ _type:	push {lr}
 	b 1b
 2:	pop {pc}
 	end_inlined
+
+        @@ Type a string
+        define_word "type", visible_flag
+_type:  push {lr}
+        bl _type_hook
+        ldr r0, [tos]
+        pull_tos
+        cmp r0, #0
+        beq 1f
+        movs r1, #1
+        orrs r0, r1
+        blx r0
+        pop {pc}
+1:      pull_tos
+        pull_tos
+        pop {pc}
+        end_inlined
 
 	@@ Type a string using the native serial driver
 	define_word "serial-type", visible_flag
@@ -2173,6 +2191,9 @@ _init_variables:
         @@ Initialize emit?-hook
         ldr r1, =_serial_emit_q
         str r1, [r0, #emit_q_hook_offset]
+        @@ Initialize type-hook
+        ldr r1, =_do_type
+        str r1, [r0, #type_hook_offset]
 	ldr r2, =cpu_count * 4
 1:	cmp r2, #0
 	beq 2f

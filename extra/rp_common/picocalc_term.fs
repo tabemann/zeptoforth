@@ -455,22 +455,24 @@ begin-module picocalc-term
 
   \ Set the current input to a PicoCalc terminal within an xt
   : with-term-input ( xt -- )
-    [: shared-term >term ;] [: shared-term >term? ;] rot with-input
+    [: shared-term term> ;] [: shared-term term>? ;] rot with-input
   ;
 
   \ Set the current output to a PicoCalc terminal within an xt
   : with-term-output ( xt -- )
-    [: shared-term term> ;] swap
-    [: shared-term term>? ;] swap
-    [: shared-term flush-term ;] swap with-output
+    [: shared-term >term ;] swap
+    [: shared-term >term? ;] swap
+    [: shared-term flush-term ;] swap
+    [: shared-term type-term ;] swap with-output-and-type
     shared-term flush-term
   ;
 
   \ Set the current error output to a PicoCalc terminal within an xt
   : with-term-error-output ( xt -- )
-    [: shared-term term> ;] swap
-    [: shared-term term>? ;] swap
-    [: shared-term flush-term ;] swap with-error-output
+    [: shared-term >term ;] swap
+    [: shared-term >term? ;] swap
+    [: shared-term flush-term ;] swap
+    [: shared-term type-term ;] swap with-error-output-and-type
     shared-term flush-term
   ;
 
@@ -480,9 +482,11 @@ begin-module picocalc-term
     [: shared-term term>? ;] key?-hook !
     [: shared-term >term ;] emit-hook !
     [: shared-term >term? ;] emit?-hook !
+    [: shared-term type-term ;] type-hook !
     [: shared-term flush-term ;] flush-console-hook !
     [: shared-term >term ;] error-emit-hook !
     [: shared-term >term? ;] error-emit?-hook !
+    [: shared-term type-term ;] error-type-hook !
     [: shared-term flush-term ;] error-flush-console-hook !
     picocalc-term-common::term-dim@ drop term-cols !
     picocalc-welcome-displayed not if

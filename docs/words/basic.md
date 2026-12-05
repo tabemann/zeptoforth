@@ -2037,6 +2037,11 @@ The key hook user variable
 
 The key? hook user variable
 
+##### `type-hook`
+( -- addr )
+
+The type hook user variable
+
 ##### `error-emit-hook`
 ( -- addr )
 
@@ -2046,6 +2051,11 @@ The error emit hook user variable
 ( -- addr )
 
 The error emit? hook user variable
+
+##### `error-type-hook`
+( -- addr )
+
+The error type hook user variable
 
 ##### `flush-console-hook`
 ( -- addr )

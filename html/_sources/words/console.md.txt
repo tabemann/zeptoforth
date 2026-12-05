@@ -20,10 +20,30 @@ Call *xt* with `key` redirected to call *input-hook* and `key?` redirected to ca
 
 Call *xt* with `emit` redirected to call *output-hook*, `emit?` redirected to call *output?-hook*, and `flush-console` redirected to call *flush-console-hook*. The previous redirection of `emit`, `emit?`, and `flush-console` is restored after *xt* returns or an exception is raised.
 
+##### `with-output-and-type`
+( output-hook output?-hook flush-console-hook type-hook xt -- )
+
+Call *xt* with `emit` redirected to call *output-hook*, `emit?` redirected to call *output?-hook*, `flush-console` redirected to call *flush-console-hook*, and `type` redirected to call *type-hook*. The previous redirection of `emit`, `emit?`, `flush-console`, and `type` is restored after *xt* returns or an exception is raised.
+
 ##### `with-error-output`
 ( error-output-hook error-output?-hook error-flush-console-hook xt -- )
 
 Call *xt* with `emit` redirected to call *error-output-hook*, `emit?` redirected to call *error-output?-hook*, and `flush-console` redirected to call *error-flush-console-hook* for error output. The previous redirection of `emit`, `emit?`, and `flush-console` for error output is restored after *xt* returns or an exception is raised.
+
+##### `with-error-output-and-type`
+( error-output-hook error-output?-hook error-flush-console-hook type-hook xt -- )
+
+Call *xt* with `emit` redirected to call *error-output-hook*, `emit?` redirected to call *error-output?-hook*, `flush-console` redirected to call *error-flush-console-hook*, and `type` redirected to call *type-hook* for error output. The previous redirection of `emit`, `emit?`, `flush-console`, and `type` for error output is restored after *xt* returns or an exception is raised.
+
+##### `with-type`
+( type-hook xt -- )
+
+Call *xt* with `type` redirected to call *type-hook*. The previous redirection of `type` is restored after *xt* returns or an exception is raised.
+
+##### `with-error-type`
+( error-type-hook xt -- )
+
+Call *xt* with `type` redirected to call *error-type-hook* for error output. The previous redirection of `type` for error output is restored after *xt* returns or an exception is raised.
 
 ##### `with-null-input`
 ( xt -- )
@@ -63,12 +83,12 @@ Call *xt* with `key` and `key?` redirected for input from stream *stream*. The p
 ##### `with-stream-output`
 ( stream xt -- )
 
-Call *xt* with `emit` and `emit?` redirected for output to stream *stream*. The previous redirection of `emit` and `emit?` is restored after *xt* returns or an exception is raised.
+Call *xt* with `emit`, `emit?`, and `type` redirected for output to stream *stream*. The previous redirection of `emit`, `emit?`, and `type` is restored after *xt* returns or an exception is raised.
 
 ##### `with-stream-error-output`
 ( stream xt -- )
 
-Call *xt* with `emit` and `emit?` redirected for output to stream *stream* for error output. The previous redirection of `emit` and `emit?` for error output is restored after *xt* returns or an exception is raised.
+Call *xt* with `emit`, `emit?`, and `type` redirected for output to stream *stream* for error output. The previous redirection of `emit`, `emit?`, and `type` for error output is restored after *xt* returns or an exception is raised.
 
 ##### `with-output-as-error-output`
 ( xt -- )

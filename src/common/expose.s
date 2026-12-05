@@ -365,6 +365,18 @@ _key_q_hook:
 	pop {pc}
 	end_inlined
 
+        @@ The type hook
+        define_word "type-hook", visible_flag
+_type_hook:
+        push {lr}
+        bl _cpu_offset
+        ldr r0, =dict_base
+        adds  tos, r0
+        ldr tos, [tos]
+        adds tos, #type_hook_offset
+        pop {pc}
+        end_inlined
+        
         @@ The error hook
         define_word "error-hook", visible_flag
 _error_hook:

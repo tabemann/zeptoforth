@@ -765,6 +765,9 @@ begin-module picocalc-term-common
     \ Enqueue a byte to the output stream
     method >term ( c self -- )
 
+    \ Type to the output stream
+    method type-term ( addr bytes self -- )
+
     \ Test the input stream for availability of a byte
     method term>? ( self -- available? )
 
@@ -1899,6 +1902,11 @@ begin-module picocalc-term-common
       c 1 self output-stream send-stream
     ; define >term
 
+    \ Type to the output stream
+    :noname ( addr bytes self -- )
+      output-stream send-stream-parts
+    ; define type-term
+    
     \ Test the input stream for availability of a byte
     :noname ( self -- available? )
       input-stream stream-empty? not
@@ -1910,7 +1918,7 @@ begin-module picocalc-term-common
       buf 1 self input-stream recv-stream drop
       buf c@
     ; define term>
-
+    
     \ Flush terminal output
     :noname { self -- }
       begin self output-stream stream-empty? not while

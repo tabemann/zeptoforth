@@ -335,6 +335,9 @@ begin-module net-http
       \ EMIT closure
       closure-size cell align member http-emit
 
+      \ TYPE closure
+      closure-size cell align member http-type
+
       \ KEY closure
       closure-size cell align member http-key
 
@@ -349,6 +352,9 @@ begin-module net-http
       
       \ Carry out EMIT
       method do-http-emit ( c self -- )
+
+      \ Carry out TYPE
+      method do-http-type ( addr bytes self -- )
 
       \ Carry out KEY
       method do-http-key ( self -- c )
@@ -442,6 +448,7 @@ begin-module net-http
         false self http-start-set? !
         true self new-http? !
         self self http-emit ['] do-http-emit bind
+        self self http-type ['] do-http-type bind
         self self http-key ['] do-http-key bind
         self self http-key? ['] do-http-key? bind
       ; define new
@@ -450,6 +457,11 @@ begin-module net-http
       :noname { W^ c self -- }
         c 1 self add-output
       ; define do-http-emit
+
+      \ Carry out TYPE
+      :noname ( addr bytes self -- )
+        add-output
+      ; define do-http-type
 
       \ Carry out KEY
       :noname { self -- c }
@@ -764,8 +776,8 @@ begin-module net-http
 
       \ Attempt to serve a page
       :noname { self -- }
-        self self http-key self http-key? [:
-          dup http-emit ['] true [: ;] [: { self }
+        self self http-key self http-key? [: { self }
+          self self http-emit ['] true [: ;] self http-type [: { self }
             self uri-len @ -1 = if
               self serve-invalid
             then
@@ -779,7 +791,7 @@ begin-module net-http
               then
             repeat
             self serve-invalid
-          ;] with-output
+          ;] with-output-and-type
         ;] with-input
       ; define serve-page
       
