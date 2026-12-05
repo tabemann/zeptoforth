@@ -2953,6 +2953,7 @@ begin-module net-ipv4
           \          TCP_FIN of process-ipv4-fin-packet endof
           [ TCP_FIN TCP_ACK or ] literal of process-ipv4-fin-ack-packet endof
           TCP_RST of process-ipv4-rst-packet endof
+          [ TCP_RST TCP_ACK or ] literal of process-ipv4-rst-packet endof
           nip nip nip nip nip
         endcase
       then
@@ -3435,9 +3436,7 @@ begin-module net-ipv4
           endpoint endpoint-local-port@ <> if
             exit
           then
-          endpoint endpoint-tcp-state@ TCP_SYN_SENT <> if
-            TCP_CLOSED endpoint endpoint-tcp-state!
-          then
+          TCP_CLOSED endpoint endpoint-tcp-state!
           endpoint reset-endpoint-local-port
           endpoint self put-ready-endpoint
         ;] over with-endpoint

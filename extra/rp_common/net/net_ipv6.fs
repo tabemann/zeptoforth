@@ -3493,6 +3493,7 @@ begin-module net-ipv6
           TCP_ACK of process-ipv6-ack-packet endof
           [ TCP_FIN TCP_ACK or ] literal of process-ipv6-fin-ack-packet endof
           TCP_RST of process-ipv6-rst-packet endof
+          [ TCP_RST TCP_ACK or ] literal of process-ipv6-rst-packet endof
           nip nip nip nip nip nip nip nip nip nip nip
         endcase
       then
@@ -4097,9 +4098,7 @@ begin-module net-ipv6
           endpoint endpoint-local-port@ <> if
             exit
           then
-          endpoint endpoint-tcp-state@ TCP_SYN_SENT <> if
-            TCP_CLOSED endpoint endpoint-tcp-state!
-          then
+          TCP_CLOSED endpoint endpoint-tcp-state!
           endpoint reset-endpoint-local-port
           endpoint self put-ready-endpoint
         ;] endpoint with-endpoint

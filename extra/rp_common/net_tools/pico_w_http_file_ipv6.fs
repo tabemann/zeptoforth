@@ -367,23 +367,28 @@ begin-module pico-w-net-http-file
           s\" Accept: */*\r\n" endpoint my-interface @ send-tcp-endpoint
           s\" Connection: close\r\n\r\n" endpoint my-interface @ send-tcp-endpoint
         then
+        endpoint endpoint-tcp-state@ { state }
         endpoint endpoint-rx-data@ add-http-buf-data
+        false { do-close? }
         consume-http-buf-data if
           cr ." END HTTP"
-          endpoint my-interface @ close-tcp-endpoint
-          endpoint finalize
+          true to do-close?
         then
-        endpoint endpoint-tcp-state@ TCP_CLOSE_WAIT = if
+        state TCP_CLOSE_WAIT = if
           cr ." CLOSING CONNECTION"
         then
-        endpoint endpoint-tcp-state@ TCP_LAST_ACK = if
+        state TCP_LAST_ACK = if
           cr ." WAITING FOR LAST ACK"
           endpoint finalize
         then
-        endpoint endpoint-tcp-state@ TCP_CLOSED = if
-          cr ." CONNECTION CLOSED"
+        state TCP_CLOSED = if
+          true to do-close?
+        then
+        do-close? if
           endpoint finalize
+          endpoint my-interface @ close-tcp-endpoint
           endpoint unregister-endpoint
+          cr ." CONNECTION CLOSED"
         then
         endpoint my-interface @ endpoint-done
       ; define handle-endpoint

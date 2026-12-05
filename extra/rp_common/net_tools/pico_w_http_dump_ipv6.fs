@@ -31,7 +31,7 @@
 \ 
 \ Then execute from the base directory of zeptoforth:
 \ 
-\ utils/codeload3.sh -B 115200 -p <tty device> serial extra/rp_common/pico_w_net_ipv4_all.fs
+\ utils/codeload3.sh -B 115200 -p <tty device> serial extra/rp_common/pico_w_net_ipv6_all.fs
 \ 
 \ Afterwards, if you had not already installed the CYW43439 firmware, driver,
 \ and zeptoIP, make sure to reboot zeptoforth, either by executing:
@@ -40,13 +40,13 @@
 \ 
 \ or by entering control-C at a terminal or Reboot with zeptocom.js.
 \
-\ Then ensure that extra/rp_common/net_tools/pico_w_ipv4_base.fs from the base
+\ Then ensure that extra/rp_common/net_tools/pico_w_ipv6_base.fs from the base
 \ directory of zeptoforth is loaded into RAM and configured per the directions
 \ therein.
 \
 \ Afterwards, to download a file via HTTP, execute:
 \
-\ s" <URL>" pico-w-net-http::download
+\ s" <URL>" pico-w-net-http-dump::download
 
 begin-module pico-w-net-http-dump
 
@@ -58,11 +58,11 @@ begin-module pico-w-net-http-dump
     net-consts import
     net-config import
     net import
-    net-ipv4 import
+    net-ipv6 import
     endpoint-process import
     alarm import
-    simple-cyw43-net-ipv4 import
-    pico-w-cyw43-net-ipv4 import
+    simple-cyw43-net-ipv6 import
+    pico-w-cyw43-net-ipv6 import
     pico-w-net import
     lock import
     fat32 import
@@ -364,15 +364,21 @@ begin-module pico-w-net-http-dump
           s\" Accept: */*\r\n" endpoint my-interface @ send-tcp-endpoint
           s\" Connection: close\r\n\r\n" endpoint my-interface @ send-tcp-endpoint
         then
+        endpoint endpoint-tcp-state@ { state }
         endpoint endpoint-rx-data@ add-http-buf-data
+        false { do-close? }
         consume-http-buf-data if
+          true to do-close?
+        then
+        state TCP_CLOSE_WAIT = if
+        then
+        state TCP_LAST_ACK = if
+        then
+        state TCP_CLOSED = if
+          true to do-close?
+        then
+        do-close? if
           endpoint my-interface @ close-tcp-endpoint
-        then
-        endpoint endpoint-tcp-state@ TCP_CLOSE_WAIT = if
-        then
-        endpoint endpoint-tcp-state@ TCP_LAST_ACK = if
-        then
-        endpoint endpoint-tcp-state@ TCP_CLOSED = if
           endpoint unregister-endpoint
         then
         endpoint my-interface @ endpoint-done
