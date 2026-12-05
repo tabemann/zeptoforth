@@ -2258,7 +2258,10 @@ begin-module net-ipv6
       \ Local window
       cell member time-wait-local-window
       
-      \ Set a TCP_WAIT record
+      \ Is this TIME_WAIT record active
+      cell member time-wait-active?
+      
+      \ Set a TIME_WAIT record
       method time-wait! ( seq endpoint self -- )
 
     end-class
@@ -2270,11 +2273,13 @@ begin-module net-ipv6
     \ Constructor
     :noname { self -- }
       self <object>->new
+      false self time-wait-active? !
     ; define new
 
     \ Set a TIME_WAIT record
     :noname ( seq endpoint self -- )
       [: { seq endpoint self }
+        true self time-wait-active? !
         endpoint endpoint-ipv6-remote@
         self time-wait-remote-port h!
         self time-wait-remote-ipv6-addr ipv6-unaligned!
@@ -2476,20 +2481,8 @@ begin-module net-ipv6
       \ Endpoint queue index
       cell member endpoint-queue-index
 
-      \ TIME_WAIT interval start
-      cell member time-wait-interval-start
-      
       \ TIME_WAIT list lock
       lock-size member time-wait-list-lock
-
-      \ TIME_WAIT list start
-      cell member time-wait-list-start
-
-      \ TIME_WAIT list end
-      cell member time-wait-list-end
-
-      \ TIME_WAIT list count
-      cell member time-wait-list-count
 
       \ TIME_WAIT list
       <time-wait> class-size time-wait-count * member time-wait-list
@@ -2643,6 +2636,9 @@ begin-module net-ipv6
       \ Process an unexpected IPv6 FIN packet
       method process-ipv6-unexpected-fin ( addr bytes endpoint self -- )
 
+      \ Send an FIN+ACK in response to a FIN packet
+      method send-ipv6-fin-reply-fin-ack ( addr bytes endpoint self -- )
+
       \ Send an ACK in response to a FIN packet
       method send-ipv6-fin-reply-ack ( addr bytes endpoint self -- )
       
@@ -2733,6 +2729,10 @@ begin-module net-ipv6
 
       \ Add an endpoint time wait
       method add-time-wait ( seq endpoint self -- )
+
+      \ Match time wait and send ACK for a match
+      method match-time-wait
+      ( src-0 src-1 src-2 src-3 dest-0 dest-1 dest-2 dest-3 addr bytes self -- match? )
 
       \ Refresh endpoint time waits
       method refresh-time-wait ( self -- )
@@ -3012,11 +3012,7 @@ begin-module net-ipv6
       no-sema-limit 0 self dhcpv6-discover-sema init-sema
       false self dhcpv6-discover-success? !
       0 self endpoint-queue-index !
-      systick::systick-counter self time-wait-interval-start !
       self time-wait-list-lock init-lock
-      0 self time-wait-list-start !
-      0 self time-wait-list-end !
-      0 self time-wait-list-count !
       time-wait-count 0 ?do
         <time-wait> self time-wait-list <time-wait> class-size i * + init-object
       loop
@@ -3867,6 +3863,8 @@ begin-module net-ipv6
       { src-0 src-1 src-2 src-3 dest-0 dest-1 dest-2 dest-3 addr bytes self -- }
 
       src-0 src-1 src-2 src-3 dest-0 dest-1 dest-2 dest-3
+      addr bytes self match-time-wait if exit then
+      src-0 src-1 src-2 src-3 dest-0 dest-1 dest-2 dest-3
       addr bytes self find-connect-ipv6-endpoint not if
         drop src-0 src-1 src-2 src-3 dest-0 dest-1 dest-2 dest-3
         addr bytes self send-ipv6-rst-for-packet
@@ -3964,6 +3962,7 @@ begin-module net-ipv6
     :noname { addr bytes endpoint self -- }
 
       addr bytes endpoint self process-ipv6-basic-ack
+      endpoint wake-endpoint
 
     ; define process-ipv6-ack-established
     
@@ -3989,6 +3988,7 @@ begin-module net-ipv6
     :noname { addr bytes endpoint self -- }
 
       addr bytes endpoint self process-ipv6-basic-ack
+      endpoint wake-endpoint
 
     ; define process-ipv6-ack-close-wait
     
@@ -4018,7 +4018,7 @@ begin-module net-ipv6
     \ Process an IPv6 FIN packet for a TCP_ESTABLISHED state
     :noname { addr bytes endpoint self -- }
 
-      addr bytes endpoint self send-ipv6-fin-reply-ack
+      addr bytes endpoint self send-ipv6-fin-reply-fin-ack
       TCP_CLOSE_WAIT endpoint endpoint-tcp-state!
       endpoint self put-ready-endpoint
 
@@ -4054,6 +4054,21 @@ begin-module net-ipv6
 
     ; define process-ipv6-unexpected-fin
 
+    \ Send a FIN+ACK in response to a FIN packet
+    :noname { addr bytes endpoint self -- }
+      
+      endpoint endpoint-ipv6-remote@
+      endpoint endpoint-local-ipv6-addr@
+      endpoint endpoint-local-port@
+      endpoint endpoint-local-seq@ 1+
+      addr tcp-seq-no @ rev 1+
+      endpoint endpoint-local-window@
+      [ TCP_FIN TCP_ACK or ] literal
+      endpoint endpoint-remote-mac-addr@
+      self send-ipv6-basic-tcp
+
+    ; define send-ipv6-fin-reply-fin-ack
+
     \ Send an ACK in response to a FIN packet
     :noname { addr bytes endpoint self -- }
       
@@ -4064,7 +4079,6 @@ begin-module net-ipv6
       addr tcp-seq-no @ rev 1+
       endpoint endpoint-local-window@
       TCP_ACK
-      \      [ TCP_FIN TCP_ACK or ] literal
       endpoint endpoint-remote-mac-addr@
       self send-ipv6-basic-tcp
 
@@ -4537,7 +4551,7 @@ begin-module net-ipv6
         [ debug? ] [if]
           [: cr ." Sending router solicit" ;] debug-hook execute
         [then]
-      ;] self construct-and-send-ipv6-packet drop
+      ;] self construct-and-send-ipv6-packet not if drop then
 \      [: cr ." --- send-icmpv6-router-solicit " depth . ;] debug-hook execute \ DEPTH DEBUG
     ; define send-icmpv6-router-solicit
     
@@ -5257,60 +5271,67 @@ begin-module net-ipv6
     \ Add an endpoint to wait
     :noname ( seq endpoint self -- )
       [: { seq endpoint self }
-        self time-wait-list
-        self time-wait-list-end @ <time-wait> class-size * + { time-wait }
-        seq endpoint time-wait time-wait!
-        self time-wait-list-end @ 1+ time-wait-count umod
-        self time-wait-list-end !
-        self time-wait-list-count @ 0= if
-          systick::systick-counter self time-wait-interval-start !
-        then
-        self time-wait-list-count @ time-wait-count < if
-          1 self time-wait-list-count +!
-        else
-          self time-wait-list-start @ 1+ time-wait-count umod
-          self time-wait-list-start !
-        then
+        systick::systick-counter { current-systick }
+        self time-wait-list { current }
+        time-wait-count 0 ?do
+          self time-wait-list i <time-wait> class-size * + { time-wait }
+          time-wait time-wait-active? @ not if
+            time-wait to current leave
+          then
+          current-systick time-wait time-wait-start-time @ -
+          current-systick current time-wait-start-time @ - > if
+            time-wait to current
+          then
+        loop
+        seq endpoint current time-wait!
       ;] over time-wait-list-lock with-lock
     ; define add-time-wait
+
+    \ Match time wait and send ACK for a match
+    :noname
+      [:
+        { src-0 src-1 src-2 src-3 dest-0 dest-1 dest-2 dest-3 addr bytes self -- match? }
+        time-wait-count 0 ?do
+          self time-wait-list i <time-wait> class-size * + { time-wait }
+          time-wait time-wait-active? @ if
+            src-0 src-1 src-2 src-3
+            time-wait time-wait-remote-ipv6-addr ipv6-unaligned@ ipv6=
+            dest-0 dest-1 dest-2 dest-3
+            time-wait time-wait-local-ipv6-addr ipv6-unaligned@ ipv6= and
+            addr tcp-src-port h@ rev16 time-wait time-wait-remote-port h@ = and
+            addr tcp-dest-port h@ rev16 time-wait time-wait-local-port h@ = and if
+              time-wait time-wait-remote-ipv6-addr ipv6-unaligned@
+              time-wait time-wait-remote-port h@
+              time-wait time-wait-local-ipv6-addr ipv6-unaligned@
+              time-wait time-wait-local-port h@
+              time-wait time-wait-local-seq @
+              time-wait time-wait-ack @
+              time-wait time-wait-local-window @
+              TCP_ACK
+              time-wait time-wait-remote-mac-addr 2@
+              self send-ipv6-basic-tcp
+              systick::systick-counter time-wait time-wait-start-time !
+              true exit
+            then
+          then
+        loop
+        false
+      ;] over time-wait-list-lock with-lock
+    ; define match-time-wait
     
     \ Refresh endpoint time waits
     :noname ( self -- )
       [: { self }
-        self time-wait-list-start @
-        self time-wait-list-count @ { current count }
-        count 0> if
-          systick::systick-counter
-          self time-wait-interval-start @ time-wait-interval-timeout + < if
-            exit
-          else
-            systick::systick-counter self time-wait-interval-start !
+        systick::systick-counter { current-systick }
+        time-wait-count 0 ?do
+          self time-wait-list i <time-wait> class-size * + { time-wait }
+          time-wait time-wait-active? @ if
+            current-systick time-wait time-wait-start-time @ -
+            time-wait-timeout >= if
+              false time-wait time-wait-active? !
+            then
           then
-        else
-          systick::systick-counter self time-wait-interval-start !
-          exit
-        then
-        begin count 0> while
-          self time-wait-list current <time-wait> class-size * + { time-wait }
-          current 1+ time-wait-count umod to current
-          -1 +to count
-          systick::systick-counter
-          time-wait time-wait-start-time @ time-wait-timeout + < if
-            time-wait time-wait-remote-ipv6-addr ipv6-unaligned@
-            time-wait time-wait-remote-port h@
-            time-wait time-wait-local-ipv6-addr ipv6-unaligned@
-            time-wait time-wait-local-port h@
-            time-wait time-wait-local-seq @
-            time-wait time-wait-ack @
-            time-wait time-wait-local-window @
-            TCP_ACK
-            time-wait time-wait-remote-mac-addr 2@
-            self send-ipv6-basic-tcp
-          else
-            current self time-wait-list-start !
-            count self time-wait-list-count !
-          then
-        repeat
+        loop
       ;] over time-wait-list-lock with-lock
     ; define refresh-time-wait
 

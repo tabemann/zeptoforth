@@ -2162,8 +2162,11 @@ begin-module net-ipv4
 
       \ Local window
       cell member time-wait-local-window
+
+      \ Is this TIME_WAIT record active
+      cell member time-wait-active?
       
-      \ Set a TCP_WAIT record
+      \ Set a TIME_WAIT record
       method time-wait! ( seq endpoint self -- )
 
     end-class
@@ -2175,11 +2178,13 @@ begin-module net-ipv4
     \ Constructor
     :noname { self -- }
       self <object>->new
+      false self time-wait-active? !
     ; define new
 
     \ Set a TIME_WAIT record
     :noname ( seq endpoint self -- )
       [: { seq endpoint self }
+        true self time-wait-active?
         endpoint endpoint-ipv4-remote@
         self time-wait-remote-port h!
         self time-wait-remote-ipv4-addr !
@@ -2204,6 +2209,9 @@ begin-module net-ipv4
       
       \ The fragment source IP address
       cell member fragment-src-ipv4-addr
+
+      \ The fragment destination IP address
+      cell member fragment-dest-ipv4-addr
       
       \ The fragment protocol
       cell member fragment-protocol
@@ -2227,7 +2235,7 @@ begin-module net-ipv4
       method clear-fragment ( self -- )
       
       \ Get the completed packet
-      method get-completed-packet ( self -- src-ipv4-addr protocol addr bytes )
+      method get-completed-packet ( self -- src-ipv4-addr dest-ipv4-addr protocol addr bytes )
       
     end-class
 
@@ -2259,6 +2267,7 @@ begin-module net-ipv4
           true self fragment-active !
           ident self fragment-ident !
           addr ipv4-src-addr unaligned@ rev self fragment-src-ipv4-addr !
+          addr ipv4-dest-addr unaligned@ rev self fragment-dest-ipv4-addr !
           addr ipv4-protocol c@ self fragment-protocol !
           flags MF and 0= if
             offset 8 * len + self fragment-end-length !
@@ -2290,6 +2299,7 @@ begin-module net-ipv4
       :noname { self -- }
         false self fragment-active !
         0 self fragment-src-ipv4-addr !
+        0 self fragment-dest-ipv4-addr !
         0 self fragment-protocol !
         0 self fragment-ident !
         -1 self fragment-end-length !
@@ -2297,8 +2307,9 @@ begin-module net-ipv4
       ; define clear-fragment
 
       \ Get the completed packet
-      :noname { self -- src-ipv4-addr protocol addr bytes }
+      :noname { self -- src-ipv4-addr dest-ipv4-addr protocol addr bytes }
         self fragment-src-ipv4-addr @
+        self fragment-dest-ipv4-addr @
         self fragment-protocol @
         self fragment-buf
         self fragment-end-length @
@@ -2427,20 +2438,8 @@ begin-module net-ipv4
       \ Endpoint queue index
       cell member endpoint-queue-index
 
-      \ TIME_WAIT interval start
-      cell member time-wait-interval-start
-      
       \ TIME_WAIT list lock
       lock-size member time-wait-list-lock
-
-      \ TIME_WAIT list start
-      cell member time-wait-list-start
-
-      \ TIME_WAIT list end
-      cell member time-wait-list-end
-
-      \ TIME_WAIT list count
-      cell member time-wait-list-count
 
       \ TIME_WAIT list
       <time-wait> class-size time-wait-count * member time-wait-list
@@ -2458,7 +2457,7 @@ begin-module net-ipv4
       method process-fragment ( addr bytes self -- )
 
       \ Process an IPv4 packet
-      method process-ipv4-packet ( src-addr protocol addr bytes self -- )
+      method process-ipv4-packet ( src-addr dest-addr protocol addr bytes self -- )
 
       \ Find a listening IPv4 TCP endpoint
       method find-listen-ipv4-endpoint
@@ -2469,10 +2468,10 @@ begin-module net-ipv4
       ( src-addr addr bytes self -- endpoint found? )
       
       \ Process an IPv4 TCP packet
-      method process-ipv4-tcp-packet ( src-addr protocol addr bytes self -- )
+      method process-ipv4-tcp-packet ( src-addr dest-addr protocol addr bytes self -- )
 
       \ Process an IPv4 TCP SYN packet
-      method process-ipv4-syn-packet ( src-addr addr bytes self -- )
+      method process-ipv4-syn-packet ( src-addr dest-addr addr bytes self -- )
 
       \ Send a TCP SYN packet
       method send-syn ( endpoint self -- )
@@ -2500,13 +2499,13 @@ begin-module net-ipv4
       ( self -- )
       
       \ Process an IPv4 TCP SYN+ACK packet
-      method process-ipv4-syn-ack-packet ( src-addr addr bytes self -- )
+      method process-ipv4-syn-ack-packet ( src-addr dest-addr addr bytes self -- )
 
       \ Process an IPv4 ACK packet
-      method process-ipv4-ack-packet ( src-addr addr bytes self -- )
+      method process-ipv4-ack-packet ( src-addr dest-addr addr bytes self -- )
 
       \ Process an IPv4 FIN+ACK packet
-      method process-ipv4-fin-ack-packet ( src-addr addr bytes self -- )
+      method process-ipv4-fin-ack-packet ( src-addr dest-addr addr bytes self -- )
 
       \ Process an IPv4 ACK packet in the general case
       method process-ipv4-basic-ack ( addr bytes endpoint self -- )
@@ -2550,14 +2549,17 @@ begin-module net-ipv4
       \ Process an unexpected IPv4 FIN packet
       method process-ipv4-unexpected-fin ( addr bytes endpoint self -- )
 
+      \ Send an FIN+ACK in response to a FIN packet
+      method send-ipv4-fin-reply-fin-ack ( addr bytes endpoint self -- )
+
       \ Send an ACK in response to a FIN packet
       method send-ipv4-fin-reply-ack ( addr bytes endpoint self -- )
       
       \ Process an IPv4 RST packet
-      method process-ipv4-rst-packet ( src-addr addr bytes self -- )
+      method process-ipv4-rst-packet ( src-addr dest-addr addr bytes self -- )
       
       \ Process an IPv4 UDP packet
-      method process-ipv4-udp-packet ( src-addr protocol addr bytes self -- )
+      method process-ipv4-udp-packet ( src-addr dest-addr protocol addr bytes self -- )
 
       \ Process an IPv4 DNS response packet
       method process-ipv4-dns-packet ( addr bytes self -- )
@@ -2569,7 +2571,7 @@ begin-module net-ipv4
       method process-ipv4-mdns-packet ( src-addr addr bytes self -- )
       
       \ Process an IPv4 ICMP packet
-      method process-ipv4-icmp-packet ( src-addr protocol addr bytes self -- )
+      method process-ipv4-icmp-packet ( src-addr dest-addr protocol addr bytes self -- )
 
       \ Process an IPv4 ICMP echo request packet
       method process-ipv4-echo-request-packet ( src-addr addr bytes self -- )
@@ -2620,6 +2622,9 @@ begin-module net-ipv4
       \ Add an endpoint time wait
       method add-time-wait ( seq endpoint self -- )
 
+      \ Match time wait and send ACK for a match
+      method match-time-wait ( src-addr dest-addr addr bytes self -- )
+      
       \ Refresh endpoint time waits
       method refresh-time-wait ( self -- )
       
@@ -2801,11 +2806,7 @@ begin-module net-ipv4
       self dhcp-lock init-lock
       no-sema-limit 0 self endpoint-queue-sema init-sema
       0 self endpoint-queue-index !
-      systick::systick-counter self time-wait-interval-start !
       self time-wait-list-lock init-lock
-      0 self time-wait-list-start !
-      0 self time-wait-list-end !
-      0 self time-wait-list-count !
       time-wait-count 0 ?do
         <time-wait> self time-wait-list <time-wait> class-size i * + init-object
       loop
@@ -2925,7 +2926,7 @@ begin-module net-ipv4
     ; define process-fragment
 
     \ Process an IPv4 packet
-    :noname ( src-addr protocol addr bytes self -- )
+    :noname ( src-addr dest-addr protocol addr bytes self -- )
       3 pick case
         PROTOCOL_UDP of process-ipv4-udp-packet endof
         PROTOCOL_TCP of process-ipv4-tcp-packet endof
@@ -2935,7 +2936,7 @@ begin-module net-ipv4
     ; define process-ipv4-packet
 
     \ Process an IPv4 TCP packet
-    :noname { src-addr protocol addr bytes self -- }
+    :noname { src-addr dest-addr protocol addr bytes self -- }
       bytes tcp-header-size >= if
         addr full-tcp-header-size bytes > if exit then
 
@@ -2943,7 +2944,7 @@ begin-module net-ipv4
           addr [: cr ." @@@@@ RECEIVING TCP:" tcp. ;] debug-hook execute
         [then]
         
-        src-addr addr bytes self
+        src-addr dest-addr addr bytes self
         addr tcp-flags c@ TCP_CONTROL and
         case
           TCP_SYN of process-ipv4-syn-packet endof
@@ -2952,7 +2953,7 @@ begin-module net-ipv4
           \          TCP_FIN of process-ipv4-fin-packet endof
           [ TCP_FIN TCP_ACK or ] literal of process-ipv4-fin-ack-packet endof
           TCP_RST of process-ipv4-rst-packet endof
-          nip nip nip nip
+          nip nip nip nip nip
         endcase
       then
     ; define process-ipv4-tcp-packet
@@ -2989,11 +2990,12 @@ begin-module net-ipv4
     ; define find-connect-ipv4-endpoint
     
     \ Process an IPv4 TCP SYN packet
-    :noname ( src-addr addr bytes self -- )
-      2over 2over find-listen-ipv4-endpoint if
-        [: swap send-ipv4-syn-ack ;] over with-endpoint
+    :noname { src-addr dest-addr addr bytes self -- }
+      src-addr addr bytes self find-listen-ipv4-endpoint if
+        { endpoint } src-addr addr bytes endpoint self
+        [: send-ipv4-syn-ack ;] endpoint with-endpoint
       else
-        drop send-ipv4-rst-for-syn-packet
+        src-addr addr bytes self send-ipv4-rst-for-syn-packet
       then
     ; define process-ipv4-syn-packet
 
@@ -3011,7 +3013,7 @@ begin-module net-ipv4
     ; define send-syn
 
     \ Send an IPv4 TCP SYN+ACK packet
-    :noname { src-addr addr bytes endpoint self -- }
+    :noname { src-addr dest-addr addr bytes endpoint self -- }
       prandom endpoint endpoint-init-local-seq!
       addr tcp-seq-no @ rev 1+
       addr bytes tcp-mss@ not if
@@ -3099,7 +3101,7 @@ begin-module net-ipv4
         0 buf tcp-urgent-ptr h!
         self intf-ipv4-addr@ remote-addr buf tcp-header-size 0 tcp-checksum
         compute-tcp-checksum rev16 buf tcp-checksum h!
-
+        
         [ debug? ] [if]
           buf [: cr ." @@@@@ SENDING TCP:" tcp. ;] debug-hook execute
         [then]
@@ -3173,11 +3175,11 @@ begin-module net-ipv4
     ; define process-ipv4-syn-ack-packet
 
     \ Process an IPv4 ACK packet
-    :noname ( src-addr addr bytes self -- )
-      2over 2over find-connect-ipv4-endpoint not if
-        2drop 2drop drop exit
-      then
-      [: { src-addr addr bytes self endpoint }
+    :noname { src-addr dest-addr addr bytes self -- }
+      src-addr addr bytes self find-connect-ipv4-endpoint not if
+        drop exit
+      then { endpoint }
+      src-addr addr bytes self endpoint [: { src-addr addr bytes self endpoint }
         addr tcp-dest-port h@ rev16 endpoint endpoint-local-port@ <> if
           exit
         then
@@ -3218,10 +3220,12 @@ begin-module net-ipv4
     ; define process-ipv4-ack-packet
 
     \ Process an IPv4 FIN+ACK packet
-    :noname ( src-addr addr bytes self -- )
-      2over 2over find-connect-ipv4-endpoint not if
-        drop send-ipv4-rst-for-packet exit
-      then
+    :noname { src-addr dest-addr addr bytes self -- }
+      src-addr dest-addr addr bytes self match-time-wait if exit then
+      src-addr addr bytes self find-connect-ipv4-endpoint not if
+        drop src-addr addr bytes self send-ipv4-rst-for-packet exit
+      then { endpoint }
+      src-addr addr bytes self endpoint
       [: { src-addr addr bytes self endpoint }
         addr tcp-dest-port h@ rev16 endpoint endpoint-local-port@ <> if
           exit
@@ -3301,6 +3305,7 @@ begin-module net-ipv4
     \ Process an IPv4 ACK packet in TCP_ESTABLISHED state
     :noname { addr bytes endpoint self -- }
       addr bytes endpoint self process-ipv4-basic-ack
+      endpoint wake-endpoint
     ; define process-ipv4-ack-established
     
     \ Process an IPv4 ACK packet in TCP_FIN_WAIT_1 state
@@ -3321,6 +3326,7 @@ begin-module net-ipv4
     \ Process an IPv4 ACK packet in TCP_CLOSE_WAIT state
     :noname { addr bytes endpoint self -- }
       addr bytes endpoint self process-ipv4-basic-ack
+      endpoint wake-endpoint
     ; define process-ipv4-ack-close-wait
     
     \ Process an IPv4 ACK packet in TCP_LAST_ACK state
@@ -3367,7 +3373,7 @@ begin-module net-ipv4
 
     \ Process an IPv4 FIN packet for a TCP_ESTABLISHED state
     :noname { addr bytes endpoint self -- }
-      addr bytes endpoint self send-ipv4-fin-reply-ack
+      addr bytes endpoint self send-ipv4-fin-reply-fin-ack
       TCP_CLOSE_WAIT endpoint endpoint-tcp-state!
       endpoint self put-ready-endpoint
     ; define process-ipv4-ack-fin-established
@@ -3396,6 +3402,18 @@ begin-module net-ipv4
       endpoint self put-ready-endpoint
     ; define process-ipv4-unexpected-fin
 
+    \ Send a FIN+ACK in response to a FIN packet
+    :noname { addr bytes endpoint self -- }
+      endpoint endpoint-ipv4-remote@
+      endpoint endpoint-local-port@
+      endpoint endpoint-local-seq@ 1+
+      addr tcp-seq-no @ rev 1+
+      endpoint endpoint-local-window@
+      [ TCP_FIN TCP_ACK or ] literal
+      endpoint endpoint-remote-mac-addr@
+      self send-ipv4-basic-tcp
+    ; define send-ipv4-fin-reply-fin-ack
+    
     \ Send an ACK in response to a FIN packet
     :noname { addr bytes endpoint self -- }
       endpoint endpoint-ipv4-remote@
@@ -3404,14 +3422,14 @@ begin-module net-ipv4
       addr tcp-seq-no @ rev 1+
       endpoint endpoint-local-window@
       TCP_ACK
-      \      [ TCP_FIN TCP_ACK or ] literal
       endpoint endpoint-remote-mac-addr@
       self send-ipv4-basic-tcp
     ; define send-ipv4-fin-reply-ack
     
     \ Process an IPv4 RST packet
-    :noname ( src-addr addr bytes self -- )
-      2over 2over find-connect-ipv4-endpoint if
+    :noname { src-addr dest-addr addr bytes self -- }
+      src-addr addr bytes self find-connect-ipv4-endpoint if { endpoint }
+        src-addr addr bytes self endpoint
         [: { src-addr addr bytes self endpoint }
           addr tcp-dest-port h@ rev16
           endpoint endpoint-local-port@ <> if
@@ -3424,12 +3442,12 @@ begin-module net-ipv4
           endpoint self put-ready-endpoint
         ;] over with-endpoint
       else
-        drop 2drop 2drop
+        drop
       then
     ; define process-ipv4-rst-packet
 
     \ Process an IPv4 UDP packet
-    :noname { src-addr protocol addr bytes self -- }
+    :noname { src-addr dest-addr protocol addr bytes self -- }
       bytes udp-header-size >= if
 
         [ debug? ] [if]
@@ -3702,7 +3720,7 @@ begin-module net-ipv4
     ; define send-ipv4-mdns-answer
     
     \ Process an IPv4 ICMP packet
-    :noname { src-addr protocol addr bytes self -- }
+    :noname { src-addr dest-addr protocol addr bytes self -- }
       bytes icmp-header-size >= if
         addr bytes 0 icmp-checksum compute-inet-checksum
         addr icmp-checksum hunaligned@ rev16 <> if exit then
@@ -4260,59 +4278,63 @@ begin-module net-ipv4
     \ Add an endpoint to wait
     :noname ( seq endpoint self -- )
       [: { seq endpoint self }
-        self time-wait-list
-        self time-wait-list-end @ <time-wait> class-size * + { time-wait }
-        seq endpoint time-wait time-wait!
-        self time-wait-list-end @ 1+ time-wait-count umod
-        self time-wait-list-end !
-        self time-wait-list-count @ 0= if
-          systick::systick-counter self time-wait-interval-start !
-        then
-        self time-wait-list-count @ time-wait-count < if
-          1 self time-wait-list-count +!
-        else
-          self time-wait-list-start @ 1+ time-wait-count umod
-          self time-wait-list-start !
-        then
+        systick::systick-counter { current-systick }
+        self time-wait-list { current }
+        time-wait-count 0 ?do
+          self time-wait-list i <time-wait> class-size * + { time-wait }
+          time-wait time-wait-active? @ not if
+            time-wait to current leave
+          then
+          current-systick time-wait time-wait-start-time @ -
+          current-systick current time-wait-start-time @ - > if
+            time-wait to current
+          then
+        loop
+        seq endpoint current time-wait!
       ;] over time-wait-list-lock with-lock
     ; define add-time-wait
-    
+
+    \ Match time wait and send ACK for a match
+    :noname
+      [: { src-addr dest-addr addr bytes self -- match? }
+        time-wait-count 0 ?do
+          self time-wait-list i <time-wait> class-size * + { time-wait }
+          time-wait time-wait-active? @ if
+            src-addr time-wait time-wait-remote-ipv4-addr @ =
+            dest-addr self intf-ipv4-addr@ = and
+            addr tcp-src-port h@ rev16 time-wait time-wait-remote-port h@ = and
+            addr tcp-dest-port h@ rev16 time-wait time-wait-local-port h@ = and if
+              time-wait time-wait-remote-ipv4-addr @
+              time-wait time-wait-remote-port h@
+              time-wait time-wait-local-port h@
+              time-wait time-wait-local-seq @
+              time-wait time-wait-ack @
+              time-wait time-wait-local-window @
+              TCP_ACK
+              time-wait time-wait-remote-mac-addr 2@
+              self send-ipv4-basic-tcp
+              systick::systick-counter time-wait time-wait-start-time !
+              true exit
+            then
+          then
+        loop
+        false
+      ;] over time-wait-list-lock with-lock
+    ; define match-time-wait
+
     \ Refresh endpoint time waits
     :noname ( self -- )
       [: { self }
-        self time-wait-list-start @
-        self time-wait-list-count @ { current count }
-        count 0> if
-          systick::systick-counter
-          self time-wait-interval-start @ time-wait-interval-timeout + < if
-            exit
-          else
-            systick::systick-counter self time-wait-interval-start !
+        systick::systick-counter { current-systick }
+        time-wait-count 0 ?do
+          self time-wait-list i <time-wait> class-size * + { time-wait }
+          time-wait time-wait-active? @ if
+            current-systick time-wait time-wait-start-time @ -
+            time-wait-timeout >= if
+              false time-wait time-wait-active? !
+            then
           then
-        else
-          systick::systick-counter self time-wait-interval-start !
-          exit
-        then
-        begin count 0> while
-          self time-wait-list current <time-wait> class-size * + { time-wait }
-          current 1+ time-wait-count umod to current
-          -1 +to count
-          systick::systick-counter
-          time-wait time-wait-start-time @ time-wait-timeout + < if
-            time-wait time-wait-remote-ipv4-addr @
-            time-wait time-wait-remote-port h@
-            time-wait time-wait-local-port h@
-            time-wait time-wait-local-seq @
-            time-wait time-wait-ack @
-            time-wait time-wait-local-window @
-            TCP_ACK
-            time-wait time-wait-remote-mac-addr 2@
-            self send-ipv4-basic-tcp
-          else
-            current self time-wait-list-start !
-            count self time-wait-list-count !
-          then
-        repeat
+        loop
       ;] over time-wait-list-lock with-lock
     ; define refresh-time-wait
 
@@ -5245,6 +5267,7 @@ begin-module net-ipv4
                 addr bytes self ip-interface @ process-fragment
               else
                 addr ipv4-src-addr @ rev
+                addr ipv4-dest-addr @ rev
                 addr ipv4-protocol c@
                 addr ihl cells + bytes ihl cells -
                 self ip-interface @ process-ipv4-packet
