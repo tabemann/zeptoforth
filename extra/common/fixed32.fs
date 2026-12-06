@@ -223,6 +223,8 @@ begin-module fixed32
         then
       until
     ;
+
+  end-module
   
   \ Exponentiate an S15.16 fixed-point number by an integer
   : f32i** ( f32 exponent -- f32' )
