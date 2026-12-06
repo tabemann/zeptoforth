@@ -423,6 +423,9 @@ begin-module net-tcp-server
   \ Get whether a connection is closing
   : tcp-closing? ( -- closing? ) current-tcp-server dyn@ closing? @ ;
 
+  \ Get the TCP endpoint
+  : tcp-endpoint@ ( -- endpoint ) current-tcp-server dyn@ tcp-endpoint @ ;
+  
   \ Start TCP server
   : start-server { port handler intf dict-size stack-size rstack-size core -- }
     cell align, ram-here { server } <tcp-server> class-size ram-allot
