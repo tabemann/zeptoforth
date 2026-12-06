@@ -75,9 +75,24 @@ begin-module net-tcp-server-eval
       buf-size [: { buf }
         buf-size { bytes }
         buf-size 0 ?do
+          begin key? not while
+            tcp-closing? if key? not if i to bytes leave then else pause then
+          repeat
           key { c } c $0A = c $0D = or if i to bytes leave then c buf i + c!
         loop
-        buf bytes evaluate
+        error-emit-hook @ { saved-error-emit-hook }
+        error-emit?-hook @ { saved-error-emit?-hook }
+        error-type-hook @ { saved-error-type-hook }
+        error-flush-console-hook @ { saved-error-flush-console-hook }
+        emit-hook @ error-emit-hook !
+        emit?-hook @ error-emit?-hook !
+        type-hook @ error-type-hook !
+        flush-console-hook @ error-flush-console-hook !
+        buf bytes ['] evaluate try drop
+        saved-error-flush-console-hook error-flush-console-hook !
+        saved-error-type-hook error-type-hook !
+        saved-error-emit?-hook error-emit?-hook !
+        saved-error-emit-hook error-emit-hook !
       ;] with-allot
     ;] intf 4096 buf-size + 256 1024 0 net-tcp-server::start-server
   ;

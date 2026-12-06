@@ -184,6 +184,9 @@ begin-module net-tcp-server
       \ Close a connection
       method close-tcp ( self -- )
 
+      \ Test TCP closing
+      method test-tcp-closing ( self -- )
+
     end-class
 
     <tcp-server> begin-implement
@@ -416,12 +419,25 @@ begin-module net-tcp-server
         then
       ; define close-tcp
 
+      \ Test TCP closing
+      :noname { self -- }
+        self tcp-endpoint @ ?dup if
+          endpoint-tcp-state@ TCP_CLOSE_WAIT = if
+            true self closing? !
+          then
+        then
+      ; define test-tcp-closing
+
     end-implement
     
   end-module> import
 
   \ Get whether a connection is closing
-  : tcp-closing? ( -- closing? ) current-tcp-server dyn@ closing? @ ;
+  : tcp-closing? ( -- closing? )
+    current-tcp-server dyn@ { server }
+    server test-tcp-closing
+    server closing? @
+  ;
 
   \ Get the TCP endpoint
   : tcp-endpoint@ ( -- endpoint ) current-tcp-server dyn@ tcp-endpoint @ ;

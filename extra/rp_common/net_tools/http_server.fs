@@ -429,6 +429,9 @@ begin-module net-http
       \ Close a connection
       method close-http ( self -- )
 
+      \ Test HTTP closing
+      method test-http-closing ( self -- )
+
     end-class
 
     <http-server> begin-implement
@@ -871,8 +874,17 @@ begin-module net-http
           self http-endpoint @ self http-interface @ close-tcp-endpoint
           self init-http-state
         then
-      ; define close-http
+      ; define close-http   
 
+      \ Test HTTP closing
+      :noname { self -- }
+        self http-endpoint @ ?dup if
+          endpoint-tcp-state@ TCP_CLOSE_WAIT = if
+            true self closing? !
+          then
+        then
+      ; define test-http-closing
+      
     end-implement
 
     \ Our HTTP servers
@@ -902,7 +914,11 @@ begin-module net-http
   end-module> import
 
   \ Get whether a connection is closing
-  : http-closing? ( -- closing? ) current-http-server dyn@ closing? @ ;
+  : http-closing? ( -- closing? )
+    current-http-server dyn@ { server }
+    server test-http-closing
+    server closing? @
+  ;
 
   \ Get the current method
   : http-method@ ( -- method ) current-http-server dyn@ http-method @ ;
