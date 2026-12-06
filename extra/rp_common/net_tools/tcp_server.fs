@@ -1,0 +1,434 @@
+\ Copyright (c) 2023-2026 Travis Bemann
+\
+\ Permission is hereby granted, free of charge, to any person obtaining a copy
+\ of this software and associated documentation files (the "Software"), to deal
+\ in the Software without restriction, including without limitation the rights
+\ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+\ copies of the Software, and to permit persons to whom the Software is
+\ furnished to do so, subject to the following conditions:
+\ 
+\ The above copyright notice and this permission notice shall be included in
+\ all copies or substantial portions of the Software.
+\ 
+\ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+\ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+\ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+\ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+\ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+\ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+\ SOFTWARE.
+
+\ Note that prior to running this code, one must have uploaded the CYW43439
+\ firmware, CYW43439 driver, and zeptoIP to one's Raspberry Pi Pico W (this
+\ does not work on a Raspberry Pi Pico) as follows:
+\ 
+\ Execute from the base directory of zeptoforth:
+\ 
+\ utils/load_cyw43_fw.sh <tty device> <43439A0.bin path> <43439A0_clm.bin path>
+\ 
+\ 43439A0.bin and 43439A0_clm.bin can be gotten from:
+\ https://github.com/tabemann/cyw43-firmware/tree/master/cyw43439-firmware
+\ 
+\ Then execute from the base directory of zeptoforth:
+\ 
+\ utils/codeload3.sh -B 115200 -p <tty device> serial extra/rp_common/pico_w_net_ipv4_all.fs
+\
+\ or:
+\
+\ utils/codeload3.sh -B 115200 -p <tty device> serial extra/rp_common/pico_w_net_ipv6_all.fs
+\ 
+\ Afterwards, if you had not already installed the CYW43439 firmware, driver,
+\ and zeptoIP, make sure to reboot zeptoforth, either by executing:
+\
+\ reboot
+\
+\ or by entering control-C at a terminal or Reboot with zeptocom.js.
+\
+\ Then ensure that extra/rp_common/net_tools/pico_w_ipv4_base_no_handler.fs or
+\ extra/rp_common/net_tools/pico_w_ipv6_base_no_handler.h4 is loaded into
+\ RAM and configured per the directions therein.
+\
+\ Once that is done, execute:
+\
+\ 7779 ['] my-handler pico-w-net::my-interface @ 1024 256 1024 0
+\ net-tcp-server::start-server
+\
+\ where 7779 is the port; a different value can be used if one wants to use
+\ a different port
+\
+\ Replace my-handler with the name of your handler word.
+
+begin-module net-tcp-server
+    
+  oo import
+  closure import
+  dynamic import
+  console import
+  net-misc import
+  net-consts import
+  net-config import
+  net import
+  systick import
+  task import
+
+  begin-module net-tcp-server-internal
+
+    \ Current TCP server dynamically-scoped variable
+    dyn current-tcp-server
+    
+    \ The TCP input buffer size
+    512 constant tcp-buffer-size
+
+    \ Output buffer size
+    512 constant out-buffer-size
+
+\ Close delay in ticks
+    50000 constant close-delay
+    
+    \ Timed out connection close delay
+    1000 constant timed-out-close-delay
+
+    \ TCP server class
+    <object> begin-class <tcp-server>
+
+      \ TCP server interface
+      cell member tcp-interface
+      
+      \ TCP server endpoint
+      cell member tcp-endpoint
+
+      \ TCP port
+      cell member tcp-port
+
+      \ Our closing state
+      cell member closing?
+
+      \ The TCP buffer
+      tcp-buffer-size cell align member tcp-buffer
+
+      \ The TCP buffer offset
+      cell member tcp-buffer-offset
+
+      \ The endpoint RX offset
+      cell member endpoint-rx-offset
+      
+      \ Output buffer
+      out-buffer-size cell align member out-buffer
+
+      \ Output buffer offset
+      cell member out-buffer-offset
+      
+      \ TCP start tick
+      cell member tcp-start
+
+      \ TCP start tick set
+      cell member tcp-start-set?
+
+      \ Is this a new connection
+      cell member new-tcp?
+
+      \ EMIT closure
+      closure-size cell align member tcp-emit
+
+      \ TYPE closure
+      closure-size cell align member tcp-type
+
+      \ FLUSH-CONSOLE closure
+      closure-size cell align member tcp-flush-console
+
+      \ KEY closure
+      closure-size cell align member tcp-key
+
+      \ KEY? closure
+      closure-size cell align member tcp-key?
+
+      \ TCP handler
+      cell member tcp-handler
+
+      \ Main server loop
+      method tcp-main ( self -- )
+
+      \ Core of receiving TCP data
+      method recv-data ( self -- )
+      
+      \ Carry out EMIT
+      method do-tcp-emit ( c self -- )
+
+      \ Carry out TYPE
+      method do-tcp-type ( addr bytes self -- )
+
+      \ Carry out FLUSH-CONSOLE
+      method do-tcp-flush-console ( self -- )
+      
+      \ Carry out KEY
+      method do-tcp-key ( self -- c )
+
+      \ Carry out KEY?
+      method do-tcp-key? ( self -- flag )
+
+      \ Initialize state
+      method init-tcp-state ( self -- ) 
+      
+      \ Send output
+      method send-output ( self -- ) 
+
+      \ Add text to the output buffer
+      method add-output ( addr bytes self -- ) 
+
+      \ Add data to the TCP buffer
+      method add-tcp-buffer ( in-buffer in-size self -- ) 
+
+      \ Handle input
+      method handle-tcp ( self -- )
+      
+      \ Close a connection
+      method close-tcp ( self -- )
+
+    end-class
+
+    <tcp-server> begin-implement
+
+      \ Construct TCP server
+      :noname
+        { port handler intf self -- }
+        self <object>->new
+        intf self tcp-interface !
+        port self tcp-port !
+        false self closing? !
+        0 self tcp-buffer-offset !
+        -1 self endpoint-rx-offset !
+        0 self out-buffer-offset !
+        0 self tcp-endpoint !
+        0 self tcp-start !
+        false self tcp-start-set? !
+        true self new-tcp? !
+        handler self tcp-handler !
+        self self tcp-emit ['] do-tcp-emit bind
+        self self tcp-type ['] do-tcp-type bind
+        self self tcp-flush-console ['] do-tcp-flush-console bind
+        self self tcp-key ['] do-tcp-key bind
+        self self tcp-key? ['] do-tcp-key? bind
+      ; define new
+
+      \ Carry out EMIT
+      :noname { W^ c self -- }
+        c 1 self add-output
+      ; define do-tcp-emit
+
+      \ Carry out TYPE
+      :noname ( addr bytes self -- )
+        add-output
+      ; define do-tcp-type
+
+      \ Carry out FLUSH-CONSOLE
+      :noname ( self -- )
+        send-output
+      ; define do-tcp-flush-console
+
+      \ Carry out KEY
+      :noname { self -- c }
+        begin
+          self tcp-buffer-offset @ 0> if
+            self tcp-buffer c@
+            self tcp-buffer 1+ self tcp-buffer
+            self tcp-buffer-offset @ 1- move
+            -1 self tcp-buffer-offset +!
+            true
+          else
+            self closing? @ not if
+              self recv-data false
+            else
+              0 true
+            then
+          then
+        until
+      ; define do-tcp-key
+
+      \ Carry out KEY?
+      :noname { self -- flag }
+        self tcp-buffer-offset @ 0>
+        self tcp-endpoint @ endpoint-rx-data@ nip
+        self endpoint-rx-offset @ 0 max - 0> or
+        self tcp-endpoint @ waiting-rx-data? or
+      ; define do-tcp-key?
+
+      \ Initialize state
+      :noname { self -- }
+        0 self tcp-buffer-offset !
+        -1 self endpoint-rx-offset !
+        0 self out-buffer-offset !
+        true { new-endpoint? }
+        self tcp-endpoint @ ?dup if { endpoint }
+          endpoint endpoint-tcp-state@ TCP_LISTEN <> to new-endpoint?
+        then
+        new-endpoint? if
+          self tcp-port @ self tcp-interface @ allocate-tcp-listen-endpoint if
+            self tcp-endpoint !
+          else
+            drop 0 self tcp-endpoint !
+          then
+        then
+        0 self tcp-start !
+        false self tcp-start-set? !
+        true self new-tcp? !
+      ; define init-tcp-state
+
+      \ Main loop of handling TCP connections
+      :noname { self -- }
+        self init-tcp-state
+        self current-tcp-server dyn-no-scope!
+        begin
+          self tcp-endpoint @ ?dup if { endpoint }
+            self tcp-start-set? @ if
+              self tcp-start @ close-delay + systick-counter - 0 max timeout !
+            else
+              no-timeout timeout !
+            then
+            endpoint self tcp-interface @ ['] wait-ready-endpoint try
+            dup 0= if
+              drop
+              endpoint endpoint-tcp-state@ { state }
+              state TCP_SYN_RECEIVED = if
+                self new-tcp? @ self tcp-start-set? @ not and if
+                  systick-counter self tcp-start !
+                  true self tcp-start-set? !
+                then
+              then
+              state TCP_ESTABLISHED = state TCP_CLOSE_WAIT = or if
+                false tcp-start-set? !
+                state TCP_CLOSE_WAIT = if true self closing? ! then
+                0 self endpoint-rx-offset !
+                self recv-data
+                self handle-tcp
+                self send-output
+                self close-tcp
+              else
+                endpoint self tcp-interface @ endpoint-done
+                state TCP_CLOSED = if
+                  self close-tcp
+                then
+              then            
+            else
+              ." U" \ DEBIG
+              dup ['] x-timed-out = if
+                2drop drop
+                timed-out-close-delay timeout !
+                endpoint self tcp-interface @ ['] close-tcp-endpoint try
+                dup ['] x-timed-out = if 2drop 0 then
+                ?raise
+                self init-tcp-state
+              else
+                ?raise
+              then
+            then
+          else
+            pause self init-tcp-state
+          then
+        again
+      ; define tcp-main
+
+      \ Send output
+      :noname { self -- }
+        self tcp-endpoint @ ?dup if { endpoint }
+          self out-buffer self out-buffer-offset @
+          endpoint self tcp-interface @ send-tcp-endpoint
+        then
+        0 self out-buffer-offset !
+      ; define send-output
+
+      \ Add text to the output buffer
+      :noname { addr bytes self -- }
+        begin bytes 0> while
+          out-buffer-size self out-buffer-offset @ - bytes min { bytes-to-send }
+          addr self out-buffer self out-buffer-offset @ + bytes-to-send move
+          bytes-to-send self out-buffer-offset +!
+          self out-buffer-offset @ out-buffer-size = if self send-output then
+          bytes-to-send negate +to bytes
+          bytes-to-send +to addr
+        repeat
+      ; define add-output
+
+      \ Add data to the TCP buffer
+      :noname { in-buffer in-size self -- }
+        in-buffer self tcp-buffer self tcp-buffer-offset @ + in-size move
+        in-size self tcp-buffer-offset +!
+      ; define add-tcp-buffer
+
+      \ Receive TCP data
+      :noname { self -- }
+        self tcp-endpoint @ { endpoint }
+        self endpoint-rx-offset @ -1 = if
+          endpoint if
+            endpoint self tcp-interface @ wait-ready-endpoint
+            endpoint endpoint-tcp-state@ { state }
+            state TCP_ESTABLISHED =
+            state TCP_CLOSE_WAIT = or if
+              state TCP_CLOSE_WAIT = if true self closing? ! then
+              0 self endpoint-rx-offset !
+              true
+            else
+              endpoint self tcp-interface @ endpoint-done
+              state TCP_CLOSED = if self close-tcp then
+              false
+            then
+          else
+            false
+          then
+        else
+          endpoint if
+            endpoint endpoint-tcp-state@ { state }
+            state TCP_CLOSE_WAIT = if true self closing? ! then
+            state TCP_ESTABLISHED = state TCP_CLOSE_WAIT = or
+          else
+            -1 self endpoint-rx-offset !
+            false
+          then
+        then
+        if
+          endpoint endpoint-rx-data@ { addr bytes }
+          bytes self endpoint-rx-offset @ -
+          tcp-buffer-size self tcp-buffer-offset @ - min { accept-bytes }
+          addr self endpoint-rx-offset @ + accept-bytes self add-tcp-buffer
+          accept-bytes self endpoint-rx-offset +!
+          self endpoint-rx-offset @ bytes = if
+            endpoint self tcp-interface @ endpoint-done
+            -1 self endpoint-rx-offset !
+          then
+        then
+      ; define recv-data
+
+      \ Handle TCP connection
+      :noname { self -- }
+        self self tcp-key self tcp-key? [: { self }
+          self self tcp-emit ['] true self tcp-flush-console self tcp-type
+          self tcp-handler @ with-output-and-type
+        ;] with-input
+      ; define handle-tcp
+
+      \ Close a connection
+      :noname { self -- }
+        self tcp-endpoint @ if
+          self endpoint-rx-offset @ -1 <> if
+            self tcp-endpoint @ self tcp-interface @ endpoint-done
+          then
+          self tcp-endpoint @ self tcp-interface @ close-tcp-endpoint
+          self init-tcp-state
+        then
+      ; define close-tcp
+
+    end-implement
+    
+  end-module> import
+
+  \ Get whether a connection is closing
+  : tcp-closing? ( -- closing? ) current-tcp-server dyn@ closing? @ ;
+
+  \ Start TCP server
+  : start-server { port handler intf dict-size stack-size rstack-size core -- }
+    cell align, ram-here { server } <tcp-server> class-size ram-allot
+    port handler intf <tcp-server> server init-object
+    server 1 ['] tcp-main dict-size stack-size rstack-size core spawn-on-core
+    c" tcp" over task-name! run
+  ;
+  
+end-module
