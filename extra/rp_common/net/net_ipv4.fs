@@ -3408,7 +3408,7 @@ begin-module net-ipv4
     :noname { addr bytes endpoint self -- }
       endpoint endpoint-ipv4-remote@
       endpoint endpoint-local-port@
-      endpoint endpoint-local-seq@ 1+
+      endpoint endpoint-local-seq@
       addr tcp-seq-no @ rev 1+
       endpoint endpoint-local-window@
       [ TCP_FIN TCP_ACK or ] literal

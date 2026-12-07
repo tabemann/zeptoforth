@@ -4061,7 +4061,7 @@ begin-module net-ipv6
       endpoint endpoint-ipv6-remote@
       endpoint endpoint-local-ipv6-addr@
       endpoint endpoint-local-port@
-      endpoint endpoint-local-seq@ 1+
+      endpoint endpoint-local-seq@
       addr tcp-seq-no @ rev 1+
       endpoint endpoint-local-window@
       [ TCP_FIN TCP_ACK or ] literal

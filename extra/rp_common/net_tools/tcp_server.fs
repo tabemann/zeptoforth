@@ -238,7 +238,7 @@ begin-module net-tcp-server
             -1 self tcp-buffer-offset +!
             true
           else
-            self closing? @ not if
+            self closing? @ not self do-tcp-key? or if
               self recv-data false
             else
               0 true
@@ -299,6 +299,7 @@ begin-module net-tcp-server
               then
               state TCP_ESTABLISHED = state TCP_CLOSE_WAIT = or if
                 false tcp-start-set? !
+                no-timeout timeout !
                 state TCP_CLOSE_WAIT = if true self closing? ! then
                 0 self endpoint-rx-offset !
                 self recv-data

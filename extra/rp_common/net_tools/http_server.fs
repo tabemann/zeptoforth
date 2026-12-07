@@ -480,7 +480,7 @@ begin-module net-http
             -1 self http-buffer-offset +!
             true
           else
-            self closing? @ not if
+            self closing? @ not self do-http-key? or if
               self recv-data false
             else
               0 true
