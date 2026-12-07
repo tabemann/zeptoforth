@@ -3143,10 +3143,11 @@ begin-module net-ipv4
     ; define send-ipv4-tcp-with-mss
     
     \ Process an IPv4 TCP SYN+ACK packet
-    :noname ( src-addr addr bytes self -- )
-      2over 2over find-connect-ipv4-endpoint not if
-        drop send-ipv4-rst-for-packet exit
-      then
+    :noname { src-addr dest-addr addr bytes self -- }
+      src-addr addr bytes self find-connect-ipv4-endpoint not if
+        drop src-addr addr bytes self send-ipv4-rst-for-packet exit
+      then { endpoint }
+      src-addr addr bytes self endpoint
       [: { src-addr addr bytes self endpoint }
         addr tcp-dest-port h@ rev16 endpoint endpoint-local-port@ <> if
           exit
