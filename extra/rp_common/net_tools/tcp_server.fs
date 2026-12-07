@@ -312,7 +312,6 @@ begin-module net-tcp-server
                 then
               then            
             else
-              ." U" \ DEBIG
               dup ['] x-timed-out = if
                 2drop drop
                 timed-out-close-delay timeout !
