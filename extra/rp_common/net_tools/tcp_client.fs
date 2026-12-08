@@ -125,6 +125,9 @@ begin-module net-tcp-client
       \ The TCP buffer offset
       cell member tcp-buffer-offset
 
+      \ The TCP buffer fill size
+      cell member tcp-buffer-fill-size
+
       \ The endpoint RX offset
       cell member endpoint-rx-offset
       
@@ -215,6 +218,7 @@ begin-module net-tcp-client
       0 self tcp-interface !
       false self closing? !
       0 self tcp-buffer-offset !
+      0 self tcp-buffer-fill-size !
       -1 self endpoint-rx-offset !
       0 self out-buffer-offset !
       0 self tcp-endpoint !
@@ -247,13 +251,14 @@ begin-module net-tcp-client
     \ Carry out KEY
     :noname { self -- c }
       begin
-        self tcp-buffer-offset @ 0> if
-          self tcp-buffer c@
-          self tcp-buffer 1+ self tcp-buffer
-          self tcp-buffer-offset @ 1- move
-          -1 self tcp-buffer-offset +!
+        self tcp-buffer-offset @ { offset }
+        self tcp-buffer-fill-size @ offset - 0> if
+          self tcp-buffer offset + c@
+          1 self tcp-buffer-offset +!
           true
         else
+          0 self tcp-buffer-offset !
+          0 self tcp-buffer-fill-size !
           self closing? @ not self do-tcp-key? or if
             self recv-data false
           else
@@ -265,7 +270,7 @@ begin-module net-tcp-client
 
     \ Carry out KEY?
     :noname { self -- flag }
-      self tcp-buffer-offset @ 0>
+      self tcp-buffer-fill-size @ self tcp-buffer-offset @ - 0>
       self tcp-endpoint @ ?dup if endpoint-rx-data@ nip else 0 then
       self endpoint-rx-offset @ 0 max - 0> or
       self tcp-endpoint @ ?dup if waiting-rx-data? else false then or
@@ -273,6 +278,7 @@ begin-module net-tcp-client
 
     \ Initialize state
     :noname { self -- }
+      0 self tcp-buffer-fill-size !
       0 self tcp-buffer-offset !
       -1 self endpoint-rx-offset !
       0 self out-buffer-offset !
@@ -380,8 +386,8 @@ begin-module net-tcp-client
 
     \ Add data to the TCP buffer
     :noname { in-buffer in-size self -- }
-      in-buffer self tcp-buffer self tcp-buffer-offset @ + in-size move
-      in-size self tcp-buffer-offset +!
+      in-buffer self tcp-buffer self tcp-buffer-fill-size @ + in-size move
+      in-size self tcp-buffer-fill-size +!
     ; define add-tcp-buffer
 
     \ Receive TCP data
@@ -418,7 +424,7 @@ begin-module net-tcp-client
       if
         endpoint endpoint-rx-data@ { addr bytes }
         bytes self endpoint-rx-offset @ -
-        tcp-buffer-size self tcp-buffer-offset @ - min { accept-bytes }
+        tcp-buffer-size self tcp-buffer-fill-size @ - min { accept-bytes }
         addr self endpoint-rx-offset @ + accept-bytes self add-tcp-buffer
         accept-bytes self endpoint-rx-offset +!
         self endpoint-rx-offset @ bytes = if

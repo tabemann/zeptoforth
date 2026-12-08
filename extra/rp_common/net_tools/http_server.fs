@@ -300,6 +300,9 @@ begin-module net-http
       \ The HTTP buffer offset
       cell member http-buffer-offset
 
+      \ The HTTP buffer fill size
+      cell member http-buffer-fill-size
+
       \ The endpoint RX offset
       cell member endpoint-rx-offset
       
@@ -448,6 +451,7 @@ begin-module net-http
         protocol-unsupported self http-protocol !
         -1 self uri-len !
         0 self http-buffer-offset !
+        0 self http-buffer-fill-size !
         -1 self endpoint-rx-offset !
         0 self out-buffer-offset !
         0 self http-endpoint !
@@ -473,13 +477,14 @@ begin-module net-http
       \ Carry out KEY
       :noname { self -- c }
         begin
-          self http-buffer-offset @ 0> if
-            self http-buffer c@
-            self http-buffer 1+ self http-buffer
-            self http-buffer-offset @ 1- move
-            -1 self http-buffer-offset +!
+          self http-buffer-offset @ { offset }
+          self http-buffer-fill-size @ offset - 0> if
+            self http-buffer offset + c@
+            1 self http-buffer-offset +!
             true
           else
+            0 self http-buffer-offset !
+            0 self http-buffer-fill-size !
             self closing? @ not self do-http-key? or if
               self recv-data false
             else
@@ -491,7 +496,7 @@ begin-module net-http
 
       \ Carry out KEY?
       :noname { self -- flag }
-        self http-buffer-offset @ 0>
+        self http-buffer-fill-size @ self http-buffer-offset @ - 0>
         self http-endpoint @ endpoint-rx-data@ nip
         self endpoint-rx-offset @ 0 max - 0> or
         self http-endpoint @ waiting-rx-data? or
@@ -499,9 +504,9 @@ begin-module net-http
       
       \ Find HTTP header newline
       :noname { self -- offset | -1 }
-        self http-buffer-offset @ 0 ?do
+        self http-buffer-fill-size @ 0 ?do
           self http-buffer i + c@ $0D = if
-            i 1+ self http-buffer-offset @ < if
+            i 1+ self http-buffer-fill-size @ < if
               self http-buffer i 1+ + c@ $0A = if
                 i unloop exit
               then
@@ -599,6 +604,7 @@ begin-module net-http
         method-other self http-method !
         protocol-unsupported self http-protocol !
         -1 self uri-len !
+        0 self http-buffer-fill-size !
         0 self http-buffer-offset !
         -1 self endpoint-rx-offset !
         0 self out-buffer-offset !
@@ -698,9 +704,10 @@ begin-module net-http
         self find-http-newline dup -1 <> if { offset }
           self first-http-header? @ if
             offset self http-first-header
-            offset 2 + negate self http-buffer-offset +!
+            offset 2 + negate self http-buffer-fill-size +!
             self http-buffer offset 2 + +
-            self http-buffer self http-buffer-offset @ move
+            self http-buffer self http-buffer-fill-size @ move
+            0 self http-buffer-offset !
           then
           true
         else
@@ -804,8 +811,8 @@ begin-module net-http
       
       \ Add data to the HTTP buffer
       :noname { in-buffer in-size self -- }
-        in-buffer self http-buffer self http-buffer-offset @ + in-size move
-        in-size self http-buffer-offset +!
+        in-buffer self http-buffer self http-buffer-fill-size @ + in-size move
+        in-size self http-buffer-fill-size +!
       ; define add-http-buffer
 
       \ Receive HTTP data
@@ -842,7 +849,7 @@ begin-module net-http
           endpoint endpoint-rx-data@ { addr bytes }
           bytes 0> if false self new-http? ! false self http-start-set? ! then
           bytes self endpoint-rx-offset @ -
-          http-buffer-size self http-buffer-offset @ - min { accept-bytes }
+          http-buffer-size self http-buffer-fill-size @ - min { accept-bytes }
           addr self endpoint-rx-offset @ + accept-bytes self add-http-buffer
           accept-bytes self endpoint-rx-offset +!
           self endpoint-rx-offset @ bytes = if

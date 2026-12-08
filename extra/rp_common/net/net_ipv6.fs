@@ -3998,7 +3998,7 @@ begin-module net-ipv6
       
       addr bytes endpoint self process-ipv6-basic-ack
       addr tcp-ack-no @ rev
-      endpoint endpoint-local-seq@ = if
+      endpoint endpoint-local-seq@ 1+ = if
         TCP_CLOSED endpoint endpoint-tcp-state!
         endpoint self put-ready-endpoint
       then
@@ -4062,7 +4062,7 @@ begin-module net-ipv6
       endpoint endpoint-local-ipv6-addr@
       endpoint endpoint-local-port@
       endpoint endpoint-local-seq@
-      addr tcp-seq-no @ rev 1+
+      endpoint endpoint-ack@
       endpoint endpoint-local-window@
       [ TCP_FIN TCP_ACK or ] literal
       endpoint endpoint-remote-mac-addr@
