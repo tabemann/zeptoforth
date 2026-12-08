@@ -340,7 +340,7 @@ begin-module net-tcp-client
                 timed-out-close-delay timeout !
                 endpoint intf ['] close-tcp-endpoint try
                 no-timeout timeout !
-                dup ['] x-timed-out = if 2drop 0 then
+                dup ['] x-timed-out = if 2drop drop 0 then
                 0 self tcp-handler !
                 0 self tcp-endpoint !
                 0 self tcp-interface !

@@ -659,7 +659,7 @@ begin-module net-http
                 2drop drop
                 timed-out-close-delay timeout !
                 endpoint self http-interface @ ['] close-tcp-endpoint try
-                dup ['] x-timed-out = if 2drop 0 then
+                dup ['] x-timed-out = if 2drop drop 0 then
                 ?raise
                 self init-http-state
               else
