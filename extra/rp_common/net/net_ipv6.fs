@@ -624,7 +624,7 @@ begin-module net-ipv6
               current-seq self first-in-packet-seq @ - { current-diff }
               self in-packet-sizes index 1 lshift + h@ { current-size }
               diff current-diff <
-              diff bytes + current-diff <= if
+              diff bytes + current-diff <= and if
                 addr bytes seq index self insert-tcp-packet
                 0 to bytes
               else
@@ -3474,6 +3474,7 @@ begin-module net-ipv6
       
       bytes tcp-header-size >= if
         addr full-tcp-header-size bytes > if exit then
+        
 
         [ debug? tcp-log? or ] [if]
           addr [: cr ." @@@@@ RECEIVING TCP:" tcp. ;] debug-hook execute
@@ -3805,7 +3806,6 @@ begin-module net-ipv6
         endpoint reset-endpoint-refresh
         endpoint self put-ready-endpoint
       ;] endpoint with-endpoint
-
     ; define process-ipv6-syn-ack-packet
 
     \ Process an IPv6 ACK packet
@@ -3898,7 +3898,6 @@ begin-module net-ipv6
 
     \ Process an IPv6 ACK packet in the general case
     :noname { addr bytes endpoint self -- }
-
       addr full-tcp-header-size { header-size }
       addr header-size + bytes header-size -
       addr tcp-flags c@ TCP_PSH and 0<>
@@ -3920,13 +3919,11 @@ begin-module net-ipv6
         endpoint endpoint-ack-sent
         endpoint reset-endpoint-refresh
       then
-
     ; define process-ipv6-basic-ack
 
     \ Process an IPv6 ACK packet in TCP_SYN_SENT state
     :noname ( addr bytes endpoint self -- )
       [: { addr bytes endpoint self }
-
         addr tcp-seq-no @ rev 1+
         addr bytes tcp-mss@ not if
           drop [ max-ipv6-packet-size ipv6-header-size -
@@ -4018,41 +4015,33 @@ begin-module net-ipv6
 
     \ Process an IPv6 FIN packet for a TCP_ESTABLISHED state
     :noname { addr bytes endpoint self -- }
-
       addr bytes endpoint self send-ipv6-fin-reply-fin-ack
       TCP_CLOSE_WAIT endpoint endpoint-tcp-state!
       endpoint self put-ready-endpoint
-
     ; define process-ipv6-ack-fin-established
 
     \ Process an IPv6 FIN/ACK packet for a TCP_FIN_WAIT_1 state
     :noname { addr bytes endpoint self -- }
-
       addr bytes endpoint self send-ipv6-fin-reply-ack
       TCP_CLOSED endpoint endpoint-tcp-state! \ Formerly TCP_TIME_WAIT
       addr tcp-seq-no @ rev endpoint self add-time-wait
       endpoint self put-ready-endpoint
-
     ; define process-ipv6-ack-fin-fin-wait-1
 
     \ Process an IPv6 FIN/ACK packet for a TCP_FIN_WAIT_2 state
     :noname { addr bytes endpoint self -- }
-
       addr bytes endpoint self send-ipv6-fin-reply-ack
       TCP_CLOSED endpoint endpoint-tcp-state! \ Formerly TCP_TIME_WAIT
       addr tcp-seq-no @ rev endpoint self add-time-wait
       endpoint self put-ready-endpoint
-
     ; define process-ipv6-ack-fin-fin-wait-2
 
     \ Process an unexpected IPv6 FIN packet
     :noname { addr bytes endpoint self -- }
-
       addr bytes endpoint self send-ipv6-fin-reply-ack
       TCP_CLOSED endpoint endpoint-tcp-state! \ Formerly TCP_CLOSING
       addr tcp-seq-no @ rev endpoint self add-time-wait
       endpoint self put-ready-endpoint
-
     ; define process-ipv6-unexpected-fin
 
     \ Send a FIN+ACK in response to a FIN packet
@@ -4088,7 +4077,6 @@ begin-module net-ipv6
     \ Process an IPv6 RST packet
     :noname
       { src-0 src-1 src-2 src-3 dest-0 dest-1 dest-2 dest-3 addr bytes self -- }
-
       src-0 src-1 src-2 src-3 dest-0 dest-1 dest-2 dest-3
       addr bytes self find-connect-ipv6-endpoint if
         { endpoint }
@@ -4105,7 +4093,6 @@ begin-module net-ipv6
       else
         drop
       then
-
     ; define process-ipv6-rst-packet
 
     \ Process an IPv6 UDP packet

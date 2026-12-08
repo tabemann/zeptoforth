@@ -621,7 +621,7 @@ begin-module net-ipv4
               current-seq self first-in-packet-seq @ - { current-diff }
               self in-packet-sizes index 1 lshift + h@ { current-size }
               diff current-diff <
-              diff bytes + current-diff <= if
+              diff bytes + current-diff <= and if
                 addr bytes seq index self insert-tcp-packet
                 0 to bytes
               else
