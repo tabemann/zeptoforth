@@ -455,7 +455,9 @@ begin-module picocalc-term
 
   \ Set the current input to a PicoCalc terminal within an xt
   : with-term-input ( xt -- )
-    [: shared-term term> ;] [: shared-term term>? ;] rot with-input
+    [: shared-term term> ;] swap
+    [: shared-term term>? ;] swap
+    [: shared-term accept-raw-term ;] swap with-input-and-accept-raw
   ;
 
   \ Set the current output to a PicoCalc terminal within an xt
@@ -483,6 +485,7 @@ begin-module picocalc-term
     [: shared-term >term ;] emit-hook !
     [: shared-term >term? ;] emit?-hook !
     [: shared-term type-term ;] type-hook !
+    [: shared-term accept-raw-term ;] accept-raw-hook !
     [: shared-term flush-term ;] flush-console-hook !
     [: shared-term >term ;] error-emit-hook !
     [: shared-term >term? ;] error-emit?-hook !

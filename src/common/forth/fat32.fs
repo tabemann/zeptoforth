@@ -2662,211 +2662,192 @@ begin-module fat32
 
   continue-module fat32-internal
 
-    \ Console alarm delay in ticks
-    2500 constant console-alarm-delay
-
     \ Console buffer size
     512 constant console-buffer-size
 
-    \ Data associated with file input and output
-    begin-structure console-file-data-size
-      
-      \ A closure associated with KEY or EMIT
-      closure-size +field console-io
-
-      \ A closure associated with KEY? or EMIT?
-      closure-size +field console-io?
-      
-      \ The file associated with the input or output
-      field: console-file
-
-      \ Buffer start index
-      field: console-start
-
-      \ Buffer end index
-      field: console-end
-      
-      \ Console lock
-      slock-size +field console-slock
-
-      \ Console alarm
-      alarm-size +field console-alarm
-
-      \ Console alarm set
-      field: console-alarm-set?
-
-      \ End of IO
-      field: console-io-end?
-
-      \ File size
-      field: console-file-size
-
-      \ A buffer associated with the input or output
-      console-buffer-size +field console-buffer
-
-    end-structure
-
     \ Data associated with file output
-    begin-structure console-out-file-data-size
-
-      console-file-data-size +field console-initial-part
-
-      \ Flush closure
-      closure-size +field console-io-flush
-      
+    begin-structure file-input-size
+      closure-size +field file-emit
+      closure-size +field file-flush-console
+      closure-size +field file-type
+      lock-size +field file-output-lock
+      fat32-file class-size +field file-output-file
+      field: file-output-fill-size
+      console-buffer-size cell align +field file-output-buffer
     end-structure
-    
-    \ Flush the console file output
-    : flush-console-file-output ( data -- )
-      begin dup console-alarm-set? @ while pause repeat
-      [: { data }
-        data console-buffer data console-start @ +
-        data console-end @ data console-start @ -
-        data console-file @ ['] write-file try
-        dup ['] x-no-clusters-free = if
-          true data console-io-end? !
-        then
-        ?raise
-        data console-start +!
-        data console-buffer data console-start @ +
-        data console-buffer data console-end @ data console-start @ -
-        move
-        data console-start @ negate data console-end +!
-        0 data console-start !
-        false data console-alarm-set? !
-        data console-file @ file-fs@ flush
-      ;] over console-slock with-slock
-    ;
-    
-    \ Initialize console file data for input
-    : init-console-file-input { file data -- }
-      data console-slock init-slock
-      0 data console-start !
-      0 data console-end !
-      false data console-alarm-set? !
-      false data console-io-end? !
-      file data console-file !
-      file file-size@ data console-file-size !
-      data data console-io [:
-        [: { data }
-          data console-start @ data console-end @ = if
-            data console-buffer console-buffer-size
-            data console-file @ read-file
-            dup 0= if
-              true data console-io-end? !
-              ['] console::x-end-of-input ?raise
-            then
-            data console-end !
-            0 data console-start !
+
+    \ Data associated with file input
+    begin-structure file-input-size
+      closure-size +field file-key
+      closure-size +field file-key?
+      closure-size +field file-accept-raw
+      lock-size +field file-input-lock
+      fat32-file class-size +field file-input-file
+      field: file-input-offset
+      field: file-input-fill-size
+      console-buffer-size cell align +field file-input-buffer
+    end-structure
+
+    \ Initialize file output
+    : init-file-output { file file-output -- }
+      file-output file-output-lock init-lock
+      file-output file-output-file file clone-file
+      0 file-output file-output-fill-size
+      file-output dup file-emit [:
+        [: { c file-output }
+          c file-output file-output-buffer
+          file-output file-output-fill-size @ + c!
+          1 file-output file-output-fill-size +!
+          file-output file-output-fill-size @ console-buffer-size = if
+            file-output file-output-buffer { addr }
+            console-buffer-size { bytes }
+            begin
+              addr bytes file-output file-output-file write-file
+              dup +to addr negate +to bytes
+              bytes 0=
+            until
+            0 file-output file-output-fill-size !
           then
-          data console-buffer data console-start @ + c@
-          1 data console-start +!
-        ;] over console-slock with-slock
+        ;] over file-output-lock with-lock
       ;] bind
-      data data console-io? [:
-        [: { data }
-          data console-file @ tell-file data console-file-size @ <
-          data console-io-end? @ not and
-          data console-start @ data console-end @ <> or
-        ;] over console-slock with-slock
+      file-output dup file-flush-console [:
+        [: { file-output }
+          file-output file-output-buffer { addr }
+          file-output file-output-fill-size @ { bytes }
+          begin
+            addr bytes file-output file-output-file write-file
+            dup +to addr negate +to bytes
+            bytes 0=
+          until
+          0 file-output file-output-fill-size !
+        ;] over file-output-lock with-lock
+      ;] bind
+      file-output dup file-type [:
+        [: { addr bytes file-output }
+          begin
+            file-output file-output-fill-size @ { fill-size }
+            console-buffer-size fill-size - bytes min { bytes' }
+            addr file-output file-output-buffer fill-size + bytes' move
+            bytes' file-output file-output-fill-size +!
+            bytes' dup +to addr negate +to bytes
+            file-output file-output-fill-size @ console-buffer-size = if
+              file-output file-output-buffer { write-addr }
+              console-buffer-size { write-bytes }
+              begin
+                write-addr write-bytes file-output file-output-file write-file
+                dup +to write-addr negate +to write-bytes
+                write-bytes 0=
+              until
+              0 file-output file-output-fill-size !
+            then
+            bytes 0=
+          until
+        ;] over file-output-lock with-lock
       ;] bind
     ;
 
-    \ Initialize console file data for output
-    : init-console-file-output { file data -- }
-      data console-slock init-slock
-      0 data console-start !
-      0 data console-end !
-      false data console-alarm-set? !
-      false data console-io-end? !
-      file data console-file !
-      data data console-io [:
-        [: { byte data }
-          byte data console-buffer data console-end @ + c!
-          1 data console-end +!
-          data console-end @ console-buffer-size < if
-            data console-alarm-set? @ not if
-              true data console-alarm-set? !
-              console-alarm-delay
-              current-task task-priority@
-              data
-              [: drop
-                [: { data }
-                  data console-buffer data console-start @ +
-                  data console-end @ data console-start @ -
-                  data console-file @ ['] write-file try
-                  dup ['] x-no-clusters-free = if
-                    true data console-io-end? !
-                  then
-                  ?raise
-                  data console-start +!
-                  data console-buffer data console-start @ +
-                  data console-buffer data console-end @ data console-start @ -
-                  move
-                  data console-start @ negate data console-end +!
-                  0 data console-start !
-                  false data console-alarm-set? !
-                ;] over console-slock with-slock
-              ;]
-              data console-alarm
-              set-alarm-delay-default
+    \ Initialize file input
+    : init-file-input { file file-input -- }
+      file-input file-input-lock init-lock
+      file-input file-input-file file clone-file
+      0 file-input file-input-offset !
+      0 file-input file-input-fill-size !
+      file-input dup file-key [:
+        [: { file-input }
+          begin
+            file-input file-input-offset @ { offset }
+            offset file-input file-input-fill-size @ < if
+              file-input file-input-buffer offset + c@
+              1 file-input file-input-offset +!
+              true
+            else
+              0 file-input file-input-offset !
+              file-input file-input-buffer console-buffer-size
+              file-input file-input-file read-file
+              dup file-input file-input-fill-size !
+              0= if 0 true else false then
             then
+          until
+        ;] over file-input-lock with-lock
+      ;] bind
+      file-input dup file-key? [:
+        [: { file-input }
+          file-input file-input-offset @ file-input file-input-fill-size @ < if
+            true
           else
-            data console-alarm-set? @ if data console-alarm unset-alarm then
-            data console-buffer data console-start @ +
-            data console-end @ data console-start @ -
-            data console-file @ ['] write-file
-            try
-            dup ['] x-no-clusters-free = if
-              true data console-io-end? !
-            then
-            ?raise
-            data console-start +!
-            data console-buffer data console-start @ +
-            data console-buffer data console-end @ data console-start @ -
-            move
-            data console-start @ negate data console-end +!
-            0 data console-start !
-            false data console-alarm-set? !
+            file-input file-input-file { file' }
+            file' file-size@ file' tell-file >
           then
-        ;] over console-slock with-slock
+        ;] over file-input-lock with-lock
       ;] bind
-      data data console-io? [: { data }
-        data console-io-end? @ not
+      file-input dup file-accept-raw [:
+        [: { addr bytes delimiter file-input -- bytes' }
+          file-input file-input-fill-size @ file-input file-input-offset @ = if
+            0 file-input file-input-offset !
+            file-input file-input-buffer console-buffer-size
+            file-input file-input-file read-file
+            file-input file-input-fill-size !
+          then
+          file-input file-input-offset @ { offset }
+          file-input file-input-fill-size @ offset - bytes min to bytes
+          file-input file-input-buffer offset + { buf }
+          delimiter if
+            bytes 0 ?do
+              buf i + c@ delimiter execute if i 1+ to bytes leave then
+            loop
+          then
+          buf addr bytes move
+          bytes file-input file-input-offset +!
+          bytes
+        ;] over file-input-lock with-lock
       ;] bind
-      data data console-io-flush ['] flush-console-file-output bind
     ;
-
+    
   end-module
 
   \ Set the current input to a file within an xt
   : with-file-input ( file xt -- )
-    console-file-data-size [: { data }
-      swap data init-console-file-input
-      data console-io data console-io? rot console::with-input
+    file-input-size [: { file-input }
+      swap file-input init-file-input
+      file-input file-key
+      file-input file-key?
+      file-input file-accept-raw
+      3 roll with-input-and-accept-raw
+      file-input file-input-file close-file
+      file-input file-input-file destroy
     ;] with-aligned-allot
   ;
-
+  
   \ Set the current output to a file within an xt
   : with-file-output ( file xt -- )
-    console-out-file-data-size [: { data }
-      swap data init-console-file-output
-      data console-io data console-io? rot data console-io-flush swap
-      console::with-output
-      data flush-console-file-output
+    file-output-size [: { file-output }
+      swap file-output init-file-output
+      file-output file-emit
+      ['] true
+      file-output file-flush-console
+      file-output file-type
+      4 roll with-output-and-type
+      file-output file-flush-console execute
+      file-output file-output-file close-file
+      file-output file-output-file destroy
     ;] with-aligned-allot
   ;
 
   \ Set the current error output to a file within an xt
   : with-file-error-output ( file xt -- )
-    console-out-file-data-size [: { data }
-      swap data init-console-file-output
-      data console-io data console-io? rot data console-io-flush swap
-      console::with-error-output
-      data flush-console-file-output
+    file-output-size [: { file-output }
+      swap file-output init-file-output
+      file-output file-emit
+      ['] true
+      file-output file-flush-console
+      file-output file-type
+      4 roll with-error-output-and-type
+      file-output file-flush-console execute
+      file-output file-output-file close-file
+      file-output file-output-file destroy
     ;] with-aligned-allot
   ;
-
+  
 end-module
 
 : init ( -- ) init fat32::fat32-internal::init-fat32 ;

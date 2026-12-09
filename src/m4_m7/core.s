@@ -646,6 +646,63 @@ _type:  push {lr}
         pop {pc}
         end_inlined
 
+        @@ Default implementation of ACCEPT-RAW
+        @@ ( addr bytes delimiter -- bytes' )
+        define_word "do-accept-raw", visible_flag
+_do_accept_raw:
+        push {lr}
+        movs r0, tos
+        movs r1, #1
+        orrs r0, r1
+        ldr r1, [dp, #0]
+        ldr r2, [dp, #4]
+        adds dp, #8
+        movs r3, #0
+1:      cmp r3, r1
+        beq 5f
+        push {r0, r1, r2, r3}
+        bl _key_q
+        cmp tos, #0
+        beq 2f
+        pull_tos
+        bl _key
+        pop {r0, r1, r2, r3}
+        strb tos, [r2, r3]
+        adds r3, #1
+        cmp r0, #0
+        beq 4f
+        push {r0, r1, r2, r3}
+        blx r0
+        pop {r0, r1, r2, r3}
+        cmp tos, #0
+        bne 3f
+4:      pull_tos
+        b 1b
+2:      pop {r0, r1, r2, r3}
+3:      pull_tos
+5:      movs tos, r3
+        pop {pc}
+        end_inlined
+        
+        @@ Raw accept a string
+        @@ ( addr bytes delimiter -- bytes' )
+        define_word "accept-raw", visible_flag
+_accept_raw:
+        push {lr}
+        bl _accept_raw_hook
+        ldr r0, [tos]
+        pull_tos
+        cmp r0, #0
+        beq 1f
+        movs r1, #1
+        orrs r0, r1
+        blx r0
+        pop {pc}
+1:      adds dp, #8
+        pull_tos
+        pop {pc}
+        end_inlined
+
 	@@ Type a string using the native serial driver
 	define_word "serial-type", visible_flag
 _serial_type:
@@ -2238,6 +2295,9 @@ _init_variables:
         @@ Initialize type-hook
         ldr r1, =_do_type
         str r1, [r0, #type_hook_offset]
+        @@ Initialize accept-raw-hook
+        ldr r1, =_do_accept_raw
+        str r1, [r0, #accept_raw_hook_offset]
 	ldr r2, =cpu_count * 4
 1:	cmp r2, #0
 	beq 2f

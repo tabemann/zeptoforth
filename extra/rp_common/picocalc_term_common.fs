@@ -774,6 +774,9 @@ begin-module picocalc-term-common
     \ Dequeue a byte from the input stream
     method term> ( self -- c )
 
+    \ Dequeue a string into a buffer into the input stream
+    method accept-raw-term ( addr bytes delimiter self -- )
+
     \ Flush the output stream
     method flush-term ( self -- )
 
@@ -1918,6 +1921,20 @@ begin-module picocalc-term-common
       buf 1 self input-stream recv-stream drop
       buf c@
     ; define term>
+
+    \ Dequeue a string into a buffer into the input stream
+    :noname { addr bytes delimieter self -- bytes' }
+      self input-stream { stream }
+      delimiter 0= if
+        addr bytes stream recv-stream-no-block
+      else
+        bytes 0 ?do
+          addr i + 1 stream recv-stream-no-block 0= if i to bytes leave then
+          addr i + c@ delimiter execute if i 1+ to bytes leave then
+        loop
+        bytes
+      then
+    ; define accept-raw-term
     
     \ Flush terminal output
     :noname { self -- }

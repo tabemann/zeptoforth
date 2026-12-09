@@ -75,6 +75,7 @@ begin-module net-http-console-in
   
   0 value saved-key-hook
   0 value saved-key?-hook
+  0 value saved-accept-raw-hook
 
   256 constant in-stream-count
   in-stream-count stream-size buffer: in-stream
@@ -90,6 +91,18 @@ begin-module net-http-console-in
 
   : do-key? ( -- key? ) in-stream stream-empty? not ;
 
+  : do-accept-raw { addr bytes delimiter -- bytes' }
+    delimiter 0= if
+      addr bytes in-stream recv-stream-no-block
+    else
+      bytes 0 ?do
+        addr i + 1 in-stream recv-stream-no-block 0= if i to bytes leave then
+        addr i + c@ delimiter execute if i 1+ to bytes leave then
+      loop
+      bytes
+    then
+  ;
+  
   : inject-key ( c -- )
     dup $0A <> if { W^ c } c 1 in-stream send-stream else drop then
   ;
@@ -308,13 +321,16 @@ begin-module net-http-console-in
   : enable-console-in ( -- )
     key-hook @ to saved-key-hook
     key?-hook @ to saved-key?-hook
+    accept-raw-hook @ to saved-accept-raw-hook
     ['] do-key key-hook !
     ['] do-key? key?-hook !
+    ['] do-accept-raw accept-raw-hook !
   ;
 
   : disable-console-in ( -- )
     saved-key-hook key-hook !
     saved-key?-hook key?-hook !
+    saved-accept-raw-hook accept-raw-hook !
   ;
 
   : with-console-in ( xt -- )

@@ -43,6 +43,7 @@ begin-module console
     begin-structure stream-input-size
       closure-size +field stream-key
       closure-size +field stream-key?
+      closure-size +field stream-accept-raw
     end-structure
 
     \ Initialize stream output
@@ -67,6 +68,18 @@ begin-module console
       stream stream-input stream-key? [:
         stream-empty? not
       ;] bind
+      stream stream-input stream-accept-raw [:
+        { addr bytes delimiter stream -- bytes' }
+        delimiter 0= if
+          addr bytes stream recv-stream-no-block
+        else
+          bytes 0 ?do
+            addr i + 1 stream recv-stream-no-block 0= if i to bytes leave then
+            addr i + c@ delimiter execute if i 1+ to bytes leave then
+          loop
+          bytes
+        then
+      ;] bind
     ;
 
   end-module> import
@@ -74,9 +87,27 @@ begin-module console
   \ Set the current input within an xt
   : with-input ( input-hook input?-hook xt -- )
     key-hook @ key?-hook @ { saved-input-hook saved-input?-hook }
+    accept-raw-hook @ { saved-accept-raw-hook }
     [:
+      ['] do-accept-raw-hook accept-raw-hook !
       swap key?-hook ! swap key-hook ! execute
-    ;] try saved-input?-hook key?-hook ! saved-input-hook key-hook ! ?raise
+    ;] try
+    saved-accept-raw-hook accept-raw-hook !
+    saved-input?-hook key?-hook ! saved-input-hook key-hook !
+    ?raise
+  ;
+
+  \ Set the current input within an xt with accept-raw redirection
+  : with-input-and-accept-raw ( input-hook input?-hook accept-raw-hook xt -- )
+    key-hook @ key?-hook @ { saved-input-hook saved-input?-hook }
+    accept-raw-hook @ { saved-accept-raw-hook }
+    [:
+      swap accept-raw-hook !
+      swap key?-hook ! swap key-hook ! execute
+    ;] try
+    saved-accept-raw-hook accept-raw-hook !
+    saved-input?-hook key?-hook ! saved-input-hook key-hook !
+    ?raise
   ;
 
   \ Set the current output within an xt
@@ -149,6 +180,14 @@ begin-module console
     ?raise
   ;
 
+  \ Set the current accept-raw hook within an xt
+  : with-accept-raw ( accept-raw-hook xt -- )
+    accept-raw-hook @ { saved-accept-raw-hook }
+    [:
+      swap accept-raw-hook ! execute
+    ;] try saved-accept-raw-hook accept-raw-hook ! ?raise
+  ;
+
   \ Set the current type hook within an xt
   : with-type ( type-hook xt -- )
     type-hook @ { saved-type-hook }
@@ -209,10 +248,13 @@ begin-module console
   : with-stream-input ( stream xt -- )
     stream-input-size [:
       rot over init-stream-input
-      dup stream-key swap stream-key? rot with-input
+      dup stream-key
+      swap dup stream-key?
+      swap stream-accept-raw
+      3 roll with-input-and-accept-raw
     ;] with-aligned-allot
   ;
-
+  
   \ Set the current output to a stream within an xt
   : with-stream-output ( stream xt -- )
     stream-output-size [:

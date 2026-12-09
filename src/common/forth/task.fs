@@ -1,4 +1,4 @@
-\ Copyright (c) 2020-2025 Travis Bemann
+\ Copyright (c) 2020-2026 Travis Bemann
 \ 
 \ Permission is hereby granted, free of charge, to any person obtaining a copy
 \ of this software and associated documentation files (the "Software"), to deal
@@ -1577,6 +1577,7 @@ begin-module task
         emit-hook @ over ['] task-emit-hook for-task!
         emit?-hook @ over ['] task-emit?-hook for-task!
         type-hook @ over ['] task-type-hook for-task!
+        accept-raw-hook @ over ['] task-accept-raw-hook for-task !
         error-emit-hook @ over ['] error-emit-hook for-task!
         error-emit?-hook @ over ['] error-emit?-hook for-task!
         error-type-hook @ over ['] error-type-hook for-task!
@@ -1699,6 +1700,7 @@ begin-module task
     emit-hook @ over ['] task-emit-hook for-task!
     emit?-hook @ over ['] task-emit?-hook for-task!
     type-hook @ over ['] task-type-hook for-task!
+    accept-raw-hook @ over ['] task-accept-raw-hook for-task!
     error-emit-hook @ over ['] error-emit-hook for-task!
     error-emit?-hook @ over ['] error-emit?-hook for-task!
     error-type-hook @ over ['] error-type-hook for-task !

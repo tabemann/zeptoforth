@@ -43,6 +43,7 @@ begin-module exception
   variable saved-flush-console-hook
   variable saved-key-hook
   variable saved-key?-hook
+  variable saved-accept-raw-hook
   variable saved-error-emit-hook
   variable saved-error-emit?-hook
   variable saved-error-type-hook
@@ -60,6 +61,7 @@ begin-module exception
     flush-console-hook @ saved-flush-console-hook
     key-hook @ saved-key-hook !
     key?-hook @ saved-key?-hook !
+    accept-raw-hook @ saved-accept-raw-hook !
     error-emit-hook @ saved-error-emit-hook !
     error-emit?-hook @ saved-error-emit?-hook !
     error-type-hook @ saved-error-type-hook !
@@ -71,6 +73,7 @@ begin-module exception
     [: ;] flush-console-hook !
     ['] serial-key key-hook !
     ['] serial-key? key?-hook !
+    ['] do-accept-raw accept-raw-hook !
     ['] serial-emit error-emit-hook !
     ['] serial-emit? error-emit?-hook !
     ['] do-type error-type-hook !
@@ -86,6 +89,7 @@ begin-module exception
     saved-flush-console-hook @ flush-console-hook !
     saved-key-hook @ key-hook !
     saved-key?-hook @ key?-hook !
+    saved-accept-raw-hook @ accept-raw-hook !
     saved-error-emit-hook @ error-emit-hook !
     saved-error-emit?-hook @ error-emit?-hook !
     saved-error-type-hook @ error-type-hook !

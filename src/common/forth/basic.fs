@@ -1,4 +1,4 @@
-\ Copyright (c) 2020-2025 Travis Bemann
+\ Copyright (c) 2020-2026 Travis Bemann
 \ 
 \ Permission is hereby granted, free of charge, to any person obtaining a copy
 \ of this software and associated documentation files (the "Software"), to deal
@@ -882,6 +882,7 @@ user task-key?-hook
 user task-emit-hook
 user task-emit?-hook
 user task-type-hook
+user task-accept-raw-hook
 user error-emit-hook
 user error-emit?-hook
 user error-type-hook
@@ -2806,7 +2807,9 @@ commit-flash
   task-emit-hook @
   task-emit?-hook @
   task-type-hook @
+  task-accept-raw-hook @
   next-ram-space cell align dict-base !
+  task-accept-raw-hook !
   task-type-hook !
   task-emit?-hook !
   task-emit-hook !

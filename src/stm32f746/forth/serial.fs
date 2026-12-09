@@ -253,6 +253,7 @@ begin-module serial
     ['] do-emit? error-emit?-hook !
     ['] do-type type-hook !
     ['] do-type error-type-hook !
+    ['] do-accept-raw accept-raw-hook !
     ['] do-flush-console flush-console-hook !
     ['] do-flush-console error-flush-console-hook !
   ;

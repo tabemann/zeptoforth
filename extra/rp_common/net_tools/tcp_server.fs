@@ -145,6 +145,9 @@ begin-module net-tcp-server
       \ KEY? closure
       closure-size cell align member tcp-key?
 
+      \ ACCEPT-RAW closure
+      closure-size cell align member tcp-accept-raw
+
       \ TCP handler
       cell member tcp-handler
 
@@ -168,6 +171,9 @@ begin-module net-tcp-server
 
       \ Carry out KEY?
       method do-tcp-key? ( self -- flag )
+
+      \ Carry out ACCEPT-RAW
+      method do-tcp-accept-raw ( addr bytes delimiter self -- bytes' )
 
       \ Initialize state
       method init-tcp-state ( self -- ) 
@@ -215,6 +221,7 @@ begin-module net-tcp-server
         self self tcp-flush-console ['] do-tcp-flush-console bind
         self self tcp-key ['] do-tcp-key bind
         self self tcp-key? ['] do-tcp-key? bind
+        self self tcp-accept-raw ['] do-tcp-accept-raw bind
       ; define new
 
       \ Carry out EMIT
@@ -259,6 +266,28 @@ begin-module net-tcp-server
         self endpoint-rx-offset @ 0 max - 0> or
         self tcp-endpoint @ waiting-rx-data? or
       ; define do-tcp-key?
+
+      \ Carry out ACCEPT-RAW
+      :noname { addr bytes delimiter self -- bytes' }
+        self tcp-buffer-fill-size @ self tcp-buffer-offset @ = if
+          self do-tcp-key? if self recv-data then
+        then
+        self tcp-buffer-offset @ { offset }
+        self tcp-buffer-fill-size @ { fill-size }
+        fill-size offset - bytes min to bytes
+        self tcp-buffer offset + { buf }
+        delimiter if
+          bytes 0 ?do
+            buf i + c@ delimiter execute if i 1+ to bytes leave then
+          loop
+        then
+        buf addr bytes move
+        bytes self tcp-buffer-offset +!
+        fill-size self tcp-buffer-offset @ = if
+          0 self tcp-buffer-offset !
+          0 self tcp-buffer-fill-size !
+        then
+      ; define do-tcp-accept-raw
 
       \ Initialize state
       :noname { self -- }
@@ -408,10 +437,10 @@ begin-module net-tcp-server
 
       \ Handle TCP connection
       :noname { self -- }
-        self self tcp-key self tcp-key? [: { self }
+        self self tcp-key self tcp-key? self tcp-accept-raw [: { self }
           self self tcp-emit ['] true self tcp-flush-console self tcp-type
           self tcp-handler @ with-output-and-type
-        ;] with-input
+        ;] with-input-and-accept-raw
       ; define handle-tcp
 
       \ Close a connection

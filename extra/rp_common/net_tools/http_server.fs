@@ -351,6 +351,9 @@ begin-module net-http
       \ KEY? closure
       closure-size cell align member http-key?
 
+      \ ACCEPT-RAW closure
+      closure-size cell align member http-accept-raw
+
       \ Main server loop
       method http-main ( self -- )
 
@@ -369,6 +372,9 @@ begin-module net-http
       \ Carry out KEY?
       method do-http-key? ( self -- flag )
       
+      \ Carry out ACCEPT-RAW
+      method do-http-accept-raw ( addr bytes delimiter self -- bytes' )
+
       \ Find HTTP header newline
       method find-http-newline ( self -- offset | -1 ) 
 
@@ -462,6 +468,7 @@ begin-module net-http
         self self http-type ['] do-http-type bind
         self self http-key ['] do-http-key bind
         self self http-key? ['] do-http-key? bind
+        self self http-accept-raw ['] do-http-accept-raw bind
       ; define new
 
       \ Carry out EMIT
@@ -502,6 +509,28 @@ begin-module net-http
         self http-endpoint @ waiting-rx-data? or
       ; define do-http-key?
       
+      \ Carry out ACCEPT-RAW
+      :noname { addr bytes delimiter self -- bytes' }
+        self http-buffer-fill-size @ self http-buffer-offset @ = if
+          self do-http-key? if self recv-data then
+        then
+        self http-buffer-offset @ { offset }
+        self http-buffer-fill-size @ { fill-size }
+        fill-size offset - bytes min to bytes
+        self http-buffer offset + { buf }
+        delimiter if
+          bytes 0 ?do
+            buf i + c@ delimiter execute if i 1+ to bytes leave then
+          loop
+        then
+        buf addr bytes move
+        bytes self http-buffer-offset +!
+        fill-size self http-buffer-offset @ = if
+          0 self http-buffer-offset !
+          0 self http-buffer-fill-size !
+        then
+      ; define do-http-accept-raw
+
       \ Find HTTP header newline
       :noname { self -- offset | -1 }
         self http-buffer-fill-size @ 0 ?do
@@ -790,7 +819,7 @@ begin-module net-http
 
       \ Attempt to serve a page
       :noname { self -- }
-        self self http-key self http-key? [: { self }
+        self self http-key self http-key? self http-accept-raw [: { self }
           self self http-emit ['] true [: ;] self http-type [: { self }
             self uri-len @ -1 = if
               self serve-invalid
@@ -806,7 +835,7 @@ begin-module net-http
             repeat
             self serve-invalid
           ;] with-output-and-type
-        ;] with-input
+        ;] with-input-and-accept-raw
       ; define serve-page
       
       \ Add data to the HTTP buffer

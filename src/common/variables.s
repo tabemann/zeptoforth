@@ -64,9 +64,12 @@
 
         @@ The type-hook offset
         .equ type_hook_offset, 44
+
+        @@ The accept-raw offset
+        .equ accept_raw_hook_offset, 48
         
 	@@ The initial USER offset
-	.equ user_offset, 48
+	.equ user_offset, 52
 
 	@@ Pointer to the current Flash HERE location
 	allot flash_here, 4

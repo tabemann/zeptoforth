@@ -377,6 +377,18 @@ _type_hook:
         pop {pc}
         end_inlined
         
+        @@ The type hook
+        define_word "accept-raw-hook", visible_flag
+_accept_raw_hook:
+        push {lr}
+        bl _cpu_offset
+        ldr r0, =dict_base
+        adds  tos, r0
+        ldr tos, [tos]
+        adds tos, #accept_raw_hook_offset
+        pop {pc}
+        end_inlined
+        
         @@ The error hook
         define_word "error-hook", visible_flag
 _error_hook:

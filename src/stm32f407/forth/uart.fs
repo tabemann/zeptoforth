@@ -750,6 +750,7 @@ begin-module uart
     [: base-console-uart @ >uart ;] dup emit-hook ! error-emit-hook !
     [: base-console-uart @ >uart? ;] dup emit?-hook ! error-emit?-hook !
     ['] do-type dup type-hook ! error-type-hook !
+    ['] do-accept-raw accept-raw-hook !
     [: base-console-uart @ flush-uart ;]
     dup flush-console-hook ! error-flush-console-hook !
   ;
