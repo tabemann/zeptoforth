@@ -2837,8 +2837,8 @@ begin-module fat32
       file-output [:
         dup file-emit
         swap ['] true
-        swap dup file-output file-flush-console
-        swap file-output file-type
+        swap dup file-flush-console
+        swap file-type
         4 roll console::with-output-and-type
       ;] try
       file-output file-flush-console execute
@@ -2855,8 +2855,8 @@ begin-module fat32
       file-output [:
         dup file-emit
         swap ['] true
-        swap dup file-output file-flush-console
-        swap file-output file-type
+        swap dup file-flush-console
+        swap file-type
         4 roll console::with-error-output-and-type
       ;] try
       file-output file-flush-console execute
