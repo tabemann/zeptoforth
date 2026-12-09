@@ -661,7 +661,7 @@ _do_accept_raw:
         pop {r0, r1, r2, r3}
         strb tos, [r2, r3]
         adds r3, #1
-        cmp r0, #0
+        cmp r0, #1
         beq 4f
         push {r0, r1, r2, r3}
         blx r0
