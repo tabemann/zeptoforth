@@ -89,7 +89,7 @@ begin-module console
     key-hook @ key?-hook @ { saved-input-hook saved-input?-hook }
     accept-raw-hook @ { saved-accept-raw-hook }
     [:
-      ['] do-accept-raw-hook accept-raw-hook !
+      ['] do-accept-raw accept-raw-hook !
       swap key?-hook ! swap key-hook ! execute
     ;] try
     saved-accept-raw-hook accept-raw-hook !

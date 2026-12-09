@@ -2666,12 +2666,12 @@ begin-module fat32
     512 constant console-buffer-size
 
     \ Data associated with file output
-    begin-structure file-input-size
+    begin-structure file-output-size
       closure-size +field file-emit
       closure-size +field file-flush-console
       closure-size +field file-type
       lock-size +field file-output-lock
-      fat32-file class-size +field file-output-file
+      <fat32-file> class-size +field file-output-file
       field: file-output-fill-size
       console-buffer-size cell align +field file-output-buffer
     end-structure
@@ -2682,125 +2682,134 @@ begin-module fat32
       closure-size +field file-key?
       closure-size +field file-accept-raw
       lock-size +field file-input-lock
-      fat32-file class-size +field file-input-file
+      <fat32-file> class-size +field file-input-file
       field: file-input-offset
       field: file-input-fill-size
       console-buffer-size cell align +field file-input-buffer
     end-structure
 
+    \ Forcibly write a file
+    : do-write-file { file-output -- }
+      file-output file-output-buffer { addr }
+      file-output file-output-fill-size @ { bytes }
+      begin bytes 0> while
+        addr bytes file-output file-output-file write-file
+        dup +to addr negate +to bytes
+      repeat
+      0 file-output file-output-fill-size !
+    ;
+
+    \ Do file EMIT
+    : do-file-emit ( c file-output -- )
+      [: { c file-output }
+        c file-output file-output-buffer
+        file-output file-output-fill-size @ + c!
+        1 file-output file-output-fill-size +!
+        file-output file-output-fill-size @ console-buffer-size = if
+          file-output do-write-file
+        then
+      ;] over file-output-lock with-lock
+    ;
+
+    \ Do file FLUSH-CONSOLE
+    : do-file-flush-console ( file-output -- )
+      [: { file-output }
+        file-output do-write-file
+        file-output file-output-file file-fs@ flush
+      ;] over file-output-lock with-lock
+    ;
+    
+    \ Do file TYPE
+    : do-file-type ( addr bytes file-output -- )
+      [: { addr bytes file-output }
+        begin
+          file-output file-output-fill-size @ { fill-size }
+          console-buffer-size fill-size - bytes min { bytes' }
+          addr file-output file-output-buffer fill-size + bytes' move
+          bytes' file-output file-output-fill-size +!
+          bytes' dup +to addr negate +to bytes
+          file-output file-output-fill-size @ console-buffer-size = if
+            file-output do-write-file
+          then
+          bytes 0=
+        until
+      ;] over file-output-lock with-lock
+    ;
+    
     \ Initialize file output
     : init-file-output { file file-output -- }
       file-output file-output-lock init-lock
       file-output file-output-file file clone-file
       0 file-output file-output-fill-size
-      file-output dup file-emit [:
-        [: { c file-output }
-          c file-output file-output-buffer
-          file-output file-output-fill-size @ + c!
-          1 file-output file-output-fill-size +!
-          file-output file-output-fill-size @ console-buffer-size = if
-            file-output file-output-buffer { addr }
-            console-buffer-size { bytes }
-            begin
-              addr bytes file-output file-output-file write-file
-              dup +to addr negate +to bytes
-              bytes 0=
-            until
-            0 file-output file-output-fill-size !
-          then
-        ;] over file-output-lock with-lock
-      ;] bind
-      file-output dup file-flush-console [:
-        [: { file-output }
-          file-output file-output-buffer { addr }
-          file-output file-output-fill-size @ { bytes }
-          begin
-            addr bytes file-output file-output-file write-file
-            dup +to addr negate +to bytes
-            bytes 0=
-          until
-          0 file-output file-output-fill-size !
-        ;] over file-output-lock with-lock
-      ;] bind
-      file-output dup file-type [:
-        [: { addr bytes file-output }
-          begin
-            file-output file-output-fill-size @ { fill-size }
-            console-buffer-size fill-size - bytes min { bytes' }
-            addr file-output file-output-buffer fill-size + bytes' move
-            bytes' file-output file-output-fill-size +!
-            bytes' dup +to addr negate +to bytes
-            file-output file-output-fill-size @ console-buffer-size = if
-              file-output file-output-buffer { write-addr }
-              console-buffer-size { write-bytes }
-              begin
-                write-addr write-bytes file-output file-output-file write-file
-                dup +to write-addr negate +to write-bytes
-                write-bytes 0=
-              until
-              0 file-output file-output-fill-size !
-            then
-            bytes 0=
-          until
-        ;] over file-output-lock with-lock
-      ;] bind
+      file-output dup file-emit ['] do-file-emit bind
+      file-output dup file-flush-console ['] do-file-flush-console bind
+      file-output dup file-type ['] do-file-type bind
     ;
 
+    \ Do file KEY
+    : do-file-key ( file-input -- c )
+      [: { file-input }
+        begin
+          file-input file-input-offset @ { offset }
+          offset file-input file-input-fill-size @ < if
+            file-input file-input-buffer offset + c@
+            1 file-input file-input-offset +!
+            true
+          else
+            0 file-input file-input-offset !
+            file-input file-input-buffer console-buffer-size
+            file-input file-input-file read-file
+            dup file-input file-input-fill-size !
+            0= if 0 true else false then
+          then
+        until
+      ;] over file-input-lock with-lock
+    ;
+
+    \ Do file KEY?
+    : do-file-key? ( file-input -- key? )
+      [: { file-input }
+        file-input file-input-offset @ file-input file-input-fill-size @ < if
+          true
+        else
+          file-input file-input-file { file' }
+          file' file-size@ file' tell-file >
+        then
+      ;] over file-input-lock with-lock
+    ;
+
+    \ Do file ACCEPT-RAW
+    : do-file-accept-raw ( addr bytes delimiter file-input -- bytes' )
+      [: { addr bytes delimiter file-input -- bytes' }
+        file-input file-input-fill-size @ file-input file-input-offset @ = if
+          0 file-input file-input-offset !
+          file-input file-input-buffer console-buffer-size
+          file-input file-input-file read-file
+          file-input file-input-fill-size !
+        then
+        file-input file-input-offset @ { offset }
+        file-input file-input-fill-size @ offset - bytes min to bytes
+        file-input file-input-buffer offset + { buf }
+        delimiter if
+          bytes 0 ?do
+            buf i + c@ delimiter execute if i 1+ to bytes leave then
+          loop
+        then
+        buf addr bytes move
+        bytes file-input file-input-offset +!
+        bytes
+      ;] over file-input-lock with-lock
+    ;
+      
     \ Initialize file input
     : init-file-input { file file-input -- }
       file-input file-input-lock init-lock
       file-input file-input-file file clone-file
       0 file-input file-input-offset !
       0 file-input file-input-fill-size !
-      file-input dup file-key [:
-        [: { file-input }
-          begin
-            file-input file-input-offset @ { offset }
-            offset file-input file-input-fill-size @ < if
-              file-input file-input-buffer offset + c@
-              1 file-input file-input-offset +!
-              true
-            else
-              0 file-input file-input-offset !
-              file-input file-input-buffer console-buffer-size
-              file-input file-input-file read-file
-              dup file-input file-input-fill-size !
-              0= if 0 true else false then
-            then
-          until
-        ;] over file-input-lock with-lock
-      ;] bind
-      file-input dup file-key? [:
-        [: { file-input }
-          file-input file-input-offset @ file-input file-input-fill-size @ < if
-            true
-          else
-            file-input file-input-file { file' }
-            file' file-size@ file' tell-file >
-          then
-        ;] over file-input-lock with-lock
-      ;] bind
-      file-input dup file-accept-raw [:
-        [: { addr bytes delimiter file-input -- bytes' }
-          file-input file-input-fill-size @ file-input file-input-offset @ = if
-            0 file-input file-input-offset !
-            file-input file-input-buffer console-buffer-size
-            file-input file-input-file read-file
-            file-input file-input-fill-size !
-          then
-          file-input file-input-offset @ { offset }
-          file-input file-input-fill-size @ offset - bytes min to bytes
-          file-input file-input-buffer offset + { buf }
-          delimiter if
-            bytes 0 ?do
-              buf i + c@ delimiter execute if i 1+ to bytes leave then
-            loop
-          then
-          buf addr bytes move
-          bytes file-input file-input-offset +!
-          bytes
-        ;] over file-input-lock with-lock
-      ;] bind
+      file-input dup file-key ['] do-file-key bind
+      file-input dup file-key? ['] do-file-key? bind
+      file-input dup file-accept-raw ['] do-file-accept-raw bind
     ;
     
   end-module
@@ -2809,12 +2818,15 @@ begin-module fat32
   : with-file-input ( file xt -- )
     file-input-size [: { file-input }
       swap file-input init-file-input
-      file-input file-key
-      file-input file-key?
-      file-input file-accept-raw
-      3 roll with-input-and-accept-raw
+      file-input [:
+        dup file-key
+        swap dup file-key?
+        swap file-accept-raw
+        3 roll console::with-input-and-accept-raw
+      ;] try
       file-input file-input-file close-file
       file-input file-input-file destroy
+      ?raise
     ;] with-aligned-allot
   ;
   
@@ -2822,14 +2834,17 @@ begin-module fat32
   : with-file-output ( file xt -- )
     file-output-size [: { file-output }
       swap file-output init-file-output
-      file-output file-emit
-      ['] true
-      file-output file-flush-console
-      file-output file-type
-      4 roll with-output-and-type
+      file-output [:
+        dup file-emit
+        swap ['] true
+        swap dup file-output file-flush-console
+        swap file-output file-type
+        4 roll console::with-output-and-type
+      ;] try
       file-output file-flush-console execute
       file-output file-output-file close-file
       file-output file-output-file destroy
+      ?raise
     ;] with-aligned-allot
   ;
 
@@ -2837,14 +2852,17 @@ begin-module fat32
   : with-file-error-output ( file xt -- )
     file-output-size [: { file-output }
       swap file-output init-file-output
-      file-output file-emit
-      ['] true
-      file-output file-flush-console
-      file-output file-type
-      4 roll with-error-output-and-type
+      file-output [:
+        dup file-emit
+        swap ['] true
+        swap dup file-output file-flush-console
+        swap file-output file-type
+        4 roll console::with-error-output-and-type
+      ;] try
       file-output file-flush-console execute
       file-output file-output-file close-file
       file-output file-output-file destroy
+      ?raise
     ;] with-aligned-allot
   ;
   
