@@ -1923,7 +1923,7 @@ begin-module picocalc-term-common
     ; define term>
 
     \ Dequeue a string into a buffer into the input stream
-    :noname { addr bytes delimieter self -- bytes' }
+    :noname { addr bytes delimiter self -- bytes' }
       self input-stream { stream }
       delimiter 0= if
         addr bytes stream recv-stream-no-block
