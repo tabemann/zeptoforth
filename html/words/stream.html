@@ -140,6 +140,11 @@
 <p>( addr bytes stream – recv-bytes )</p>
 <p>Receive data into a buffer from a stream. If no data is available, return a byte count of zero. Note that only as much data is available is copied, and the returned byte count may be lower than the byte count passed in. This is not safe to call within an interrupt service routine or a critical section.</p>
 </section>
+<section id="recv-stream-delimit-no-block">
+<h3><code class="docutils literal notranslate"><span class="pre">recv-stream-delimit-no-block</span></code><a class="headerlink" href="#recv-stream-delimit-no-block" title="Link to this heading">¶</a></h3>
+<p>( addr bytes delimiter stream – recv-bytes )</p>
+<p>Receive data into a buffer from a stream until the buffer is full, all available data is exhausted, or a delimiter as definited by <em>delimiter</em> ( c – delimiter? ) is reached (if <em>delimiter</em> is not 0), inclusive. Note that only as much data is available may be copied, and the returned byte count may be lower than the byte count passed in. This is not safe to call within an interrupt service routine or a critical section.</p>
+</section>
 <section id="recv-stream-min-no-block">
 <h3><code class="docutils literal notranslate"><span class="pre">recv-stream-min-no-block</span></code><a class="headerlink" href="#recv-stream-min-no-block" title="Link to this heading">¶</a></h3>
 <p>( addr bytes min-bytes stream – recv-bytes )</p>
@@ -283,6 +288,8 @@
 <li class="toctree-l1"><a class="reference internal" href="../extra/bitmap_utils.html">Bitmap Utilities</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../extra/pixmap16_utils.html">Pixmap Utilities</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../extra/pixmap8_utils.html">Pixmap Utilities</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/bezier.html">Bezier Curves</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/flood.html">Flood fill words</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../extra/sha256.html">SHA-256</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../extra/turtle.html">Turtle graphics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../extra/neopixel.html">Neopixels on the RP2040 and RP2350</a></li>
