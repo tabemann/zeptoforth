@@ -69,16 +69,7 @@ begin-module console
         stream-empty? not
       ;] bind
       stream stream-input stream-accept-raw [:
-        { addr bytes delimiter stream -- bytes' }
-        delimiter 0= if
-          addr bytes stream recv-stream-no-block
-        else
-          bytes 0 ?do
-            addr i + 1 stream recv-stream-no-block 0= if i to bytes leave then
-            addr i + c@ delimiter execute if i 1+ to bytes leave then
-          loop
-          bytes
-        then
+        recv-stream-delimit-no-block
       ;] bind
     ;
 
@@ -206,17 +197,17 @@ begin-module console
   
   \ Set the current input to null within an xt
   : with-null-input ( xt -- )
-    ['] false ['] false rot with-input
+    ['] false ['] false rot [: 2drop drop 0 ;] swap with-input-and-accept-raw
   ;
 
   \ Set the current output to null within an xt
   : with-null-output ( xt -- )
-    ['] drop ['] true rot [: ;] swap with-output
+    ['] drop ['] true rot [: ;] swap ['] 2drop swap with-output-and-type
   ;
 
   \ Set the current error output to null within an xt
   : with-null-error-output ( error-output-hook error-output?-hook xt -- )
-    ['] drop ['] true rot [: ;] swap with-error-output
+    ['] drop ['] true rot [: ;] swap ['] 2drop swap with-error-output-and-type
   ;
 
   \ Set the curent input to serial within an xt

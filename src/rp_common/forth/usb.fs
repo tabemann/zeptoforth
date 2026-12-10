@@ -157,6 +157,8 @@ continue-module usb
       ['] do-type type-hook !
       ['] do-type error-type-hook !
 
+      ['] do-accept-raw accept-raw-hook !
+
       ['] usb-emit? error-emit?-hook !
       ['] usb-emit error-emit-hook !
       ['] usb-flush-console flush-console-hook !

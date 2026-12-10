@@ -1,4 +1,4 @@
-\ Copyright (c) 2021-2023 Travis Bemann
+\ Copyright (c) 2021-2026 Travis Bemann
 \ 
 \ Permission is hereby granted, free of charge, to any person obtaining a copy
 \ of this software and associated documentation files (the "Software"), to deal
@@ -373,6 +373,47 @@ begin-module stream
 	drop
       then
     ;] over stream-slock with-slock
+  ;
+
+  \ Receive data from a stream without blocking until delimiter ( c -- flag )
+  \ becomes true (note that no exception is raised, rather a count of 0 is
+  \ returned)
+  : recv-stream-delimit-no-block ( addr bytes delimiter stream -- recv-bytes )
+    over 0= if
+      recv-stream-no-block
+    else
+      [: { addr bytes delimiter stream }
+        stream stream-current-count @ bytes min to bytes
+        stream stream-recv-index @ { stream-index }
+        stream recv-stream-addr { stream-addr }
+        stream stream-data-size @ { size }
+        stream-index bytes + size min
+        stream-index - { first-bytes }
+        false { found? }
+        first-bytes 0 ?do
+          stream-addr stream-index + c@
+          1 +to stream-index
+          dup addr i + c!
+          delimiter execute if i 1+ to bytes true to found? leave then
+        loop
+        found? not bytes first-bytes > and if
+          0 to stream-index
+          bytes first-bytes ?do
+            stream-addr stream-index + c@
+            1 +to stream-index
+            dup addr i + c!
+            delimiter execute if i 1+ to bytes leave then
+          loop
+        then
+        stream-index size = if 0 to stream-index then
+        bytes negate stream stream-current-count +!
+        stream-index stream stream-recv-index !
+        stream stream-send-ready @ 0> if
+          stream stream-send-tqueue wake-tqueue
+        then
+        bytes
+      ;] over stream-slock with-slock
+    then
   ;
 
   \ Receive at least a minimum number of bytes from a stream without blocking

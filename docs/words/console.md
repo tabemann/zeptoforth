@@ -13,12 +13,17 @@ The following words are in the `console` module:
 ##### `with-input`
 ( input-hook input?-hook xt -- )
 
-Call *xt* with `key` redirected to call *input-hook* and `key?` redirected to call *input?-hook*. The previous redirection of `key` and `key?` is restored after *xt* returns or an exception is raised.
+Call *xt* with `key` redirected to call *input-hook*, `key?` redirected to call *input?-hook*, and `accept-raw` redirected to call `do-accept-raw`. The previous redirection of `key`, `key?`, and `accept-raw, is restored after *xt* returns or an exception is raised.
+
+##### `with-input-and-accept-raw`
+( input-hook input?-hook accept-raw-hook xt -- )
+
+Call *xt* with `key` redirected to call *input-hook*, `key?` redirected to call *input?-hook*, and `accept-raw` redirected to call *accept-raw-hook*. The previous redirection of `key`, `key?`, and `accept-raw` is restored after *xt* returns or an exception is raised.
 
 ##### `with-output`
 ( output-hook output?-hook flush-console-hook xt -- )
 
-Call *xt* with `emit` redirected to call *output-hook*, `emit?` redirected to call *output?-hook*, and `flush-console` redirected to call *flush-console-hook*. The previous redirection of `emit`, `emit?`, and `flush-console` is restored after *xt* returns or an exception is raised.
+Call *xt* with `emit` redirected to call *output-hook*, `emit?` redirected to call *output?-hook*, `flush-console` redirected to call *flush-console-hook*, and `type` redirected to call `do-type`. The previous redirection of `emit`, `emit?`, `flush-console`, and `type` is restored after *xt* returns or an exception is raised.
 
 ##### `with-output-and-type`
 ( output-hook output?-hook flush-console-hook type-hook xt -- )
@@ -28,12 +33,17 @@ Call *xt* with `emit` redirected to call *output-hook*, `emit?` redirected to ca
 ##### `with-error-output`
 ( error-output-hook error-output?-hook error-flush-console-hook xt -- )
 
-Call *xt* with `emit` redirected to call *error-output-hook*, `emit?` redirected to call *error-output?-hook*, and `flush-console` redirected to call *error-flush-console-hook* for error output. The previous redirection of `emit`, `emit?`, and `flush-console` for error output is restored after *xt* returns or an exception is raised.
+Call *xt* with `emit` redirected to call *error-output-hook*, `emit?` redirected to call *error-output?-hook*, `flush-console` redirected to call *error-flush-console-hook* for error output, and `type` redirected to call `do-type`. The previous redirection of `emit`, `emit?`, `flush-console`, and `type` for error output is restored after *xt* returns or an exception is raised.
 
 ##### `with-error-output-and-type`
 ( error-output-hook error-output?-hook error-flush-console-hook type-hook xt -- )
 
 Call *xt* with `emit` redirected to call *error-output-hook*, `emit?` redirected to call *error-output?-hook*, `flush-console` redirected to call *error-flush-console-hook*, and `type` redirected to call *type-hook* for error output. The previous redirection of `emit`, `emit?`, `flush-console`, and `type` for error output is restored after *xt* returns or an exception is raised.
+
+##### `with-accept-raw`
+( accept-raw-hook xt -- )
+
+Call *xt* with `accept-raw` redirected to call *accept-raw-hook*. The previous redirection of `accept-raw` is restored after *xt* returns or an exception is raised.
 
 ##### `with-type`
 ( type-hook xt -- )
@@ -48,47 +58,47 @@ Call *xt* with `type` redirected to call *error-type-hook* for error output. The
 ##### `with-null-input`
 ( xt -- )
 
-Call *xt* with `key` redirected to return 0 and `key?` redirected to return `false`. The previous redirection of `key` and `key?` is restored after *xt* returns or an exception is raised.
+Call *xt* with console input redirected to an input where no input is provided (i.e. `key?` always returns `false` and `key` always returns 0).
 
 ##### `with-null-output`
 ( xt -- )
 
-Call *xt* with `emit` redirected to call `drop` and `emit?` redirected to return `true`. The previous redirection of `emit` and `emit?` is restored after *xt* returns or an exception is raised.
+Call *xt* with console output redirected to an output where no output is provided (i.e. `emit?` always returns `true` and `key` is effectively `drop`).
 
 ##### `with-null-error-output`
 ( xt -- )
 
-Call *xt* with `emit` redirected to call `drop` and `emit?` redirected to return `true` for error output. The previous redirection of `emit` and `emit?` for error output is restored after *xt* returns or an exception is raised.
+Call *xt* with console error output redirected to an output where no output is provided (i.e. `emit?` always returns `true` and `key` is effectively `drop`).
 
 ##### `with-serial-input`
 ( xt -- )
 
-Call *xt* with `key` and `key?` redirected for serial console input. The previous redirection of `key` and `key?` is restored after *xt* returns or an exception is raised.
+Call *xt* with console input redirected to the default serial console.
 
 ##### `with-serial-output`
 ( xt -- )
 
-Call *xt* with `emit` and `emit?` redirected for serial console output. The previous redirection of `emit` and `emit?` is restored after *xt* returns or an exception is raised.
+Call *xt* with console output redirected to the default serial console.
 
 ##### `with-serial-error-output`
 ( xt -- )
 
-Call *xt* with `emit` and `emit?` redirected for serial console output for error output. The previous redirection of `emit` and `emit?` for error output is restored after *xt* returns or an exception is raised.
+Call *xt* with console error output redirected to the default serial console.
 
 ##### `with-stream-input`
 ( stream xt -- )
 
-Call *xt* with `key` and `key?` redirected for input from stream *stream*. The previous redirection of `key` and `key?` is restored after *xt* returns or an exception is raised.
+Call *xt* with console input redirected to a stream.
 
 ##### `with-stream-output`
 ( stream xt -- )
 
-Call *xt* with `emit`, `emit?`, and `type` redirected for output to stream *stream*. The previous redirection of `emit`, `emit?`, and `type` is restored after *xt* returns or an exception is raised.
+Call *xt* with console output redirected to a stream.
 
 ##### `with-stream-error-output`
 ( stream xt -- )
 
-Call *xt* with `emit`, `emit?`, and `type` redirected for output to stream *stream* for error output. The previous redirection of `emit`, `emit?`, and `type` for error output is restored after *xt* returns or an exception is raised.
+Call *xt* with console error output redirected to a stream.
 
 ##### `with-output-as-error-output`
 ( xt -- )
@@ -102,17 +112,17 @@ The following words are in the `fat32` module and pertain to direct access to in
 ##### `with-file-input`
 ( file xt -- )
 
-Call *xt* with `key` and `key?` redirected for input from file *file*. The previous redirection of `key` and `key?` is restored after *xt* returns or an exception is raised.
+Call *xt* with console input redirected to a file.
 
 ##### `with-file-output`
 ( file xt -- )
 
-Call *xt* with `emit` and `emit?` redirected for output to file *file*. The previous redirection of `emit` and `emit?` is restored after *xt* returns or an exception is raised.
+Call *xt* with console output redirected to a file.
 
 ##### `with-file-error-output`
 ( file xt -- )
 
-Call *xt* with `emit` and `emit?` redirected for output to file *file* for error output. The previous redirection of `emit` and `emit?` for error output is restored after *xt* returns or an exception is raised.
+Call *xt* with console error output redirected to a file.
 
 ### `fat32-tools`
 
@@ -121,17 +131,17 @@ The following words are in the `fat32-tools` module and pertain to access to fil
 ##### `with-file-input`
 ( path-addr path-u xt -- )
 
-Call *xt* with `key` and `key?` redirected for input from the file at the specified path. The previous redirection of `key` and `key?` is restored after *xt* returns or an exception is raised.
+Call *xt* with console input redirected to a file at a path.
 
 ##### `with-file-output`
 ( path-addr path-u xt -- )
 
-Call *xt* with `emit` and `emit?` redirected for output to the file at the specified path. The previous redirection of `emit` and `emit?` is restored after *xt* returns or an exception is raised.
+Call *xt* with console output redirected to a file at a path.
 
 ##### `with-file-error-output`
 ( path-addr path-u xt -- )
 
-Call *xt* with `emit` and `emit?` redirected for output to the file at the specified path for error output. The previous redirection of `emit` and `emit?` for error output is restored after *xt* returns or an exception is raised.
+Call *xt* with console error output redirected to a file at a path.
 
 ### `uart`
 
@@ -142,21 +152,20 @@ The following words are in the `uart` module:
 
 Set the current task's console to a be a UART. Child tasks will inherit this console.
 
-
 ##### `with-uart-input`
 ( uart xt -- )
 
-Call *xt* with `key` and `key?` redirected for U(S)ART console input for U(S)ART *uart*. The previous redirection of `key` and `key?` is restored after *xt* returns or an exception is raised.
+Call *xt* with console input redirected to a U(S)ART.
 
 ##### `with-uart-output`
 ( uart xt -- )
 
-Call *xt* with `emit` and `emit?` redirected for U(S)ART console output for U(S)ART *uart*. The previous redirection of `emit` and `emit?` is restored after *xt* returns or an exception is raised.
+Call *xt* with console output redirected to a U(S)ART.
 
 ##### `with-uart-error-output`
 ( uart xt -- )
 
-Call *xt* with `emit` and `emit?` redirected for U(S)ART console output for error output for U(S)ART *uart*. The previous redirection of `emit` and `emit?` for error output is restored after *xt* returns or an exception is raised.
+Call *xt* with console error output redirected to a U(S)ART.
 
 ### `usb`
 
@@ -170,17 +179,17 @@ Set the console to use USB.
 ##### `with-usb-input`
 ( xt -- )
 
-Call *xt* with `key` and `key?` redirected for USB console input. The previous redirection of `key` and `key?` is restored after *xt* returns or an exception is raised.
+Call *xt* with console input redirected to the USB CDC console.
 
 ##### `with-usb-output`
 ( xt -- )
 
-Call *xt* with `emit` and `emit?` redirected for USB console output. The previous redirection of `emit` and `emit?` is restored after *xt* returns or an exception is raised.
+Call *xt* with console output redirected to the USB CDC console.
 
 ##### `with-usb-error-output`
 ( xt -- )
 
-Call *xt* with `emit` and `emit?` redirected for USB console output for error output. The previous redirection of `emit` and `emit?` for error output is restored after *xt* returns or an exception is raised.
+Call *xt* with console error output redirected to the USB CDC console.
 
 ##### `usb-special-enabled`
 ( -- addr )
@@ -211,17 +220,17 @@ Set the console to not sleep the CPU while waiting for input or output with
 ##### `with-swd-input`
 ( xt -- )
 
-Call *xt* with `key` and `key?` redirected for swdcom console input. The previous redirection of `key` and `key?` is restored after *xt* returns or an exception is raised.
+Call *xt* with console input redirected to the swdcom console.
 
 ##### `with-swd-output`
 ( xt -- )
 
-Call *xt* with `emit` and `emit?` redirected for swdcom console output. The previous redirection of `emit` and `emit?` is restored after *xt* returns or an exception is raised.
+Call *xt* with console output redirected to the swdcom console.
 
 ##### `with-swd-error-output`
 ( xt -- )
 
-Call *xt* with `emit` and `emit?` redirected for swdcom console output for error output. The previous redirection of `emit` and `emit?` for error output is restored after *xt* returns or an exception is raised.
+Call *xt* with console error output redirected to the swdcom console.
 
 ### `forth`
 
@@ -244,7 +253,7 @@ Set the current task's console to use the interrupt-driven serial console.
 
 Enable interrupt-driven serial IO (enabled by default).
 
-##### `disable-serail-int-io`
+##### `disable-serial-int-io`
 
 Disable interrupt-driven serial IO.
 
