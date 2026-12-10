@@ -27,7 +27,6 @@ compile-to-flash
 
 compile-to-flash
 
-#include extra/rp_common/net_tools/usb_ncm_ipv4_base.fs
 #include extra/rp_common/net_tools/http_server.fs
 #include extra/rp_common/net_tools/http_server_time.fs
 #include extra/rp_common/net_tools/usb_ncm_http_ipv4.fs

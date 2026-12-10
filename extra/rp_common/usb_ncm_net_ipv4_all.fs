@@ -20,6 +20,10 @@
 
 \ zeptoIPv4 over the USB CDC-NCM link.  Load this on a build whose image
 \ includes the USB stack; the NCM class driver is part of that image.
+\
+\ usb_ncm_ipv4_base.fs is included so that the interface and the words
+\ that bring it up, usb-ncm-net::init-dhcp-ipv4 and init-static-ipv4, are
+\ compiled to flash with the rest and are there after a reboot.
 
 compile-to-flash
 
@@ -28,5 +32,6 @@ marker erase-net
 #include extra/rp_common/usb_ncm/usb_ncm_all.fs
 #include extra/rp_common/net/net_ipv4_all.fs
 #include extra/rp_common/simple_usb_ncm_net_ipv4.fs
+#include extra/rp_common/net_tools/usb_ncm_ipv4_base.fs
 
 compile-to-ram

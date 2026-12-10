@@ -298,7 +298,7 @@ utils/codeload3.sh -B 115200 -p <your console tty device> serial extra/rp_common
 
 Second, whether the link is up is the host's decision, not the board's: the host selects the second alternate setting of the data interface when it attaches its own NCM driver. `usb-class-ncm::ncm-link-up?` reports whether it has, and `usb-class-ncm::ncm-status` reports the MAC address, the frame and byte counters each way, and the counts of malformed transfer blocks and oversized frames.
 
-To bring the interface up, load `extra/rp_common/net_tools/usb_ncm_ipv4_base.fs` and then set addresses by hand:
+That loader compiles the interface and the words that bring it up to flash, so they are present after a reboot. To bring the interface up, set addresses by hand:
 
 ```
 192 168 7 1 net-misc::make-ipv4-addr
