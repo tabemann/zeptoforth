@@ -1,0 +1,175 @@
+# USB Device Words
+
+The USB stack on the RP2040 and RP2350 is a composite device assembled
+from class drivers: CDC (the console), MSC (a mass storage drive backed
+by a block device) and NCM (a network interface). Which classes a build
+*can* offer is fixed when the build's setup file is compiled; which of
+those a boot *does* offer is decided at every boot, so the class mix can
+be changed from the console without rebuilding.
+
+## Selecting classes at boot
+
+At boot the flash dictionary is searched for the constants
+`use-usb-cdc?`, `use-usb-msc?` and `use-usb-ncm?`. A name that is found
+decides its class; one that is not found takes the build's default. The
+search is a linear walk of the flash dictionary, so the most recently
+compiled definition of a flag always wins. To turn NCM off, for example:
+
+```
+compile-to-flash
+false constant use-usb-ncm?
+commit-flash
+usb-core::usb-detach-reboot
+```
+
+`commit-flash` matters: flash writes are buffered, and a reboot before
+the flush loses the definition. Redefining a flag later compiles a new
+constant that shadows the old one, so the selection can be changed any
+number of times.
+
+Two guards apply. A build whose console is on USB keeps CDC whatever the
+flags say, since losing it would take the console too; and a selection
+with nothing in it falls back to the build's defaults rather than
+enumerating a device with no interfaces.
+
+Note that reading a flag at the console, as in `use-usb-ncm? .`, can
+show a stale value after a reboot: the saved mini-dictionary of a full
+build cannot have its entries shadowed across a reboot where ordinary
+lookup is concerned. The boot-time search is immune to this, and
+`usb-classes` reports what the boot actually selected.
+
+Interface numbers are assigned at boot, in order, to the classes that
+are present, and the configuration descriptor is written at boot to
+match, so leaving a class out renumbers those after it rather than
+leaving a gap.
+
+## Detaching tidily
+
+`reboot` already detaches tidily: every class driver's detach hook runs
+before the device is removed. The words below expose the same sequence
+for use without a reset, or with a settle wait before one, which gives a
+hub time to see the device go and the host a clean re-enumeration. The
+NCM class's detach hook tells the host the link is down and gives it the
+chance to take the data interface down itself before the data endpoints
+stop; its waits are bounded, so a host that does not cooperate cannot
+hang the caller.
+
+### `usb-device`
+
+These words are in `usb-device`.
+
+##### `usb-classes`
+( -- )
+
+Print which classes this boot selected, e.g.
+`cdc: yes   msc: yes   ncm: no`. This is what `init-usb` read at boot,
+and is authoritative where a flag constant read at the console may be
+stale.
+
+### `usb-core`
+
+These words are in `usb-core`.
+
+##### `usb-orderly-detach`
+( -- )
+
+Take the device off the bus tidily: run every class driver's detach
+hook, remove the device, and wait out `usb-detach-settle-ms`. For use
+from a UART console, where the board should stay up to be watched.
+
+##### `usb-detach-reboot`
+( -- )
+
+`usb-orderly-detach`, then `reboot`. The way to apply a class selection
+change.
+
+##### `usb-irq-priority`
+( -- priority )
+
+The priority the USB interrupt is given when the hardware is started,
+`$80`. Lower values are higher priorities. SysTick and the other
+peripheral drivers are at `$00` and PendSV, the context switch, is at
+`$FF`, so the USB handler can be interrupted by the system tick and
+itself interrupts task code. The handler drains every completed
+transfer before returning and can outlast the 100 microsecond tick; at
+SysTick's own priority it would hold the tick off for that long.
+
+To try another level without rebuilding, set it from the console on
+core 0; it lasts until reboot:
+
+```
+$40 usb-constants::usbctrl-irq interrupt::NVIC_IPR_IP!
+usb-constants::usbctrl-irq interrupt::NVIC_IPR_IP@ .
+```
+
+`$40`, `$80` and `$C0` are levels both the RP2040 and the RP2350
+implement.
+
+##### `usb-detach-settle-ms`
+( -- addr )
+
+How long to stay detached before anything else happens, in
+milliseconds; 333 at boot. The host needs only milliseconds to see a
+disconnect; the generosity is for hubs that are slow to notice.
+
+### `usb-class-msc`
+
+These words are in `usb-class-msc`.
+
+##### `msc-write-protect!`
+( protected? -- )
+
+Write protect the medium, or release it. Enforced on the device — a
+write while protected is refused with write-protected sense — and
+reported in the mode sense data, so a well behaved host mounts the drive
+read-only. Raises a unit attention, so the host revalidates and sees the
+change; expect its mount to go stale until remounted, as with a real
+card's write tab. It takes effect at the next command, so a write
+already in its data phase completes. When to protect is the
+application's affair: anything reading the medium from the board's side,
+a file server included, is only coherent while the host cannot write
+under it, so protect while serving and release to let the host edit —
+and rebuild any filesystem view afterwards, since the host will have
+changed the medium.
+
+##### `msc-faults`
+( -- addr )
+
+Commands that failed with an exception from the block device; the
+command in hand is answered with medium-error sense rather than the
+exception killing the transport. `msc-last-fault` holds the last
+exception, and `msc-last-fault @ ?execute` replays it so it prints its
+own message.
+
+##### `msc-syncs`
+( -- addr )
+
+SYNCHRONIZE CACHE commands received, each of which flushed the block
+cache. Measured on the bench: Ubuntu's eject sends none, which is why
+the flush also rides START STOP UNIT and the class detach hook.
+
+##### `msc-stops`
+( -- addr )
+
+START STOP UNIT commands received — a host's eject, typically. Each
+flushes the block cache before its status returns, so an eject means the
+data is in flash whatever the host did or did not send first; the class
+detach hook flushes too, so an orderly detach or reboot cannot race the
+write-back.
+
+### `usb-class-ncm`
+
+These words are in `usb-class-ncm`.
+
+##### `ncm-detach-notify-ms`
+( -- addr )
+
+How long to wait for the notification endpoint to come free, in
+milliseconds, before and after telling the host the link is down; 100
+at boot.
+
+##### `ncm-detach-link-ms`
+( -- addr )
+
+How long to give the host to take the data interface down itself once
+told the link is down, in milliseconds; 500 at boot.

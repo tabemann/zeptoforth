@@ -286,6 +286,34 @@ Note that the ENC28J60 driver currently monopolizes the GPIO and DMA interrupt v
 
 After this point the only differences between bringing up the ENC28J60 and the CYW43439 with zeptoIP is that there is no setting a country or connecting to an AP.
 
+## Bringing up the USB NCM link and zeptoIP
+
+The USB CDC-NCM function carries Ethernet frames over the board's own USB port, so it needs no extra hardware and no firmware upload. It differs from the CYW43439 and ENC28J60 in two ways that matter here.
+
+First, the class driver is part of the USB stack in the image rather than something loaded on top, so the build must be one that includes USB. Loading the network side is then:
+
+```
+utils/codeload3.sh -B 115200 -p <your console tty device> serial extra/rp_common/usb_ncm_net_ipv4_all.fs
+```
+
+Second, whether the link is up is the host's decision, not the board's: the host selects the second alternate setting of the data interface when it attaches its own NCM driver. `usb-class-ncm::ncm-link-up?` reports whether it has, and `usb-class-ncm::ncm-status` reports the MAC address, the frame and byte counters each way, and the counts of malformed transfer blocks and oversized frames.
+
+To bring the interface up, load `extra/rp_common/net_tools/usb_ncm_ipv4_base.fs` and then set addresses by hand:
+
+```
+192 168 7 1 net-misc::make-ipv4-addr
+255 255 255 0 net-misc::make-ipv4-addr
+192 168 7 2 net-misc::make-ipv4-addr
+192 168 7 2 net-misc::make-ipv4-addr
+usb-ncm-net::init-static-ipv4
+```
+
+where the first address is the board's, then the netmask, then the gateway and the DNS server, which on a point-to-point USB link are usually both the host's own address on that link.
+
+A USB device does not serve DHCP; only a host should. Where the host does run a DHCP server on the link, through Windows internet connection sharing or dnsmasq on Linux, use `usb-ncm-net::init-dhcp-ipv4` instead and the board will ask for an address.
+
+The interface is then an ordinary zeptoIP interface in `usb-ncm-net::my-interface`, and everything under *Using zeptoIP* below applies unchanged. The HTTP server in `extra/rp_common/net_tools/http_server.fs` needs no adaptation either, since it takes a port and an interface and does not care which device carries the frames; `extra/rp_common/usb_ncm_http_ipv4_all.fs` loads it along with everything above, after which `usb-ncm-http::start-http-server` serves `/time` on port 80.
+
 ## Using zeptoIP
 
 Once you have initialized zeptoIP you will probably want to actually use it. This encompasses resolving IP addresses with DNS, sending UDP packets, listening for and receiving IP packets, connecting to TCP endpoints, listening for incoming TCP connections, sending data over TCP, and receiving data from TCP.
