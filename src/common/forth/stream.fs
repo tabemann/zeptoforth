@@ -385,10 +385,9 @@ begin-module stream
       [: { addr bytes delimiter stream }
         stream stream-current-count @ bytes min to bytes
         stream stream-recv-index @ { stream-index }
-        stream recv-stream-addr { stream-addr }
+        stream stream-size + { stream-addr }
         stream stream-data-size @ { size }
-        stream-index bytes + size min
-        stream-index - { first-bytes }
+        stream-index bytes + size min stream-index - { first-bytes }
         false { found? }
         first-bytes 0 ?do
           stream-addr stream-index + c@
