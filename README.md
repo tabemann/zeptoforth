@@ -84,7 +84,7 @@ There is also support for loadable extras not included in any builds:
 * Complex numbers built on top of single-precision hardware floating point
 * A profiler
 * An IPv4 stack and an IPv6 stack for the Raspberry Pi Pico W, the Raspberry Pi Pico 2 W, and the ENC28J60 10 Mbit Ethernet interface attached to the RP2040 and RP2350 (aka 'zeptoIPv4` and `zeptoIPv6`); for more info consult `BUILDING_AND_USING_ZEPTOIP.md`.
-* zeptoIPv4 over a USB CDC-NCM link, carrying Ethernet frames on the board's own USB port with no additional hardware; see *Bringing up the USB NCM link and zeptoIP* in `BUILDING_AND_USING_ZEPTOIP.md`, and `extra/rp_common/diagnostics/README.md` for the diagnostic tools.
+* zeptoIPv4 over a USB CDC-NCM link, carrying Ethernet frames on the board's own USB port with no additional hardware; see `QUICK_START_USB_NCM.md` for the steps from a clone to a board serving web pages, *Bringing up the USB NCM link and zeptoIP* in `BUILDING_AND_USING_ZEPTOIP.md`, and `extra/rp_common/diagnostics/README.md` for the diagnostic tools.
 * A text editor for use with files in FAT32 filesystems (aka 'zeptoed'); for more information consult `docs/extra/zeptoed.md`.
 * An SNTP (Simple Network Time Protocol) implementation for use with zeptoIP
 * Bitmaps (in `extra/common/bitmap.fs`)
