@@ -58,14 +58,14 @@ begin-module exception
     emit-hook @ saved-emit-hook !
     emit?-hook @ saved-emit?-hook !
     type-hook @ saved-type-hook !
-    flush-console-hook @ saved-flush-console-hook
+    flush-console-hook @ saved-flush-console-hook !
     key-hook @ saved-key-hook !
     key?-hook @ saved-key?-hook !
     accept-raw-hook @ saved-accept-raw-hook !
     error-emit-hook @ saved-error-emit-hook !
     error-emit?-hook @ saved-error-emit?-hook !
     error-type-hook @ saved-error-type-hook !
-    error-flush-console-hook @ saved-error-flush-console-hook
+    error-flush-console-hook @ saved-error-flush-console-hook !
     pause-hook @ saved-pause-hook !
     ['] serial-emit emit-hook !
     ['] serial-emit? emit?-hook !
