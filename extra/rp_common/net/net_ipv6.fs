@@ -1169,8 +1169,10 @@ begin-module net-ipv6
             addr over 1+ len move
             self cached-dns-names index cells + !
             index exit
+          else
+            drop
           then
-          self next-dns-index +to index
+          self next-dns-index to index
         again
       ; define save-dns-name
 
@@ -1181,7 +1183,7 @@ begin-module net-ipv6
           true swap
         else
           dup ['] x-allocate-failed = if
-            2drop 0 false 0
+            2drop drop 0 false 0
           then
         then
         ?raise
@@ -2560,7 +2562,8 @@ begin-module net-ipv6
       
       \ Send an IPv6 TCP SYN+ACK packet
       method send-ipv6-syn-ack
-      ( ipv6-0 ipv6-1 ipv6-2 ipv6-3 addr bytes endpoint self -- ) 
+      ( src-0 src-1 src-2 src-3 dest-0 dest-1 dest-2 dest-3 addr bytes )
+      ( endpoint self -- ) 
 
       \ Send an IPv6 TCP RST packet in response to a SYN packet
       method send-ipv6-rst-for-syn-packet
@@ -2952,7 +2955,7 @@ begin-module net-ipv6
       systick::systick-counter self intf-dhcpv6-valid-time !
       false self mdns-enabled? !
       self mdns-hostname-addr 256 0 fill
-      lock-size self mdns-hostname-lock init-lock
+      self mdns-hostname-lock init-lock
       false self intf-dhcpv6-set? !
       0 self deprecated-count !
       max-deprecated-count 0 ?do
@@ -3846,7 +3849,7 @@ begin-module net-ipv6
           TCP_LAST_ACK of
             process-ipv6-ack-last-ack
           endof
-          drop 2drop 2drop
+          >r 2drop 2drop r>
         endcase
         endpoint endpoint-waiting-bytes@ 0>
         endpoint endpoint-tcp-state@ state <> or if
@@ -3957,6 +3960,10 @@ begin-module net-ipv6
     ; define process-ipv6-ack-syn-received
     
     \ Process an IPv6 ACK packet in TCP_ESTABLISHED state
+    \ The wake is what lets a task blocked in send-tcp-endpoint's
+    \ wait-endpoint continue as soon as its data is acknowledged.  Without
+    \ it that task sleeps out send-check-interval every time it fills the
+    \ send window, whatever the actual round trip time.
     :noname { addr bytes endpoint self -- }
 
       addr bytes endpoint self process-ipv6-basic-ack
@@ -3983,6 +3990,8 @@ begin-module net-ipv6
     ; define process-ipv6-ack-fin-wait-2
     
     \ Process an IPv6 ACK packet in TCP_CLOSE_WAIT state
+    \ A server can still be sending here, so it needs the same wake as
+    \ TCP_ESTABLISHED above.
     :noname { addr bytes endpoint self -- }
 
       addr bytes endpoint self process-ipv6-basic-ack
@@ -4294,7 +4303,7 @@ begin-module net-ipv6
             else
               drop false false
             then
-          ;] with-allot not if exit then { name-found? }
+          ;] with-allot not if drop exit then { name-found? }
           addr bytes skip-dns-name to bytes to addr
           bytes dns-qbody-size < if exit then
           name-found? if

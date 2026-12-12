@@ -1159,8 +1159,10 @@ begin-module net-ipv4
             addr over 1+ len move
             self cached-dns-names index cells + !
             index exit
+          else
+            drop
           then
-          self next-dns-index +to index
+          self next-dns-index to index
         again
       ; define save-dns-name
 
@@ -1171,7 +1173,7 @@ begin-module net-ipv4
           true swap
         else
           dup ['] x-allocate-failed = if
-            2drop 0 false 0
+            2drop drop 0 false 0
           then
         then
         ?raise
@@ -1791,7 +1793,7 @@ begin-module net-ipv4
             self reset-endpoint-refresh
             true
           else
-            self endpoint-ipv4-remote@ src-port = src-ipv4-addr = and
+            self endpoint-ipv4-remote@ src-port = swap src-ipv4-addr = and
           then
         else
           false
@@ -2184,7 +2186,7 @@ begin-module net-ipv4
     \ Set a TIME_WAIT record
     :noname ( seq endpoint self -- )
       [: { seq endpoint self }
-        true self time-wait-active?
+        true self time-wait-active? !
         endpoint endpoint-ipv4-remote@
         self time-wait-remote-port h!
         self time-wait-remote-ipv4-addr !
@@ -2258,7 +2260,7 @@ begin-module net-ipv4
         then
         addr ipv4-version-ihl c@ $F 5 max and 4 * { header-size }
         addr ipv4-total-len h@ rev16
-        dup bytes <> if false exit then
+        dup bytes <> if drop false exit then
         header-size - { len }
         addr ipv4-flags-fragment-offset h@ rev16
         dup $1FFF and { offset }
@@ -2779,7 +2781,7 @@ begin-module net-ipv4
       64 self intf-ttl !
       false self mdns-enabled? !
       self mdns-hostname-addr 256 0 fill
-      lock-size self mdns-hostname-lock init-lock
+      self mdns-hostname-lock init-lock
       1 0 self mac-addr-resolve-sema init-sema
       1 0 self dns-resolve-sema init-sema
       0 self current-dhcp-xid !
@@ -2921,7 +2923,7 @@ begin-module net-ipv4
       dup { self }
       fragment-collect apply-fragment if
         self fragment-collect get-completed-packet self process-ipv4-packet
-        fragment-collect clear-fragment
+        self fragment-collect clear-fragment
       then
     ; define process-fragment
 
@@ -2931,7 +2933,7 @@ begin-module net-ipv4
         PROTOCOL_UDP of process-ipv4-udp-packet endof
         PROTOCOL_TCP of process-ipv4-tcp-packet endof
         PROTOCOL_ICMP of process-ipv4-icmp-packet endof
-        >r 2drop 2drop drop r>
+        >r 2drop 2drop 2drop r>
       endcase
     ; define process-ipv4-packet
 
@@ -2996,7 +2998,7 @@ begin-module net-ipv4
         { endpoint } src-addr addr bytes endpoint self
         [: send-ipv4-syn-ack ;] endpoint with-endpoint
       else
-        src-addr addr bytes self send-ipv4-rst-for-syn-packet
+        drop src-addr addr bytes self send-ipv4-rst-for-syn-packet
       then
     ; define process-ipv4-syn-packet
 
@@ -3014,7 +3016,7 @@ begin-module net-ipv4
     ; define send-syn
 
     \ Send an IPv4 TCP SYN+ACK packet
-    :noname { src-addr dest-addr addr bytes endpoint self -- }
+    :noname { src-addr addr bytes endpoint self -- }
       prandom endpoint endpoint-init-local-seq!
       addr tcp-seq-no @ rev 1+
       addr bytes tcp-mss@ not if
@@ -3209,7 +3211,7 @@ begin-module net-ipv4
           TCP_LAST_ACK of
             process-ipv4-ack-last-ack
           endof
-          drop 2drop 2drop
+          >r 2drop 2drop r>
         endcase
         endpoint endpoint-waiting-bytes@ 0>
         endpoint endpoint-tcp-state@ state <> or if
@@ -3305,6 +3307,10 @@ begin-module net-ipv4
     ; define process-ipv4-ack-syn-received
     
     \ Process an IPv4 ACK packet in TCP_ESTABLISHED state
+    \ The wake is what lets a task blocked in send-tcp-endpoint's
+    \ wait-endpoint continue as soon as its data is acknowledged.  Without
+    \ it that task sleeps out send-check-interval every time it fills the
+    \ send window, whatever the actual round trip time.
     :noname { addr bytes endpoint self -- }
       addr bytes endpoint self process-ipv4-basic-ack
       endpoint wake-endpoint
@@ -3326,6 +3332,8 @@ begin-module net-ipv4
     ; define process-ipv4-ack-fin-wait-2
     
     \ Process an IPv4 ACK packet in TCP_CLOSE_WAIT state
+    \ A server can still be sending here, so it needs the same wake as
+    \ TCP_ESTABLISHED above.
     :noname { addr bytes endpoint self -- }
       addr bytes endpoint self process-ipv4-basic-ack
       endpoint wake-endpoint
@@ -3619,7 +3627,7 @@ begin-module net-ipv4
             else
               drop false false
             then
-          ;] with-allot not if exit then { name-found? }
+          ;] with-allot not if drop exit then { name-found? }
           addr bytes skip-dns-name to bytes to addr
           bytes dns-qbody-size < if exit then
           name-found? if
@@ -3872,8 +3880,8 @@ begin-module net-ipv4
         else
           task::timeout @ { old-timeout }
           tick dhcp-arp-interval + systick::systick-counter - task::timeout !
-          self swap [: task::timeout ! mac-addr-resolve-sema take ;] try
-          dup ['] task::x-timed-out = if 2drop drop 0 then
+          self mac-addr-resolve-sema ['] take try
+          dup ['] task::x-timed-out = if 2drop 0 then
           ?raise
           old-timeout task::timeout !
         then
@@ -4987,7 +4995,7 @@ begin-module net-ipv4
               dhcp-log? if
                 [: cr ." Did not find DNS server" ;] debug-hook execute
               then
-              drop
+              2drop
             then
           else
             dhcp-log? if
