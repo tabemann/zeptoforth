@@ -526,7 +526,7 @@ begin-module cyw43-runner
       [ debug? ] [if] cr ." clock ok" [then]
 
       $18000000 self cyw43-bus cyw43-bp-16>
-      [ debug? ] [if] cr ." chip ID: " h.4 [then]
+      [ debug? ] [if] cr ." chip ID: " h.4 [else] drop [then]
 
       \ Upload firmware
       [ debug? ] [if] cr ." loading fw" [then]
