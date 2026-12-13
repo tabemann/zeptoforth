@@ -337,10 +337,25 @@ begin-module net-tcp-server
                 no-timeout timeout !
                 state TCP_CLOSE_WAIT = if true self closing? ! then
                 0 self endpoint-rx-offset !
-                self recv-data
-                self handle-tcp
-                self send-output
-                self close-tcp
+                self [: dup recv-data dup handle-tcp send-output ;] try
+                ?dup if
+                  nip
+                  [: display-red try drop display-normal bel ;]
+                  with-error-console
+                  \ Received data not yet retired leaves the endpoint
+                  \ marked pending, and a pending endpoint is never
+                  \ queued as ready again
+                  self endpoint-rx-offset @ -1 <> if
+                    endpoint self tcp-interface @ ['] endpoint-done try
+                    if 2drop then
+                  then
+                  timed-out-close-delay timeout !
+                  endpoint self tcp-interface @ ['] close-tcp-endpoint try
+                  if 2drop then
+                  self init-tcp-state
+                else
+                  self close-tcp
+                then
               else
                 endpoint self tcp-interface @ endpoint-done
                 state TCP_CLOSED = if

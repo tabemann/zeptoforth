@@ -203,7 +203,7 @@ begin-module net-http
         addr 1+ 2 [: hex parse-unsigned ;] try
         saved-base base !
         ?raise
-        not if addr bytes + 0 0 false false exit then
+        not if drop addr bytes + 0 0 false false exit then
         addr 3 + bytes 3 - rot true true
       else
         addr 1+ bytes 1- addr c@ dup [char] + = if drop bl then false true
@@ -677,8 +677,29 @@ begin-module net-http
               state TCP_ESTABLISHED = state TCP_CLOSE_WAIT = or if
                 state TCP_CLOSE_WAIT = if true self closing? ! then
                 0 self endpoint-rx-offset !
-                self recv-data
-                self handle-input
+                \ An exception raised while handling a request costs that
+                \ connection, not this task.  The task runs under the
+                \ request's deadline here, so a connection the far end has
+                \ abandoned raises x-timed-out from the wait for more of
+                \ the request or from closing, and nothing outside this
+                \ loop would catch it.
+                self [: dup recv-data handle-input ;] try
+                ?dup if
+                  nip
+                  [: display-red try drop display-normal bel ;]
+                  with-error-console
+                  \ Received data not yet retired leaves the endpoint
+                  \ marked pending, and a pending endpoint is never
+                  \ queued as ready again
+                  self endpoint-rx-offset @ -1 <> if
+                    endpoint self http-interface @ ['] endpoint-done try
+                    if 2drop then
+                  then
+                  timed-out-close-delay timeout !
+                  endpoint self http-interface @ ['] close-tcp-endpoint try
+                  if 2drop then
+                  self init-http-state
+                then
               else
                 endpoint self http-interface @ endpoint-done
                 state TCP_CLOSED = if self close-http then

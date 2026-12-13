@@ -155,7 +155,7 @@ begin-module net-http-files
       ." 301 Moved Permanently" cr
       ." Location: " http-uri@ type ." /" cr
       ." Connection: close" cr cr
-      exit
+      drop exit
     then
     s" text/html" http-ok.
     http-method@ method-head = if drop exit then
