@@ -1975,7 +1975,7 @@ Forget a named word in the RAM dictionary and everything added to the RAM dictio
 ##### `with-error-console`
 ( xt -- )
 
-Execute *xt* with `emit-hook` and `emit?-hook` replaced with `error-emit-hook` and `error-emit?-hook`, resetting them afterwards even if an exception is raised.
+Execute *xt* with `emit-hook`, `emit?-hook`, `flush-console-hook`, and `type-hook` replaced with `error-emit-hook`, `error-emit?-hook`, `error-flush-console-hook`, and `error-type-hook`, resetting them afterwards even if an exception is raised.
 
 ##### `try-and-display-error`
 ( xt -- exception-xt )
