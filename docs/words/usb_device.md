@@ -32,12 +32,6 @@ flags say, since losing it would take the console too; and a selection
 with nothing in it falls back to the build's defaults rather than
 enumerating a device with no interfaces.
 
-Note that reading a flag at the console, as in `use-usb-ncm? .`, can
-show a stale value after a reboot: the saved mini-dictionary of a full
-build cannot have its entries shadowed across a reboot where ordinary
-lookup is concerned. The boot-time search is immune to this, and
-`usb-classes` reports what the boot actually selected.
-
 Interface numbers are assigned at boot, in order, to the classes that
 are present, and the configuration descriptor is written at boot to
 match, so leaving a class out renumbers those after it rather than
@@ -63,8 +57,8 @@ These words are in `usb-device`.
 
 Print which classes this boot selected, e.g.
 `cdc: yes   msc: yes   ncm: no`. This is what `init-usb` read at boot,
-and is authoritative where a flag constant read at the console may be
-stale.
+after the two guards above, so it can differ from the flag constants
+where a guard applied or a flag was changed since the boot.
 
 ### `usb-core`
 

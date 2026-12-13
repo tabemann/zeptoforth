@@ -44,19 +44,13 @@
 \ shadows the old one, so the latest compiled value wins.
 \
 \ The boot lookup walks the flash dictionary linearly (find-all-dict), so
-\ the newest definition always decides, and the boot names differ from
-\ the build names.  Both guard against the same thing: a word inside the
-\ image save-flash-mini-dict stores cannot be shadowed across a reboot
-\ where ordinary lookup is concerned, and the image is re-saved whenever
-\ the newest flash word is not in it, absorbing new definitions.  The linear
-\ walk keeps the selection correct whatever the image holds; the fresh
-\ names keep the console honest for the first definition at least.  After
-\ later toggles the console's own reading of a flag can be stale, so the
-\ word that tells the truth about the running selection is usb-classes
-\ below.  Two guards apply at boot: a build whose
-\ console is USB keeps CDC whatever the flags say, because losing it
-\ would take the console too, and a selection with nothing in it falls
-\ back to the build's defaults.
+\ the newest definition decides whatever the search order or the
+\ mini-dictionary holds, and the boot names differ from the build names,
+\ so a name not found means the build's default.  usb-classes below
+\ prints what the running boot selected.  Two guards apply at boot: a
+\ build whose console is USB keeps CDC whatever the flags say, because
+\ losing it would take the console too, and a selection with nothing in
+\ it falls back to the build's defaults.
 \
 \ Interface numbers are allocated at boot, in order, to the classes that
 \ are present, so leaving one out renumbers those after it rather than
@@ -136,12 +130,9 @@ begin-module usb-device
   \ The value of a flag constant found in the flash dictionary, or the
   \ default where none is.  Searched at boot, so a constant compiled to
   \ flash after the USB stack is what the next boot sees.  The search is
-  \ find-all-dict, a linear walk from flash-latest, deliberately: the
-  \ newest definition then always wins.  Looked up through find, a flag
-  \ absorbed into the saved mini-dictionary image cannot be shadowed
-  \ across a reboot, and since the image is re-saved when the newest
-  \ flash word is not in it, the first boot after any definition absorbs
-  \ it, so the very next toggle would silently revert.
+  \ find-all-dict, a linear walk from flash-latest, so the newest
+  \ definition wins without depending on the search order or on the
+  \ mini-dictionary.
   : find-flag ( addr bytes default -- flag )
     { default }
     flash-latest find-all-dict ?dup if >xt execute else default then
@@ -160,10 +151,8 @@ begin-module usb-device
     then
   ;
 
-  \ The classes this boot actually selected.  The authoritative answer:
-  \ reading a flag constant at the console can show a stale value once
-  \ the mini-dictionary image has absorbed an older definition of it,
-  \ but this is what init-usb read.
+  \ The classes this boot actually selected: what init-usb read, after
+  \ the two guards.
   : usb-classes ( -- )
     ." cdc: " usb-cdc-enabled? @ if ." yes" else ." no" then
     ."   msc: " usb-msc-enabled? @ if ." yes" else ." no" then
