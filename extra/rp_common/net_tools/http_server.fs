@@ -529,6 +529,7 @@ begin-module net-http
           0 self http-buffer-offset !
           0 self http-buffer-fill-size !
         then
+        bytes
       ; define do-http-accept-raw
 
       \ Find HTTP header newline
@@ -992,6 +993,31 @@ begin-module net-http
   \ Get the current interface
   : http-interface@ ( -- interface ) current-http-server dyn@ http-interface @ ;
 
+  defined? net-ipv4 [if]
+
+    net-ipv4 import
+
+    \ Get the current HTTP connection's remote IPv4 address and port
+    : http-ipv4-remote@ ( -- ipv4-addr port )
+      http-endpoint@ endpoint-ipv4-remote@
+    ;
+
+    net-ipv4 unimport
+    
+  [then]
+
+  defined? net-ipv6 [if]
+
+    net-ipv6 import
+
+    \ Get the current HTTP connection's remote IPv6 address and port
+    : http-ipv6-remote@ ( -- addr-0 addr-1 addr-2 addr-3 port )
+      http-endpoint@ endpoint-ipv6-remote@
+    ;
+
+    net-ipv6 unimport
+    
+  [then]
   \ Serve protocol
   : http-protocol. ( -- ) current-http-server dyn@ serve-protocol ;
 

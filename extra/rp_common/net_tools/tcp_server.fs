@@ -287,6 +287,7 @@ begin-module net-tcp-server
           0 self tcp-buffer-offset !
           0 self tcp-buffer-fill-size !
         then
+        bytes
       ; define do-tcp-accept-raw
 
       \ Initialize state
@@ -491,6 +492,32 @@ begin-module net-tcp-server
 
   \ Get the TCP endpoint
   : tcp-endpoint@ ( -- endpoint ) current-tcp-server dyn@ tcp-endpoint @ ;
+  
+  defined? net-ipv4 [if]
+
+    net-ipv4 import
+
+    \ Get the current TCP connection's remote IPv4 address and port
+    : tcp-ipv4-remote@ ( -- ipv4-addr port )
+      tcp-endpoint@ endpoint-ipv4-remote@
+    ;
+
+    net-ipv4 unimport
+    
+  [then]
+
+  defined? net-ipv6 [if]
+
+    net-ipv6 import
+
+    \ Get the current TCP connection's remote IPv6 address and port
+    : tcp-ipv6-remote@ ( -- addr-0 addr-1 addr-2 addr-3 port )
+      tcp-endpoint@ endpoint-ipv6-remote@
+    ;
+
+    net-ipv6 unimport
+    
+  [then]
   
   \ Start TCP server
   : start-server { port handler intf dict-size stack-size rstack-size core -- }

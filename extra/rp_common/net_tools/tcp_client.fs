@@ -303,6 +303,7 @@ begin-module net-tcp-client
         0 self tcp-buffer-offset !
         0 self tcp-buffer-fill-size !
       then
+      bytes
     ; define do-tcp-accept-raw
 
     \ Initialize state
@@ -524,6 +525,11 @@ begin-module net-tcp-client
 
     net-ipv4 import
 
+    \ Get the current TCP connection's remote IPv4 address and port
+    : tcp-ipv4-remote@ ( -- ipv4-addr port )
+      tcp-endpoint@ endpoint-ipv4-remote@
+    ;
+
     \ Connect IPv4 TCP client with object
     : connect-ipv4-client-w/-object
       ( src-port dest-ipv4-addr dest-port handler intf client -- )
@@ -560,6 +566,11 @@ begin-module net-tcp-client
   defined? net-ipv6 [if]
 
     net-ipv6 import
+
+    \ Get the current TCP connection's remote IPv6 address and port
+    : tcp-ipv6-remote@ ( -- addr-0 addr-1 addr-2 addr-3 port )
+      tcp-endpoint@ endpoint-ipv6-remote@
+    ;
 
     \ Connect IPv6 TCP client with object
     : connect-ipv6-client-w/-object
