@@ -341,7 +341,7 @@ begin-module net-tcp-client
               drop
               endpoint endpoint-tcp-state@ { state }
               state TCP_ESTABLISHED = state TCP_CLOSE_WAIT = or if
-                false tcp-start-set? !
+                false self tcp-start-set? !
                 no-timeout timeout !
                 true to established?
                 state TCP_CLOSE_WAIT = if true self closing? ! then
@@ -493,7 +493,7 @@ begin-module net-tcp-client
       self tcp-endpoint @ if
         self endpoint-rx-offset @ -1 <> if
           self tcp-endpoint @ self tcp-interface @ endpoint-done
-          -1 self endpoint-rx-offset @ !
+          -1 self endpoint-rx-offset !
         then
         self tcp-endpoint @ self tcp-interface @ close-tcp-endpoint
       then
