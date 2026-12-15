@@ -204,8 +204,9 @@ Leave the board alone for ten seconds. The eject is what makes the board
 write its block cache to flash; a reset that races it can lose part of
 the copy. `usb-class-msc::msc-stops @ .` counts the ejects received.
 
-A desktop may mount the drive again by itself a moment later, because the
-board still reports a medium. Unmount it again before the next step.
+The board then reports no medium, so the drive stays empty on the host
+until `usb-class-msc::msc-insert`, or until the board is reset or plugged
+in again.
 
 ### 12. Protect and serve
 
@@ -225,10 +226,12 @@ change files under the server. It is off again after every reboot.
 
 ```
 false usb-class-msc::msc-write-protect!
+usb-class-msc::msc-insert
 ```
 
-Copy and eject as in steps 10 and 11, wait, then `reboot` so the file
-server reads the new contents, and repeat step 12. A browser keeps served
+The drive reappears on the host. Copy and eject as in steps 10 and 11,
+wait, then `reboot` so the file server reads the new contents, and repeat
+step 12. A browser keeps served
 files for ten minutes (`net-http-files::file-cache-seconds`), so force a
 reload to see a change sooner.
 

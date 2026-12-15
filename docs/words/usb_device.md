@@ -126,6 +126,49 @@ under it, so protect while serving and release to let the host edit —
 and rebuild any filesystem view afterwards, since the host will have
 changed the medium.
 
+##### `msc-eject`
+( -- ejected? )
+
+Eject from the board's side: write the block cache back, then show the
+host no medium until `msc-insert`. The class task does it between
+commands, so a transfer in progress finishes first; this waits for that,
+up to `msc-eject-timeout` ticks, and returns whether the medium is gone.
+Unmount the filesystem on the host first. The block device itself is
+untouched, so a filesystem the board has mounted over it stays usable.
+
+##### `msc-insert`
+( -- )
+
+Insert again the medium an eject withdrew, whether the board or the host
+ejected it. The host's next command other than INQUIRY and REQUEST SENSE
+fails once with a unit attention (medium may have changed), so the host
+reads the capacity and the write protection again and a desktop offers
+the drive as newly inserted.
+
+##### `msc-medium-present?`
+( -- present? )
+
+Whether the host is being shown a medium.
+
+##### `msc-task-priority`
+( -- priority )
+
+Priority of the class task, 1. A build constant: the task is above the
+default priority of 0 so that a completion is acted on ahead of the
+console and network tasks. It blocks between completions; a write-back
+to flash holds the other tasks on its core off while it lasts.
+
+##### `msc-read-timing.`
+( -- )
+
+Display where the time of the READs since its last use went, a block at
+a time and in microseconds: fetching the block from the block device,
+sending it, and the wait before the class task acted on its completion,
+with the longest such wait; then the interrupts taken per 100 blocks and
+the time of each interrupt of the latest block. Fetch and send overlap,
+so they do not add up to the time a block takes. A fetch far above a
+millisecond points at the block device, not at USB.
+
 ##### `msc-faults`
 ( -- addr )
 
@@ -150,6 +193,11 @@ flushes the block cache before its status returns, so an eject means the
 data is in flash whatever the host did or did not send first; the class
 detach hook flushes too, so an orderly detach or reboot cannot race the
 write-back.
+
+A host's eject (LoEj set, Start clear) also withdraws the medium: the
+host sees an empty drive until `msc-insert`, a load from the host (LoEj
+and Start), or the next enumeration. It is refused with "medium removal
+prevented" while the host has removal prevented.
 
 ### `usb-class-ncm`
 
