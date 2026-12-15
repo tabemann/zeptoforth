@@ -662,6 +662,16 @@ begin-module usb-core
     bytes max + max /
   ;
 
+  \ Packets a transfer needs when nothing marks its end: a transfer that
+  \ divides exactly gets no zero length packet after it.  For a protocol
+  \ that knows its lengths in advance, as mass storage does, where a zero
+  \ length packet after a full block would be taken for the status that
+  \ follows.  A transfer of nothing is still one zero length packet.
+  : usb-send-packet-count-exact { bytes endpoint -- packets }
+    endpoint max-packet-size @ { size }
+    bytes size + 1- size / 1 max
+  ;
+
   \ What packet n of the current transfer carries.  Nothing, for the last
   \ packet of a transfer that divides exactly.
   : usb-send-packet-bytes ( index endpoint -- bytes )
@@ -727,17 +737,29 @@ begin-module usb-core
   \
   \ Masking is only enough while the handler and the caller are on the
   \ same core, as usb_class_ncm.fs documents for ncm-resume-rx.
-  : usb-start-double-buffered-send { endpoint bytes source -- }
+  : usb-start-double-buffered-packets { endpoint bytes source packets -- }
     disable-int
     true endpoint endpoint-busy? !
     bytes endpoint total-bytes !
     source endpoint source-address !
     0 endpoint packets-filled !
     0 endpoint packets-done !
-    bytes endpoint usb-send-packet-count endpoint packets-total !
+    packets endpoint packets-total !
     endpoint usb-fill-next-send-packet drop
     endpoint usb-fill-next-send-packet drop
     enable-int
+  ;
+
+  \ A transfer ended by a short or zero length packet
+  : usb-start-double-buffered-send { endpoint bytes source -- }
+    endpoint bytes source bytes endpoint usb-send-packet-count
+    usb-start-double-buffered-packets
+  ;
+
+  \ A transfer of exactly its length, with nothing to mark its end
+  : usb-start-double-buffered-send-exact { endpoint bytes source -- }
+    endpoint bytes source bytes endpoint usb-send-packet-count-exact
+    usb-start-double-buffered-packets
   ;
 
   \ Packets have gone.  Replace them, and report whether the transfer is
