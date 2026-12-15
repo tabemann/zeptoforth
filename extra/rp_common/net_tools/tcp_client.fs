@@ -312,6 +312,7 @@ begin-module net-tcp-client
       0 self tcp-buffer-offset !
       -1 self endpoint-rx-offset !
       0 self out-buffer-offset !
+      false self closing? !
       0 self tcp-endpoint !
       0 self tcp-start !
       false self tcp-start-set? !

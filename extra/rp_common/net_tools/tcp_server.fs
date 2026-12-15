@@ -296,6 +296,7 @@ begin-module net-tcp-server
         0 self tcp-buffer-offset !
         -1 self endpoint-rx-offset !
         0 self out-buffer-offset !
+        false self closing? !
         true { new-endpoint? }
         self tcp-endpoint @ ?dup if { endpoint }
           endpoint endpoint-tcp-state@ TCP_LISTEN <> to new-endpoint?
