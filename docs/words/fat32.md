@@ -8,7 +8,7 @@ There is a concept of a current directory for a given task. By default all tasks
 
 ### File and directory names
 
-Long file names are supported. A file or directory name may be up to 255 characters long and is given as UTF-8, limited to the Basic Multilingual Plane. The characters `"*/:<>?\|` and control characters are not permitted, and a name may not end in a space or a `.`. Files need not have an extension and directory names may contain `.`.
+Long file names are supported. Names are passed and returned as UTF-8 and are converted automatically to and from the UTF-16 in which they are stored. A file or directory name may be up to 255 UTF-16 units long, which is at most 765 bytes of UTF-8; a character outside the Basic Multilingual Plane takes two units. The characters `"*/:<>?\|` and control characters are not permitted, and a name may not end in a space or a `.`. Files need not have an extension and directory names may contain `.`.
 
 Names are matched case-insensitively for ASCII characters only; other characters must match exactly. An entry may also be referred to by its 8.3 short name.
 
@@ -43,7 +43,7 @@ No clusters free exception.
 ##### `x-file-name-format`
 ( -- )
 
-Unsupported file name format exception. This is raised for names which are empty, are longer than 255 characters, contain forbidden characters, end in a space or a `.`, or are not valid UTF-8 within the Basic Multilingual Plane.
+Unsupported file name format exception. This is raised for names which are empty, are longer than 255 UTF-16 units, contain forbidden characters, end in a space or a `.`, or are not valid UTF-8.
   
 ##### `x-out-of-range-entry`
 ( -- )
@@ -119,6 +119,11 @@ Attempted to move a file or directory to a directory in a different filesystem.
 ( -- )
 
 Attempted to move a directory into itself or into a directory it contains.
+
+##### `max-file-name-size`
+( -- bytes )
+
+The size of a buffer which holds any file or directory name as UTF-8, 765 bytes.
 
 ##### `seek-set`
 ( -- whence )
@@ -441,7 +446,7 @@ Remove a directory.
 ##### `read-dir-name`
 ( c-addr u entry dir -- c-addr u' entry-read? )
 
-Read an entry from a directory as `read-dir` does, and also read its name into the buffer *c-addr* *u*. The name is the long file name if the entry has one and it fits in the buffer as UTF-8. Otherwise it is the short name, with the NT case flags applied, provided that the buffer is at least 12 bytes in size. If neither fits, or no entry was read, a length of zero is returned. A buffer of 765 bytes holds any long file name.
+Read an entry from a directory as `read-dir` does, and also read its name into the buffer *c-addr* *u*. The name is the long file name if the entry has one and it fits in the buffer as UTF-8. Otherwise it is the short name, with the NT case flags applied, provided that the buffer is at least 12 bytes in size. If neither fits, or no entry was read, a length of zero is returned. A buffer of `max-file-name-size` bytes holds any long file name.
 
 ##### `rename`
 ( new-c-addr new-u c-addr u dir -- )

@@ -77,7 +77,7 @@ Load code from a file with the specified path as a token in the current include 
 ##### `list-dir`
 ( path-addr path-u -- )
 
-List a directory at the specified path. Display the file creation date, modification date, size, and name. Long file names are displayed; an entry whose long file name exceeds 256 bytes as UTF-8 is listed by its short name.
+List a directory at the specified path. Display the file creation date, modification date, size, and name. Long file names are displayed.
 
 ##### `create-file`
 ( data-addr data-u path-addr path-u -- )

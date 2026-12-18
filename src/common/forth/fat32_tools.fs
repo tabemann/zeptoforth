@@ -172,10 +172,6 @@ begin-module fat32-tools
       ?raise
     ;
 
-    \ Size of the file name buffer used when listing a directory; entries with
-    \ longer names are listed by their short names
-    256 constant list-name-size
-
     \ List a directory entry
     : list-entry { addr bytes entry date-time -- }
       cr
@@ -199,9 +195,9 @@ begin-module fat32-tools
       cr ." ------------------------- -------------------------"
       ."  ---------- --------"
       <fat32-entry> [:
-        list-name-size [:
+        max-file-name-size [:
           date-time-size [: { dir entry name-buf date-time }
-            begin name-buf list-name-size entry dir read-dir-name while
+            begin name-buf max-file-name-size entry dir read-dir-name while
               entry date-time list-entry
             repeat
             2drop

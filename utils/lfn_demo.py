@@ -128,10 +128,11 @@ LONG_ALIAS = "ALONGF~1.TXT"
 RENAMED = "Renamed to another long name.text"
 SUB_DIR = "sub.dir v1.0"
 UTF8_NAME = "na\u00efve caf\u00e9.txt"
+EMOJI_NAME = "outside the BMP \U0001F600.txt"
 
 CREATED_FILES = [
     RENAMED, "lower.txt", "UPPER.TXT", "Mixed.Case", "no extension",
-    "archive.tar.gz", UTF8_NAME, f"{SUB_DIR}/inside a dotted directory.txt",
+    "archive.tar.gz", UTF8_NAME, EMOJI_NAME, f"{SUB_DIR}/inside a dotted directory.txt",
 ]
 
 
@@ -153,6 +154,8 @@ def create_steps():
         Step("File without an extension", create_file("no extension")),
         Step("Multiple dots", create_file("archive.tar.gz")),
         Step("Non-ASCII name as UTF-8", create_file(UTF8_NAME)),
+        Step("Name outside the Basic Multilingual Plane (surrogate pair)",
+             create_file(EMOJI_NAME)),
         Step("Directory name containing dots and a space",
              f's" {path(SUB_DIR)}" {tool("create-dir")}'),
         Step("Long name inside that directory",

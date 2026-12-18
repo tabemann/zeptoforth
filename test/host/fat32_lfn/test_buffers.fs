@@ -9,7 +9,7 @@ bpb-root test-dir dir-start-cluster !
 create ent 40 allot
 create name-buf 800 allot
 : name-in ( bytes addr u -- ) \ print name of an entry read into a buffer of a given size
-  here-cluster 0 lookup-entry 2dup ent -rot 0 entry@ drop ( bytes index )
+  here-cluster 0 lookup-entry 2dup ent -rot 0 entry@ here-cluster global-index ( bytes index )
   >r name-buf swap ent r> here-cluster 0 entry-name@ ." [" type ." ] " ;
 cr 800 s" Read Me Please.markdown" name-in
 cr 23 s" Read Me Please.markdown" name-in

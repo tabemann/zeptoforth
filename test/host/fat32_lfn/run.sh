@@ -27,6 +27,8 @@ gforth "$here/shim.fs" lfn.fs "$here/test_buffers.fs" 2>&1 | grep -v '^redefined
 mmd -i test.img "::Other Dir" "::Other Dir/Inner Dir"
 mcopy -i test.img f.txt "::Other Dir/Inner Dir/deep file.txt"
 gforth "$here/shim.fs" lfn.fs "$here/test_move.fs" 2>&1 | grep -v '^redefined'
+gforth "$here/shim.fs" lfn.fs "$here/test_utf16.fs" 2>&1 | grep -v '^redefined'
 fsck.fat -n test.img || true
+python3 "$here/list_lfn.py" test.img | grep -a -e emoji -e pair
 mdir -i test.img ::
 mdir -i test.img -/ ::SubDir "::Top Level Again"

@@ -91,6 +91,9 @@ begin-module fat32
   \ Directory moved into itself exception
   : x-move-into-self ( -- ) ." directory cannot be moved into itself" cr ;
   
+  \ Size of a buffer which holds any file name as UTF-8
+  765 constant max-file-name-size
+
   \ Seek from the beginning of a file
   0 constant seek-set
 
@@ -957,10 +960,10 @@ begin-module fat32
       over + swap ?do i c@ [char] / <> if unloop false exit then loop true
     ;
     
-    \ Maximum long file name length in UCS-2 characters
+    \ Maximum long file name length in UTF-16 units
     255 constant max-lfn-chars
 
-    \ UCS-2 characters per long file name entry
+    \ UTF-16 units per long file name entry
     13 constant lfn-entry-chars
 
     \ Attributes marking a long file name entry
@@ -998,51 +1001,94 @@ begin-module fat32
     \ Is the byte at an address a UTF-8 continuation byte?
     : continuation? ( addr -- continuation? ) c@ $C0 and $80 = ;
 
-    \ Decode one UTF-8 character; only the basic multilingual plane is
-    \ supported
+    \ Get the size of a UTF-8 sequence from its lead byte, or 0 if it is not
+    \ the lead byte of a multiple-byte sequence
+    : utf8-sequence-size ( lead -- size | 0 )
+      dup $E0 and $C0 = if drop 2 exit then
+      dup $F0 and $E0 = if drop 3 exit then
+      $F8 and $F0 = if 4 else 0 then
+    ;
+
+    \ Decode one UTF-8 character into a code point
     : utf8-next { addr bytes -- addr' bytes' c }
       addr c@ { lead }
       lead $80 < if addr 1+ bytes 1- lead exit then
-      bytes 2 >= averts x-file-name-format
-      addr 1+ continuation? averts x-file-name-format
-      lead $E0 and $C0 = if
-        addr 2 + bytes 2 -
-        lead $1F and 6 lshift addr 1+ c@ $3F and or exit
-      then
-      lead $F0 and $E0 = bytes 3 >= and averts x-file-name-format
-      addr 2 + continuation? averts x-file-name-format
-      addr 3 + bytes 3 -
-      lead $0F and 12 lshift
-      addr 1+ c@ $3F and 6 lshift or
-      addr 2 + c@ $3F and or
+      lead utf8-sequence-size { size }
+      size 0<> size bytes <= and averts x-file-name-format
+      lead $FF size 1+ rshift and { c }
+      size 1 ?do
+        addr i + continuation? averts x-file-name-format
+        c 6 lshift addr i + c@ $3F and or to c
+      loop
+      c $D800 < c $DFFF > or averts x-file-name-format
+      c $10FFFF <= averts x-file-name-format
+      addr size + bytes size - c
     ;
 
-    \ Skip a number of UTF-8 characters
-    : utf8-skip ( addr bytes count -- addr' bytes' )
-      begin dup 0> 2 pick 0> and while >r utf8-next drop r> 1- repeat drop
+    \ Get the size of a code point encoded as UTF-16 in units
+    : utf16-size ( c -- units ) $10000 < if 1 else 2 then ;
+
+    \ Is a UTF-16 unit a high surrogate?
+    : high-surrogate? ( unit -- high? ) $FC00 and $D800 = ;
+
+    \ Is a UTF-16 unit a low surrogate?
+    : low-surrogate? ( unit -- low? ) $FC00 and $DC00 = ;
+
+    \ Combine a surrogate pair into a code point
+    : surrogates>code ( high low -- c )
+      $3FF and swap $3FF and 10 lshift or $10000 +
     ;
 
-    \ Count the UTF-8 characters in a string
-    : utf8-char-count ( addr bytes -- count )
-      0 >r begin dup 0> while utf8-next drop r> 1+ >r repeat 2drop r>
+    \ Are there UTF-16 units left in a UTF-8 string being converted?
+    : utf16-more? ( bytes pending -- more? ) 0<> swap 0> or ;
+
+    \ Get the next UTF-16 unit of a UTF-8 string; pending is the low
+    \ surrogate still to be returned after a high surrogate, or 0
+    : utf16-next { addr bytes pending -- addr' bytes' pending' unit }
+      pending 0<> if addr bytes 0 pending exit then
+      addr bytes utf8-next { c }
+      c $10000 < if 0 c exit then
+      c $10000 - to c
+      c $3FF and $DC00 or c 10 rshift $D800 or
     ;
 
-    \ Get the size of a UCS-2 character encoded as UTF-8
+    \ Skip a number of UTF-16 units of a UTF-8 string
+    : utf16-skip { addr bytes count -- addr' bytes' pending }
+      0 { pending }
+      begin count 0> bytes pending utf16-more? and while
+        addr bytes pending utf16-next drop to pending to bytes to addr
+        -1 +to count
+      repeat
+      addr bytes pending
+    ;
+
+    \ Count the UTF-16 units a UTF-8 string converts to
+    : utf16-unit-count ( addr bytes -- count )
+      0 >r
+      begin dup 0> while utf8-next utf16-size r> + >r repeat
+      2drop r>
+    ;
+
+    \ Get the size of a code point encoded as UTF-8
     : utf8-size ( c -- bytes )
-      dup $80 < if drop 1 else $800 < if 2 else 3 then then
+      dup $80 < if drop 1 exit then
+      dup $800 < if drop 2 exit then
+      $10000 < if 3 else 4 then
     ;
 
-    \ Encode a UCS-2 character as UTF-8
+    \ Encode the continuation bytes of a code point as UTF-8
+    : utf8-continuation! { c addr count -- }
+      count 0 ?do
+        c count 1- i - 6 * rshift $3F and $80 or addr i + c!
+      loop
+    ;
+
+    \ Encode a code point as UTF-8
     : utf8! { c addr -- }
-      c $80 < if c addr c! exit then
-      c $800 < if
-        c 6 rshift $C0 or addr c!
-        c $3F and $80 or addr 1+ c!
-        exit
-      then
-      c 12 rshift $E0 or addr c!
-      c 6 rshift $3F and $80 or addr 1+ c!
-      c $3F and $80 or addr 2 + c!
+      c utf8-size { size }
+      size 1 = if c addr c! exit then
+      c size 1- 6 * rshift $FF00 size rshift $FF and or addr c!
+      c addr 1+ size 1- utf8-continuation!
     ;
 
     \ Convert a character to lowercase
@@ -1070,9 +1116,10 @@ begin-module fat32
       averts x-file-name-format
       addr bytes 0 { cur-addr cur-bytes count }
       begin cur-bytes 0> while
-        cur-addr cur-bytes utf8-next validate-long-name-char
+        cur-addr cur-bytes utf8-next { c }
         to cur-bytes to cur-addr
-        1 +to count
+        c validate-long-name-char
+        c utf16-size +to count
       repeat
       count max-lfn-chars <= averts x-file-name-format
     ;
@@ -1198,7 +1245,7 @@ begin-module fat32
 
     \ Get the number of long file name entries needed for a name
     : lfn-entry-count ( c-addr u -- count )
-      utf8-char-count lfn-entry-chars 1- + lfn-entry-chars u/
+      utf16-unit-count lfn-entry-chars 1- + lfn-entry-chars u/
     ;
 
     \ Read a raw directory entry into a cell-aligned buffer
@@ -1223,11 +1270,13 @@ begin-module fat32
       seq seq count = if lfn-last-flag or then raw c!
       lfn-attributes raw 11 + c!
       sum raw 13 + c!
-      addr bytes seq 1- lfn-entry-chars * utf8-skip to bytes to addr
+      addr bytes seq 1- lfn-entry-chars * utf16-skip { pending }
+      to bytes to addr
       false { ended? }
       lfn-entry-chars 0 ?do
-        bytes 0> if
-          addr bytes utf8-next i raw lfn-char! to bytes to addr
+        bytes pending utf16-more? if
+          addr bytes pending utf16-next i raw lfn-char!
+          to pending to bytes to addr
         else
           ended? if $FFFF else 0 then i raw lfn-char!
           true to ended?
@@ -1237,16 +1286,18 @@ begin-module fat32
 
     \ Does a raw long file name entry match its portion of a name?
     : lfn-slice-match? { raw addr bytes -- match? }
-      addr bytes raw lfn-raw-seq 1- lfn-entry-chars * utf8-skip
+      addr bytes raw lfn-raw-seq 1- lfn-entry-chars * utf16-skip
+      { pending }
       to bytes to addr
       0 { index }
       begin index lfn-entry-chars < while
         index raw lfn-char@ { disk-char }
-        bytes 0> if
-          addr bytes utf8-next upcase-char disk-char upcase-char <> if
-            2drop false exit
+        bytes pending utf16-more? if
+          addr bytes pending utf16-next
+          upcase-char disk-char upcase-char <> if
+            drop 2drop false exit
           then
-          to bytes to addr
+          to pending to bytes to addr
         else
           disk-char 0<> disk-char $FFFF <> and if false exit then
         then
@@ -1579,20 +1630,30 @@ begin-module fat32
       ;] with-object
     ;
 
-    \ Append the characters of a raw long file name entry to a buffer as
-    \ UTF-8; ok? is false if they do not fit or cannot be represented
-    : append-lfn-chars { raw addr bytes used -- used' ok? }
+    \ Append the UTF-16 units of a raw long file name entry to a buffer as
+    \ UTF-8; high is a high surrogate carried over from the previous entry or
+    \ 0, and ok? is false if the name does not fit or is not valid UTF-16
+    : append-lfn-chars { raw addr bytes used high -- used' high' ok? }
       0 { index }
       begin index lfn-entry-chars < while
         index raw lfn-char@ { c }
-        c 0= c $FFFF = or if used true exit then
-        c $D800 >= c $E000 < and if used false exit then
-        used c utf8-size + bytes > if used false exit then
-        c addr used + utf8!
-        c utf8-size +to used
+        c 0= c $FFFF = or if used high high 0= exit then
+        high 0<> if
+          c low-surrogate? not if used high false exit then
+          high c surrogates>code to c
+          0 to high
+        else
+          c low-surrogate? if used high false exit then
+          c high-surrogate? if c to high then
+        then
+        high 0= if
+          used c utf8-size + bytes > if used high false exit then
+          c addr used + utf8!
+          c utf8-size +to used
+        then
         1 +to index
       repeat
-      used true
+      used high true
     ;
 
     \ Read the long file name of the short entry at an offset in a directory;
@@ -1600,16 +1661,17 @@ begin-module fat32
     : read-long-name { addr bytes offset cluster fs raw -- bytes' found? }
       raw offset cluster fs raw-entry@
       raw short-checksum { sum }
-      0 1 { used seq }
+      0 1 0 { used seq high }
       begin
         offset seq < if 0 false exit then
         raw offset seq - cluster fs raw-entry@
         raw lfn-raw? raw raw-deleted? not and
         raw lfn-raw-seq seq = and
         raw lfn-raw-checksum sum = and not if 0 false exit then
-        raw addr bytes used append-lfn-chars not if drop 0 false exit then
-        to used
-        raw lfn-raw-last? if used dup 0> exit then
+        raw addr bytes used high append-lfn-chars
+        not if 2drop 0 false exit then
+        to high to used
+        raw lfn-raw-last? if used dup 0> high 0= and exit then
         1 +to seq
       again
     ;

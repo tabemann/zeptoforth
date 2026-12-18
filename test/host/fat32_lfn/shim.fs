@@ -103,3 +103,11 @@ defer remove-lfn
 variable root-cluster
 : root-dir-cluster ( fs -- addr ) drop root-cluster ;
 defer entry-exists?
+
+\ Convert a directory entry location to an index from the start of a directory
+: global-index { index cluster start -- index' }
+  begin start cluster <> while
+    index 0 dir-cluster-entry-count@ + to index
+    start 0 0 fat@ $0FFFFFFF and to start
+  repeat
+  index ;
