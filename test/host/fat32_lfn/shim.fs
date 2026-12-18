@@ -98,3 +98,8 @@ variable clusters-allocated
 defer file-name@
 defer lookup-entry
 defer remove-lfn
+: x-different-fs ." directories are in different filesystems" ;
+: x-move-into-self ." directory cannot be moved into itself" ;
+variable root-cluster
+: root-dir-cluster ( fs -- addr ) drop root-cluster ;
+defer entry-exists?

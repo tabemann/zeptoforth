@@ -754,6 +754,17 @@ begin-module fat32-tools
     ;] fs-lock with-lock
   ;
 
+  \ Move a file or directory to a new path
+  : move-entry ( path-addr path-u new-path-addr new-path-u -- )
+    current-fs@ averts x-fs-not-set
+    [:
+      [: { new-dir } ( path-addr path-u new-name-addr new-name-u )
+        2swap new-dir -rot ['] move-entry current-fs@ with-root-path
+      ;] current-fs@ with-root-path
+      current-fs@ flush
+    ;] fs-lock with-lock
+  ;
+
   \ Get whether a file or directory at a given path exists
   : exists? ( path-addr path-u -- exists? )
     current-fs@ averts x-fs-not-set

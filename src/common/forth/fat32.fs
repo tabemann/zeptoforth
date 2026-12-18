@@ -84,6 +84,12 @@ begin-module fat32
 
   \ File or directory is open exception
   : x-open ( -- ) ." file/directory is open" cr ;
+
+  \ Directories are in different filesystems exception
+  : x-different-fs ( -- ) ." directories are in different filesystems" cr ;
+
+  \ Directory moved into itself exception
+  : x-move-into-self ( -- ) ." directory cannot be moved into itself" cr ;
   
   \ Seek from the beginning of a file
   0 constant seek-set
@@ -595,6 +601,9 @@ begin-module fat32
     
     \ Rename a file or directory
     method rename ( new-c-addr new-u c-addr u dir -- )
+
+    \ Move a file or directory to another directory under a new name
+    method move-entry ( new-c-addr new-u new-dir c-addr u dir -- )
     
     \ Get whether a directory is empty
     method dir-empty? ( dir -- empty? )
@@ -1644,6 +1653,86 @@ begin-module fat32
       entry entry-dir? if dir-open-count else file-open-count then
       0= averts x-open
       new-addr new-bytes entry cluster fs create-named-entry 2drop
+      old-index old-cluster dir remove-lfn
+      old-index old-cluster fs delete-entry
+    ;
+
+    \ Maximum directory depth followed when checking a move
+    64 constant max-dir-depth
+
+    \ Get the first cluster of a raw directory entry
+    : raw-first-cluster ( raw -- cluster )
+      dup 26 + h@ swap 20 + h@ 16 lshift or
+    ;
+
+    \ Set the first cluster of a raw directory entry
+    : raw-first-cluster! ( cluster raw -- )
+      2dup swap $FFFF and swap 26 + h! swap 16 rshift swap 20 + h!
+    ;
+
+    \ Get the start cluster of the parent of a directory, or -1 if it has no
+    \ .. entry
+    : parent-dir-cluster { cluster fs raw -- parent-cluster | -1 }
+      s" .." cluster fs find-name { index entry-cluster }
+      index -1 = if -1 exit then
+      raw index entry-cluster fs raw-entry@
+      raw raw-first-cluster dup 0= if drop fs root-dir-cluster @ then
+    ;
+
+    \ Is a directory another directory or contained within it? Directories
+    \ are identified by their start clusters. A directory nested too deeply
+    \ to check is treated as being contained.
+    : dir-within? { cluster ancestor-cluster fs -- within? }
+      0 { depth }
+      begin depth max-dir-depth < while
+        cluster ancestor-cluster = if true exit then
+        cluster fs root-dir-cluster @ = if false exit then
+        cluster fs entry-size ['] parent-dir-cluster with-aligned-allot
+        to cluster
+        cluster -1 = if false exit then
+        1 +to depth
+      repeat
+      true
+    ;
+
+    \ Point the .. entry of a directory at a new parent directory
+    : set-parent-dir { parent-cluster cluster fs raw -- }
+      s" .." cluster fs lookup-entry { index entry-cluster }
+      raw index entry-cluster fs raw-entry@
+      parent-cluster fs root-dir-cluster @ = if 0 else parent-cluster then
+      raw raw-first-cluster!
+      raw index entry-cluster fs raw-entry!
+    ;
+
+    \ Move a directory entry to another directory under a new name; the new
+    \ entries are written before the old ones are deleted so the file or
+    \ directory is not lost on failure
+    : move-dir-entry { new-addr new-bytes new-dir addr bytes dir entry -- }
+      dir dir-fs @ { fs }
+      new-dir dir-fs @ fs = averts x-different-fs
+      dir dir-start-cluster @ new-dir dir-start-cluster @
+      { cluster new-cluster }
+      cluster new-cluster = if
+        new-addr new-bytes addr bytes dir entry rename-entry exit
+      then
+      new-addr new-bytes validate-new-name
+      addr bytes forbidden-dir? triggers x-forbidden-dir
+      addr bytes cluster fs lookup-entry { old-index old-cluster }
+      new-addr new-bytes new-cluster fs entry-exists?
+      triggers x-entry-already-exists
+      entry old-index old-cluster fs entry@
+      entry first-cluster@ { start-cluster }
+      start-cluster fs
+      entry entry-dir? if dir-open-count else file-open-count then
+      0= averts x-open
+      entry entry-dir? if
+        new-cluster start-cluster fs dir-within? triggers x-move-into-self
+      then
+      new-addr new-bytes entry new-cluster fs create-named-entry 2drop
+      entry entry-dir? if
+        new-cluster start-cluster fs entry-size ['] set-parent-dir
+        with-aligned-allot
+      then
       old-index old-cluster dir remove-lfn
       old-index old-cluster fs delete-entry
     ;
@@ -2842,6 +2931,16 @@ begin-module fat32
       over dir-fs @ with-fat32-lock
       r> update-dir-date-time
     ; define rename
+
+    :noname ( new-c-addr new-u new-dir c-addr u dir -- )
+      dup dir-open @ averts x-not-open
+      3 pick dir-open @ averts x-not-open
+      dup >r 3 pick >r
+      [: <fat32-entry> ['] move-dir-entry with-object ;]
+      over dir-fs @ with-fat32-lock
+      r> update-dir-date-time
+      r> update-dir-date-time
+    ; define move-entry
     
     :noname ( dir -- empty? )
       dup dir-open @ averts x-not-open

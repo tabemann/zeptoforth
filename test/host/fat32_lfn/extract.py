@@ -35,4 +35,5 @@ def hoist(chunk):
     return ''.join(pre) + chunk
 
 out = '\n\n'.join(hoist(c) for c in re.split(r'\n\s*\n', text))
+out += "\n' impl-entry-exists? is entry-exists?\n"
 open(sys.argv[2], 'w').write(out + '\n')

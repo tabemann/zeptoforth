@@ -24,6 +24,9 @@ here=$(pwd)
 cd "$work"
 gforth "$here/shim.fs" lfn.fs "$here/test_names.fs" 2>&1 | grep -v '^redefined'
 gforth "$here/shim.fs" lfn.fs "$here/test_buffers.fs" 2>&1 | grep -v '^redefined'
+mmd -i test.img "::Other Dir" "::Other Dir/Inner Dir"
+mcopy -i test.img f.txt "::Other Dir/Inner Dir/deep file.txt"
+gforth "$here/shim.fs" lfn.fs "$here/test_move.fs" 2>&1 | grep -v '^redefined'
 fsck.fat -n test.img || true
 mdir -i test.img ::
-mdir -i test.img ::SubDir
+mdir -i test.img -/ ::SubDir "::Top Level Again"

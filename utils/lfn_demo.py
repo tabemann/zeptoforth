@@ -111,6 +111,10 @@ def rename(old, new):
     return f's" {path(old)}" s" {new}" {tool("rename")}'
 
 
+def move(old, new):
+    return f's" {path(old)}" s" {path(new)}" {tool("move-entry")}'
+
+
 def remove_file(name):
     return f's" {path(name)}" {tool("remove-file")}'
 
@@ -178,6 +182,24 @@ def rename_steps():
              rename(RENAMED, "lower.txt"),
              expect="already exists", expect_error=True),
         Step("List the directory", list_demo_dir(), expect=RENAMED),
+    ]
+
+
+def move_steps():
+    moved = f"{SUB_DIR}/moved into the directory.txt"
+    return [
+        Step("Move a file into a directory under a new name",
+             move(RENAMED, moved)),
+        Step("It is gone from the old directory", exists(RENAMED),
+             expect="0"),
+        Step("It is present in the new directory", exists(moved),
+             expect="-1"),
+        Step("Moving a directory into itself is refused",
+             move(SUB_DIR, f"{SUB_DIR}/inner"),
+             expect="moved into itself", expect_error=True),
+        Step("Move the file back", move(moved, RENAMED)),
+        Step("It is back in the old directory", exists(RENAMED),
+             expect="-1"),
     ]
 
 
@@ -254,6 +276,7 @@ def demo_sections(console, keep):
         ("Create", create_steps()),
         ("Lookup", lookup_steps()),
         ("Rename", rename_steps()),
+        ("Move", move_steps()),
         ("Validation", validation_steps()),
     ]
     if glob_loaded(console):

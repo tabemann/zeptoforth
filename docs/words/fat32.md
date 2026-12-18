@@ -1,6 +1,6 @@
 # FAT32 Support
 
-zeptoforth includes FAT32 filesystem support combined with MBR partition table support on devices implementing the `<block-dev>` class defined in the module `block-dev` (currently only the `<sd>` class defined in the module `sd`). It supports creating files and directories, reading files and directories, writing files and (indirectly) directories, seeking in files, removing files and (empty) directories, and renaming (but currently not moving) files and directories. It also supports parsing paths within filesystems. It supports reading partition table entries from the MBR, and uses these when initializing FAT32 filesystems.
+zeptoforth includes FAT32 filesystem support combined with MBR partition table support on devices implementing the `<block-dev>` class defined in the module `block-dev` (currently only the `<sd>` class defined in the module `sd`). It supports creating files and directories, reading files and directories, writing files and (indirectly) directories, seeking in files, removing files and (empty) directories, and renaming and moving files and directories. It also supports parsing paths within filesystems. It supports reading partition table entries from the MBR, and uses these when initializing FAT32 filesystems.
 
 Note that, prior to zeptoforth 1.7.0, files and directories did not need closing; it was merely up to the user to not carry out operations such as removing them and then carrying out other operations on them afterwards. This has changed; now files need to be closed with `close-file` and directories need to be closed with `close-dir`, followed by being destroyed with `destroy`, once one is done with them. Not doing so may result in undefined behavior, particularly if the space they occupied in RAM is reused afterwards.
 
@@ -108,7 +108,17 @@ Attempted to carry out an operation on a file where the file must only be open o
 ##### `x-open`
 ( -- )
 
-Attempted to carry out an operation on a file or directory that is open (i.e. remove a file or directory).
+Attempted to carry out an operation on a file or directory that is open (i.e. remove, rename, or move a file or directory).
+
+##### `x-different-fs`
+( -- )
+
+Attempted to move a file or directory to a directory in a different filesystem.
+
+##### `x-move-into-self`
+( -- )
+
+Attempted to move a directory into itself or into a directory it contains.
 
 ##### `seek-set`
 ( -- whence )
@@ -438,6 +448,11 @@ Read an entry from a directory as `read-dir` does, and also read its name into t
 
 Rename a file or directory. `x-entry-already-exists` is raised if the new name is in use by another entry, and `x-open` is raised if the file or directory is open. The new directory entries are written before the old ones are removed, so the location of the entry in its directory may change.
     
+##### `move-entry`
+( new-c-addr new-u new-dir c-addr u dir -- )
+
+Move the file or directory named *c-addr* *u* in *dir* to the directory *new-dir* under the name *new-c-addr* *new-u*. Both directories must be open and in the same filesystem. If they are the same directory this is equivalent to `rename`. `x-entry-already-exists` is raised if the new name is in use in *new-dir*, `x-open` is raised if the file or directory being moved is open, and `x-move-into-self` is raised if a directory would be moved into itself or a directory it contains. A moved directory's `..` entry is updated to refer to *new-dir*. The contents of a file or directory are not copied.
+
 ##### `dir-empty?`
 ( dir -- empty? )
 

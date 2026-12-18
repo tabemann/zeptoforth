@@ -199,6 +199,11 @@ Remove a directory at the specified path. Note that it must be empty aside from 
 
 Rename a file or directory at the specified path to a new *name* (not path). Note that files' and directories' parent directories cannot be changed with this word. The new name may be a long file name. The file or directory must not be open, and the new name must not be in use.
 
+##### `move-entry`
+( path-addr path-u new-path-addr new-path-u -- )
+
+Move a file or directory at the specified path to a new path in the current filesystem. The new path is the complete path including the new name, not the directory to move into. The file or directory must not be open, the new path must not be in use, and a directory cannot be moved into itself or a directory it contains.
+
 ##### `file?`
 ( path-addr path-u -- file? )
 
