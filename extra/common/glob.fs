@@ -109,9 +109,6 @@ continue-module fat32-tools
       \ Entry
       <fat32-entry> class-size member glob-entry
       
-      \ Name buffer
-      12 cell align member glob-name-buf
-      
     end-class
 
     \ Implement a glob frame
@@ -171,15 +168,15 @@ continue-module fat32-tools
       end-critical
       begin frame while
         frame [: { frame }
-          frame glob-entry frame glob-dir read-dir if
+          \ The name is read directly into the remainder of the path buffer;
+          \ a name of zero length is one which does not fit
+          frame glob-buf 2@ frame glob-entry frame glob-dir read-dir-name if
+            nip { name-bytes }
             frame glob-pattern 2@ split-elem
             { elem-addr elem-bytes rest-addr rest-bytes }
-            frame glob-name-buf 12 frame glob-entry file-name@ nip
-            { name-bytes }
-            frame glob-name-buf name-bytes
+            frame glob-buf 2@ drop name-bytes
             elem-addr elem-bytes match-glob? if
-              name-bytes frame glob-buf 2@ nip <= if
-                frame glob-name-buf frame glob-buf 2@ drop name-bytes move
+              name-bytes 0> if
                 rest-bytes 0> if
                   rest-addr rest-bytes s" /" equal-strings? if
                     name-bytes frame glob-buf 2@ nip < if
@@ -247,6 +244,7 @@ continue-module fat32-tools
               frame
             then
           else
+            2drop
             frame glob-prev @ { prev-frame }
             frame destroy
             frame ram-here!

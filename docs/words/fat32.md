@@ -6,6 +6,16 @@ Note that, prior to zeptoforth 1.7.0, files and directories did not need closing
 
 There is a concept of a current directory for a given task. By default all tasks share the same current directory, and if the current directory is changed for one of them it is changed for all of them. However, if `with-current-dir` is called the current directory is only changed within the called xt, temporarily disconnecting it from the shared current directory. (Note that if a new task is started from within that xt, it will then share a current directory with the task in which it was set until the original xt exits.) Note that for filesystems other than that for which the current directory is set or if no current directory is set the current directory is treated as being identical as the root directory
 
+### File and directory names
+
+Long file names are supported. A file or directory name may be up to 255 characters long and is given as UTF-8, limited to the Basic Multilingual Plane. The characters `"*/:<>?\|` and control characters are not permitted, and a name may not end in a space or a `.`. Files need not have an extension and directory names may contain `.`.
+
+Names are matched case-insensitively for ASCII characters only; other characters must match exactly. An entry may also be referred to by its 8.3 short name.
+
+A name in 8.3 form which is entirely in upper case, or whose base and extension are each entirely in lower case, is stored as a short entry alone, with the NT case flags recording lower case. Any other name is stored as long file name entries followed by a short entry. The short name is the name in upper case if the name has 8.3 form, and otherwise an alias with a numeric tail, e.g. `LONGFI~1.TXT`, which is unique in its directory.
+
+The FAT32 layer keeps no name buffers of its own. Lookup and creation work on the name passed in, and names are read into a buffer supplied by the caller with `read-dir-name`.
+
 ### `fat32`
 
 The `fat32` module contains the following words:
@@ -33,7 +43,7 @@ No clusters free exception.
 ##### `x-file-name-format`
 ( -- )
 
-Unsupported file name format exception.
+Unsupported file name format exception. This is raised for names which are empty, are longer than 255 characters, contain forbidden characters, end in a space or a `.`, or are not valid UTF-8 within the Basic Multilingual Plane.
   
 ##### `x-out-of-range-entry`
 ( -- )
@@ -83,7 +93,7 @@ No file or directory referred to in path within directory exception.
 ##### `x-invalid-path`
 ( -- )
 
-Invalid path exception.
+Invalid path exception. This is no longer raised, as the elements of a path are validated individually as file or directory names.
 
 ##### `x-not-open`
 ( -- )
@@ -418,10 +428,15 @@ Open a directory. Note that *opened-dir* must not be initialized prior to use.
 
 Remove a directory.
     
+##### `read-dir-name`
+( c-addr u entry dir -- c-addr u' entry-read? )
+
+Read an entry from a directory as `read-dir` does, and also read its name into the buffer *c-addr* *u*. The name is the long file name if the entry has one and it fits in the buffer as UTF-8. Otherwise it is the short name, with the NT case flags applied, provided that the buffer is at least 12 bytes in size. If neither fits, or no entry was read, a length of zero is returned. A buffer of 765 bytes holds any long file name.
+
 ##### `rename`
 ( new-c-addr new-u c-addr u dir -- )
 
-Rename a file or directory.
+Rename a file or directory. `x-entry-already-exists` is raised if the new name is in use by another entry, and `x-open` is raised if the file or directory is open. The new directory entries are written before the old ones are removed, so the location of the entry in its directory may change.
     
 ##### `dir-empty?`
 ( dir -- empty? )
@@ -632,17 +647,17 @@ Set the first cluster index of a directory entry.
 ##### `file-name!`
 ( c-addr u entry -- )
 
-Set the file name of a directory entry, converted from a normal string.
+Set the short file name of a directory entry, converted from a normal string in 8.3 format. This does not create long file name entries.
 
 ##### `dir-name!`
 ( c-addr u entry -- )
 
-Set the directory name of a directory entry, converted from a normal string.
+Set the short directory name of a directory entry, converted from a normal string of up to eight characters. This does not create long file name entries.
 
 ##### `file-name@`
 ( c-addr u entry -- c-addr u' )
 
-Get the file name of a directory entry, converted to a normal string.
+Get the short file name of a directory entry, converted to a normal string in upper case. A buffer of 12 bytes is sufficient. Use `read-dir-name` to get the long file name.
 
 ##### `create-date-time!`
 ( date-time entry -- )

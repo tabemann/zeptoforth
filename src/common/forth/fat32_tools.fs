@@ -172,37 +172,42 @@ begin-module fat32-tools
       ?raise
     ;
 
+    \ Size of the file name buffer used when listing a directory; entries with
+    \ longer names are listed by their short names
+    256 constant list-name-size
+
+    \ List a directory entry
+    : list-entry { addr bytes entry date-time -- }
+      cr
+      date-time entry create-date-time@
+      date-time date-time. space
+      date-time entry modify-date-time@
+      date-time date-time. space
+      entry entry-file? if
+        entry entry-file-size @ 10 compat::u.r
+      else
+        10 spaces
+      then
+      space addr bytes type
+      entry entry-dir? if ." /" then
+    ;
+
     \ List a directory with file sizes
     : list-dir ( dir -- )
-      cr ." filename     creation date             modification date        "
-      ."  file size"
-      cr ." ------------ ------------------------- -------------------------"
-      ."  ----------"
-      <fat32-entry> class-size [:
-        swap
-        begin
-          2dup read-dir if
-            12 [:
-              date-time-size [: { file-name-buf date-time }
-                file-name-buf 12 3 pick file-name@ { file-name-len } drop
-                cr file-name-buf file-name-len type
-                over entry-dir? if ." /" 1 +to file-name-len then
-                13 file-name-len - spaces
-                date-time 2 pick create-date-time@
-                date-time date-time. space
-                date-time 2 pick modify-date-time@
-                date-time date-time. space
-                over entry-file? if
-                  over entry-file-size @ 10 compat::u.r
-                then
-                false
-              ;] with-aligned-allot
-            ;] with-allot
-          else
-            2drop true
-          then
-        until
-      ;] with-aligned-allot
+      cr ." creation date             modification date        "
+      ."   file size filename"
+      cr ." ------------------------- -------------------------"
+      ."  ---------- --------"
+      <fat32-entry> [:
+        list-name-size [:
+          date-time-size [: { dir entry name-buf date-time }
+            begin name-buf list-name-size entry dir read-dir-name while
+              entry date-time list-entry
+            repeat
+            2drop
+          ;] with-aligned-allot
+        ;] with-allot
+      ;] with-object
     ;
 
     \ Convert newlines in a read buffer; note that the original buffer is

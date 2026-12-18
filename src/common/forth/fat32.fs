@@ -569,6 +569,11 @@ begin-module fat32
     
     \ Read an entry from a directory, and return whether an entry was read
     method read-dir ( entry dir -- entry-read? )
+
+    \ Read an entry from a directory along with its name, and return whether
+    \ an entry was read; the name is the long file name if there is one which
+    \ fits in the buffer, or else the short name
+    method read-dir-name ( c-addr u entry dir -- c-addr u' entry-read? )
     
     \ Create a file
     method create-file ( c-addr u new-file dir -- )
@@ -905,57 +910,6 @@ begin-module fat32
       then
     ;
     
-    \ Copy to a buffer, padded with spaces
-    : copy-space-pad ( c-addr u c-addr' u' -- ) 2dup $20 fill rot min move ;
-    
-    \ Get the used portion of a string
-    : used-string ( c-addr u c-addr' u' -- c-addr'' u'' ) rot - rot drop ;
-    
-    \ Convert a file name into a 8.3 uppercase format without a dot
-    : convert-file-name ( c-addr u xt -- )
-      >r 2dup validate-file-name
-      r> 11 [:
-        dup 11 $20 fill
-        swap 2>r
-        2dup dot-index 2 pick swap r@ swap move
-        2dup dot-index 1+ rot over + -rot - r@ 8 + swap move
-        r@ c@ $E5 = if $05 r@ c! then
-        r> 11 0 ?do dup i + c@ upcase-char over i + c! loop
-        r> execute
-      ;] with-allot
-    ;
-    
-    \ Convert a directory name into an 8 uppercase format
-    : convert-dir-name ( c-addr u xt )
-      >r 2dup validate-dir-name
-      r> 11 [:
-        dup 11 $20 fill
-        swap 2>r
-        r@ swap move
-        r@ c@ $E5 = if $05 r@ c! then
-        r> 11 0 ?do dup i + c@ upcase-char over i + c! loop
-        r> execute
-      ;] with-allot
-    ;
-    
-    \ Is name a directory name?
-    : dir-name? ( c-addr u -- dir-name? )
-      s" ." 2over equal-strings? if
-        2drop true
-      else
-        s" .." 2over equal-strings? if
-          2drop true
-        else
-          dot-index -1 =
-        then
-      then
-    ;
-    
-    \ Convert a file name or directory name
-    : convert-name ( c-addr u xt )
-      >r 2dup dir-name? if r> convert-dir-name else r> convert-file-name then
-    ;
-    
     \ Check whether a directory name is forbidden?
     : forbidden-dir? ( c-addr u -- forbidden? )
       s" ." 2over equal-strings? if
@@ -980,59 +934,9 @@ begin-module fat32
       repeat
     ;
     
-    \ Validate a path
-    : validate-path ( c-addr u -- )
-      dup 0> if
-        over c@ [char] . = if
-          1- swap 1+ swap
-          dup 0> if
-            over c@ [char] . = if
-              1- swap 1+ swap
-              dup 0> if
-                over c@ [char] / = averts x-invalid-path
-              then
-            else
-              over c@ [char] / = averts x-invalid-path
-            then
-          then
-        else
-          1- swap 1+ swap
-        then
-      then
-      begin dup 0> while
-        over c@ [char] / = if
-          1- swap 1+ swap
-          dup 0> if
-            over c@ [char] . = if
-              1- swap 1+ swap
-              dup 0> if
-                over c@ [char] . = if
-                  1- swap 1+ swap
-                  dup 0> if
-                    over c@ [char] / = averts x-invalid-path
-                  then
-                else
-                  over c@ [char] / = averts x-invalid-path
-                then
-              then
-            else
-              1- swap 1+ swap
-            then
-          then
-        else
-          over c@ [char] . = if
-            1- swap 1+ swap
-            begin dup 0> while
-              over c@ [char] / <> averts x-invalid-path
-              1- swap 1+ swap
-            repeat
-          else
-            1- swap 1+ swap
-          then
-        then
-      repeat
-      2drop
-    ;
+    \ Validate a path; the elements of a path are validated individually when
+    \ they are looked up or created
+    : validate-path ( c-addr u -- ) 2drop ;
 
     \ Get whether a path is from root
     : root-path? ( addr bytes -- root-path? )
@@ -1044,6 +948,706 @@ begin-module fat32
       over + swap ?do i c@ [char] / <> if unloop false exit then loop true
     ;
     
+    \ Maximum long file name length in UCS-2 characters
+    255 constant max-lfn-chars
+
+    \ UCS-2 characters per long file name entry
+    13 constant lfn-entry-chars
+
+    \ Attributes marking a long file name entry
+    $0F constant lfn-attributes
+
+    \ Flag in the sequence byte of the last (physically first) long file name
+    \ entry
+    $40 constant lfn-last-flag
+
+    \ Mask of the sequence number in the sequence byte
+    $3F constant lfn-seq-mask
+
+    \ Size of a short name without a dot
+    11 constant short-name-size
+
+    \ NT case flags for a lower case short name base and extension
+    $08 constant lower-base-flag
+    $10 constant lower-ext-flag
+
+    \ Subdirectory attribute
+    $10 constant dir-attribute
+
+    \ Highest numeric tail used for a short name alias
+    999999 constant max-alias-tail
+
+    \ Default date of a directory entry, 1 January 1980
+    1 5 lshift 1 or constant default-entry-date
+
+    \ Size of a scratchpad containing a raw entry followed by a short name
+    entry-size short-name-size + constant name-scratch-size
+
+    \ Write an unaligned halfword
+    : unaligned-h! ( h addr -- ) 2dup c! swap 8 rshift swap 1+ c! ;
+
+    \ Is the byte at an address a UTF-8 continuation byte?
+    : continuation? ( addr -- continuation? ) c@ $C0 and $80 = ;
+
+    \ Decode one UTF-8 character; only the basic multilingual plane is
+    \ supported
+    : utf8-next { addr bytes -- addr' bytes' c }
+      addr c@ { lead }
+      lead $80 < if addr 1+ bytes 1- lead exit then
+      bytes 2 >= averts x-file-name-format
+      addr 1+ continuation? averts x-file-name-format
+      lead $E0 and $C0 = if
+        addr 2 + bytes 2 -
+        lead $1F and 6 lshift addr 1+ c@ $3F and or exit
+      then
+      lead $F0 and $E0 = bytes 3 >= and averts x-file-name-format
+      addr 2 + continuation? averts x-file-name-format
+      addr 3 + bytes 3 -
+      lead $0F and 12 lshift
+      addr 1+ c@ $3F and 6 lshift or
+      addr 2 + c@ $3F and or
+    ;
+
+    \ Skip a number of UTF-8 characters
+    : utf8-skip ( addr bytes count -- addr' bytes' )
+      begin dup 0> 2 pick 0> and while >r utf8-next drop r> 1- repeat drop
+    ;
+
+    \ Count the UTF-8 characters in a string
+    : utf8-char-count ( addr bytes -- count )
+      0 >r begin dup 0> while utf8-next drop r> 1+ >r repeat 2drop r>
+    ;
+
+    \ Get the size of a UCS-2 character encoded as UTF-8
+    : utf8-size ( c -- bytes )
+      dup $80 < if drop 1 else $800 < if 2 else 3 then then
+    ;
+
+    \ Encode a UCS-2 character as UTF-8
+    : utf8! { c addr -- }
+      c $80 < if c addr c! exit then
+      c $800 < if
+        c 6 rshift $C0 or addr c!
+        c $3F and $80 or addr 1+ c!
+        exit
+      then
+      c 12 rshift $E0 or addr c!
+      c 6 rshift $3F and $80 or addr 1+ c!
+      c $3F and $80 or addr 2 + c!
+    ;
+
+    \ Convert a character to lowercase
+    : downcase-char ( c -- c' )
+      dup [char] A >= over [char] Z <= and if $20 + then
+    ;
+
+    \ Convert a string to lowercase in place
+    : downcase-string ( c-addr u -- )
+      over + swap ?do i c@ downcase-char i c! loop
+    ;
+
+    \ Validate a long file name character
+    : validate-long-name-char ( c -- )
+      dup $20 >= averts x-file-name-format
+      dup $7F <> averts x-file-name-format
+      validate-file-name-char
+    ;
+
+    \ Validate a file or directory name; . and .. are accepted
+    : validate-name { addr bytes -- }
+      bytes 0> averts x-file-name-format
+      addr bytes forbidden-dir? if exit then
+      addr bytes + 1- c@ dup $20 <> swap [char] . <> and
+      averts x-file-name-format
+      addr bytes 0 { cur-addr cur-bytes count }
+      begin cur-bytes 0> while
+        cur-addr cur-bytes utf8-next validate-long-name-char
+        to cur-bytes to cur-addr
+        1 +to count
+      repeat
+      count max-lfn-chars <= averts x-file-name-format
+    ;
+
+    \ Validate the name of a file or directory to create
+    : validate-new-name ( c-addr u -- )
+      2dup validate-name forbidden-dir? triggers x-forbidden-dir
+    ;
+
+    \ Is a character permitted in a short name, the dot separator excepted?
+    : short-char? ( c -- short? )
+      dup $20 > over $7F < and if
+        s" +,;=[]." begin ?dup while
+          over c@ 3 pick = if 2drop drop false exit then
+          1- swap 1+ swap
+        repeat
+        2drop true
+      else
+        drop false
+      then
+    ;
+
+    \ Convert a name into an upper case short name without a dot if it has 8.3
+    \ form disregarding case
+    : name>short { addr bytes short -- short? }
+      short short-name-size $20 fill
+      addr bytes forbidden-dir? if addr short bytes move true exit then
+      0 false 0 { fill-index in-ext? index }
+      begin index bytes < while
+        addr index + c@ { c }
+        c [char] . = if
+          in-ext? fill-index 0= or if false exit then
+          true to in-ext? 8 to fill-index
+        else
+          c short-char? not if false exit then
+          fill-index in-ext? if short-name-size else 8 then >= if
+            false exit
+          then
+          c upcase-char short fill-index + c!
+          1 +to fill-index
+        then
+        1 +to index
+      repeat
+      true
+    ;
+
+    \ Get the case of a portion of a name; bit 0 is set if it contains lower
+    \ case characters and bit 1 is set if it contains upper case characters
+    : portion-case { addr bytes -- case-bits }
+      0 { case-bits }
+      begin bytes 0> while
+        addr c@ { c }
+        c [char] a >= c [char] z <= and if case-bits 1 or to case-bits then
+        c [char] A >= c [char] Z <= and if case-bits 2 or to case-bits then
+        1 +to addr -1 +to bytes
+      repeat
+      case-bits
+    ;
+
+    \ Get the NT case flags of a name in 8.3 form; exact? is false if the base
+    \ or the extension is in mixed case, as that needs a long file name
+    : short-case-flags { addr bytes -- flags exact? }
+      addr bytes dot-index { dot }
+      dot -1 = if bytes to dot then
+      addr dot portion-case { base-case }
+      dot bytes < if addr dot + 1+ bytes dot - 1- portion-case else 0 then
+      { ext-case }
+      base-case 1 = if lower-base-flag else 0 then
+      ext-case 1 = if lower-ext-flag else 0 then or
+      base-case 3 <> ext-case 3 <> and
+    ;
+
+    \ Get the checksum of a short name
+    : short-checksum ( short -- sum )
+      0 short-name-size 0 ?do
+        dup 1 and 7 lshift swap 1 rshift or over i + c@ + $FF and
+      loop
+      nip
+    ;
+
+    \ Get the short name of a directory entry
+    : entry-short@ ( short entry -- )
+      2dup short-file-name swap 8 move short-file-ext swap 8 + 3 move
+    ;
+
+    \ Set the short name of a directory entry
+    : entry-short! ( short entry -- )
+      2dup short-file-name 8 move swap 8 + swap short-file-ext 3 move
+    ;
+
+    \ Get the offset of a character in a raw long file name entry
+    : lfn-char-offset ( index -- offset )
+      dup 5 < if
+        2 * 1+
+      else
+        dup 11 < if 5 - 2 * 14 + else 11 - 2 * 28 + then
+      then
+    ;
+
+    \ Get a character of a raw long file name entry
+    : lfn-char@ ( index raw -- c ) swap lfn-char-offset + unaligned-h@ ;
+
+    \ Set a character of a raw long file name entry
+    : lfn-char! ( c index raw -- ) swap lfn-char-offset + unaligned-h! ;
+
+    \ Is a raw entry a long file name entry?
+    : lfn-raw? ( raw -- lfn? ) 11 + c@ lfn-attributes = ;
+
+    \ Is a raw entry deleted?
+    : raw-deleted? ( raw -- deleted? ) c@ $E5 = ;
+
+    \ Is a raw entry the end of a directory?
+    : raw-end? ( raw -- end? ) c@ 0= ;
+
+    \ Get the sequence number of a raw long file name entry
+    : lfn-raw-seq ( raw -- seq ) c@ lfn-seq-mask and ;
+
+    \ Is a raw long file name entry the last of its name?
+    : lfn-raw-last? ( raw -- last? ) c@ lfn-last-flag and 0<> ;
+
+    \ Get the short name checksum of a raw long file name entry
+    : lfn-raw-checksum ( raw -- sum ) 13 + c@ ;
+
+    \ Get the number of long file name entries needed for a name
+    : lfn-entry-count ( c-addr u -- count )
+      utf8-char-count lfn-entry-chars 1- + lfn-entry-chars u/
+    ;
+
+    \ Read a raw directory entry into a cell-aligned buffer
+    : raw-entry@ ( raw index cluster fs -- )
+      <fat32-entry> [: { raw index cluster fs entry }
+        entry index cluster fs entry@
+        raw entry entry>buffer
+      ;] with-object
+    ;
+
+    \ Write a raw directory entry from a cell-aligned buffer
+    : raw-entry! ( raw index cluster fs -- )
+      <fat32-entry> [: { raw index cluster fs entry }
+        raw entry buffer>entry
+        entry index cluster fs entry!
+      ;] with-object
+    ;
+
+    \ Build a raw long file name entry with sequence number seq out of count
+    : build-lfn-raw { addr bytes seq count sum raw -- }
+      raw entry-size 0 fill
+      seq seq count = if lfn-last-flag or then raw c!
+      lfn-attributes raw 11 + c!
+      sum raw 13 + c!
+      addr bytes seq 1- lfn-entry-chars * utf8-skip to bytes to addr
+      false { ended? }
+      lfn-entry-chars 0 ?do
+        bytes 0> if
+          addr bytes utf8-next i raw lfn-char! to bytes to addr
+        else
+          ended? if $FFFF else 0 then i raw lfn-char!
+          true to ended?
+        then
+      loop
+    ;
+
+    \ Does a raw long file name entry match its portion of a name?
+    : lfn-slice-match? { raw addr bytes -- match? }
+      addr bytes raw lfn-raw-seq 1- lfn-entry-chars * utf8-skip
+      to bytes to addr
+      0 { index }
+      begin index lfn-entry-chars < while
+        index raw lfn-char@ { disk-char }
+        bytes 0> if
+          addr bytes utf8-next upcase-char disk-char upcase-char <> if
+            2drop false exit
+          then
+          to bytes to addr
+        else
+          disk-char 0<> disk-char $FFFF <> and if false exit then
+        then
+        1 +to index
+      repeat
+      true
+    ;
+
+    \ Scan a directory for an entry by long or short name; scratch is a
+    \ cell-aligned buffer of name-scratch-size bytes
+    : scan-for-name
+      { addr bytes index cluster fs scratch -- index cluster | -1 -1 }
+      scratch entry-size + { short }
+      addr bytes short name>short { short? }
+      addr bytes lfn-entry-count { lfn-count }
+      false 0 0 false { lfn-valid? next-seq sum match? }
+      begin
+        index cluster fs find-entry to cluster to index
+        index -1 = if -1 -1 exit then
+        scratch index cluster fs raw-entry@
+        scratch raw-end? if -1 -1 exit then
+        scratch raw-deleted? if
+          false to lfn-valid?
+        else
+          scratch lfn-raw? if
+            scratch lfn-raw-last? if
+              true to lfn-valid?
+              scratch lfn-raw-seq to next-seq
+              scratch lfn-raw-checksum to sum
+              next-seq lfn-count = to match?
+            then
+            lfn-valid? next-seq 0> and
+            scratch lfn-raw-seq next-seq = and
+            scratch lfn-raw-checksum sum = and if
+              match? if scratch addr bytes lfn-slice-match? to match? then
+              -1 +to next-seq
+            else
+              false to lfn-valid?
+            then
+          else
+            scratch 11 + c@ $08 and 0= if
+              lfn-valid? next-seq 0= and match? and if
+                scratch short-checksum sum = if index cluster exit then
+              then
+              short? if
+                scratch short-name-size short short-name-size
+                equal-case-strings? if index cluster exit then
+              then
+            then
+            false to lfn-valid?
+          then
+        then
+        1 +to index
+      again
+    ;
+
+    \ Find a directory entry by long or short name
+    : find-name ( c-addr u cluster fs -- index cluster | -1 -1 )
+      [:
+        2over validate-name
+        0 -rot name-scratch-size ['] scan-for-name with-aligned-allot
+      ;] over with-fat32-lock
+    ;
+
+    \ Extend a directory so the entry at an index relative to a cluster exists
+    : extend-dir-to { index cluster fs -- }
+      begin index fs dir-cluster-entry-count@ >= while
+        cluster 0 fs fat@ dup link-cluster? if
+          cluster-link to cluster
+        else
+          drop cluster fs allocate-link-cluster to cluster
+          cluster fs init-dir-cluster
+        then
+        fs dir-cluster-entry-count@ negate +to index
+      repeat
+    ;
+
+    \ Mark a run of directory entries as deleted
+    : mark-entries-deleted { count index cluster fs entry -- }
+      entry init-blank-entry
+      count 0 ?do entry index i + cluster fs entry! loop
+    ;
+
+    \ Claim a run of directory entries at the end of a directory and write a
+    \ new end entry after it
+    : claim-end-run { count index cluster fs entry -- index' cluster' }
+      index count + cluster fs extend-dir-to
+      count index cluster fs entry mark-entries-deleted
+      entry init-end-entry
+      entry index count + cluster fs entry!
+      index cluster fs find-entry
+    ;
+
+    \ Scan a directory for a run of free directory entries
+    : scan-for-free-run { count cluster fs entry -- index cluster }
+      0 -1 -1 0 { index run-index run-cluster run-count }
+      begin
+        index cluster fs find-entry { found-index found-cluster }
+        found-index -1 = if
+          true
+        else
+          found-index to index found-cluster to cluster
+          entry index cluster fs entry@
+          entry entry-end?
+        then
+        if
+          run-count 0= if index to run-index cluster to run-cluster then
+          count run-index run-cluster fs entry claim-end-run exit
+        then
+        entry entry-deleted? if
+          run-count 0= if index to run-index cluster to run-cluster then
+          1 +to run-count
+          run-count count = if run-index run-cluster exit then
+        else
+          0 to run-count
+        then
+        1 +to index
+      again
+    ;
+
+    \ Allocate a run of contiguous directory entries; the entries are marked
+    \ as deleted until they are written
+    : allocate-entries ( count cluster fs -- index cluster )
+      [: <fat32-entry> ['] scan-for-free-run with-object ;]
+      over with-fat32-lock
+    ;
+
+    \ Should a name byte be left out of a short name alias?
+    : alias-skip? ( c -- skip? )
+      dup $20 = over [char] . = or swap $C0 and $80 = or
+    ;
+
+    \ Convert a name byte into a short name alias character
+    : alias-char ( c -- c' )
+      dup short-char? if upcase-char else drop [char] _ then
+    ;
+
+    \ Copy a portion of a name into a portion of a short name alias
+    : copy-alias-portion { addr bytes dest dest-bytes -- }
+      0 { count }
+      begin bytes 0> count dest-bytes < and while
+        addr c@ dup alias-skip? if
+          drop
+        else
+          alias-char dest count + c! 1 +to count
+        then
+        1 +to addr -1 +to bytes
+      repeat
+    ;
+
+    \ Find the index of the last dot in a string
+    : last-dot-index { addr bytes -- index | -1 }
+      -1 { last }
+      bytes 0 ?do addr i + c@ [char] . = if i to last then loop
+      last
+    ;
+
+    \ Convert a name into the basis of a short name alias, without a numeric
+    \ tail
+    : name>alias-basis { addr bytes short -- }
+      short short-name-size $20 fill
+      begin
+        bytes 0> if addr c@ dup [char] . = swap $20 = or else false then
+      while
+        1 +to addr -1 +to bytes
+      repeat
+      addr bytes last-dot-index { dot }
+      dot -1 = if
+        addr bytes short 8 copy-alias-portion
+      else
+        addr dot short 8 copy-alias-portion
+        addr dot + 1+ bytes dot - 1- short 8 + 3 copy-alias-portion
+      then
+      short c@ $20 = if [char] _ short c! then
+    ;
+
+    \ Get the number of decimal digits in a number
+    : digit-count ( n -- count )
+      1 begin swap 10 u/ dup 0> while swap 1+ repeat drop
+    ;
+
+    \ Get the length of the base of a short name
+    : short-base-length ( short -- length ) 8 strip-end-spaces nip ;
+
+    \ Get the length of the base of a short name alias kept before a numeric
+    \ tail with a given number of digits
+    : alias-keep-length ( digits short -- length )
+      short-base-length 7 rot - min
+    ;
+
+    \ Set the numeric tail of a short name alias
+    : alias-tail! { n short -- }
+      n digit-count { digits }
+      digits short alias-keep-length { keep }
+      short keep + 8 keep - $20 fill
+      [char] ~ short keep + c!
+      digits 0 ?do
+        n 10 umod [char] 0 + short keep + digits + i - c!
+        n 10 u/ to n
+      loop
+    ;
+
+    \ Get the numeric tail of a raw entry if its short name is an alias with
+    \ the same basis as a short name, or 0 if it is not
+    : matching-tail { raw short -- n }
+      raw 8 + 3 short 8 + 3 equal-strings? not if 0 exit then
+      raw short-base-length { length }
+      length { tilde }
+      begin
+        tilde 0> if raw tilde 1- + c@ [char] ~ <> else false then
+      while
+        -1 +to tilde
+      repeat
+      tilde 2 < tilde length = or if 0 exit then
+      tilde 0 { index n }
+      begin index length < while
+        raw index + c@ [char] 0 - dup 10 u< not if drop 0 exit then
+        n 10 * + to n
+        1 +to index
+      repeat
+      tilde 1- { prefix }
+      prefix length tilde - short alias-keep-length <> if 0 exit then
+      raw prefix short prefix equal-strings? if n else 0 then
+    ;
+
+    \ Scan a directory for the first unused numeric tail of a short name alias
+    : scan-for-alias-tail { short cluster fs raw -- n }
+      0 0 { index max-n }
+      begin
+        index cluster fs find-entry to cluster to index
+        index -1 = if
+          true
+        else
+          raw index cluster fs raw-entry@
+          raw raw-end?
+        then
+        if max-n 1+ exit then
+        raw raw-deleted? not raw lfn-raw? not and if
+          raw short matching-tail max-n max to max-n
+        then
+        1 +to index
+      again
+    ;
+
+    \ Give a short name alias a numeric tail which is unique in a directory
+    : unique-alias! { short cluster fs -- }
+      short cluster fs entry-size ['] scan-for-alias-tail with-aligned-allot
+      { n }
+      n max-alias-tail <= averts x-file-name-format
+      n short alias-tail!
+    ;
+
+    \ Set the short name and case flags of a directory entry for a name,
+    \ returning the number of long file name entries the name needs
+    : prepare-entry-name { addr bytes entry cluster fs short -- lfn-count }
+      addr bytes short name>short if
+        addr bytes short-case-flags if
+          entry nt-vfat-case c!
+          short entry entry-short!
+          0 exit
+        then
+        drop
+      else
+        addr bytes short name>alias-basis
+        short cluster fs unique-alias!
+      then
+      0 entry nt-vfat-case c!
+      short entry entry-short!
+      addr bytes lfn-entry-count
+    ;
+
+    \ Write the long file name entries of a name, starting at a directory
+    \ entry
+    : write-lfn-entries { addr bytes sum count index cluster fs raw -- }
+      count 0 ?do
+        addr bytes count i - count sum raw build-lfn-raw
+        raw index i + cluster fs raw-entry!
+      loop
+    ;
+
+    \ Write a directory entry along with the long file name entries its name
+    \ needs; scratch is a cell-aligned buffer of name-scratch-size bytes
+    : write-named-entry
+      { addr bytes entry cluster fs scratch -- index cluster }
+      scratch entry-size + { short }
+      addr bytes entry cluster fs short prepare-entry-name { lfn-count }
+      lfn-count 1+ cluster fs allocate-entries { run-index run-cluster }
+      lfn-count 0> if
+        addr bytes short short-checksum lfn-count run-index run-cluster fs
+        scratch write-lfn-entries
+      then
+      entry run-index lfn-count + run-cluster fs entry!
+      run-index lfn-count + run-cluster fs find-entry
+    ;
+
+    \ Add an initialized directory entry to a directory under a name, returning
+    \ the location of its short entry
+    : create-named-entry ( c-addr u entry cluster fs -- index cluster )
+      [: name-scratch-size ['] write-named-entry with-aligned-allot ;]
+      over with-fat32-lock
+    ;
+
+    \ Set the creation and modification date/times of a directory entry to now
+    : stamp-entry-now ( entry -- )
+      date-time-size [: { entry date-time }
+        date-time date-time@
+        date-time entry create-date-time!
+        date-time entry modify-date-time!
+      ;] with-aligned-allot
+    ;
+
+    \ Initialize a directory entry apart from its name
+    : init-unnamed-entry { file-size first-cluster attributes entry -- }
+      first-cluster entry first-cluster!
+      file-size entry entry-file-size !
+      attributes entry file-attributes c!
+      0 entry nt-vfat-case c!
+      0 entry create-time-fine c!
+      default-entry-date entry access-date h!
+      entry stamp-entry-now
+    ;
+
+    \ Create a directory entry under a name, returning the location of its
+    \ short entry
+    : create-entry
+      ( c-addr u file-size first-cluster attributes cluster fs -- index cluster )
+      <fat32-entry> [: { cluster fs entry }
+        entry init-unnamed-entry
+        entry cluster fs create-named-entry
+      ;] with-object
+    ;
+
+    \ Append the characters of a raw long file name entry to a buffer as
+    \ UTF-8; ok? is false if they do not fit or cannot be represented
+    : append-lfn-chars { raw addr bytes used -- used' ok? }
+      0 { index }
+      begin index lfn-entry-chars < while
+        index raw lfn-char@ { c }
+        c 0= c $FFFF = or if used true exit then
+        c $D800 >= c $E000 < and if used false exit then
+        used c utf8-size + bytes > if used false exit then
+        c addr used + utf8!
+        c utf8-size +to used
+        1 +to index
+      repeat
+      used true
+    ;
+
+    \ Read the long file name of the short entry at an offset in a directory;
+    \ found? is false if there is none or it does not fit in the buffer
+    : read-long-name { addr bytes offset cluster fs raw -- bytes' found? }
+      raw offset cluster fs raw-entry@
+      raw short-checksum { sum }
+      0 1 { used seq }
+      begin
+        offset seq < if 0 false exit then
+        raw offset seq - cluster fs raw-entry@
+        raw lfn-raw? raw raw-deleted? not and
+        raw lfn-raw-seq seq = and
+        raw lfn-raw-checksum sum = and not if 0 false exit then
+        raw addr bytes used append-lfn-chars not if drop 0 false exit then
+        to used
+        raw lfn-raw-last? if used dup 0> exit then
+        1 +to seq
+      again
+    ;
+
+    \ Apply the NT case flags of a directory entry to its short name
+    : apply-case-flags { addr bytes entry -- }
+      entry nt-vfat-case c@ { flags }
+      addr bytes dot-index { dot }
+      dot -1 = if bytes to dot then
+      flags lower-base-flag and if addr dot downcase-string then
+      flags lower-ext-flag and 0<> dot bytes < and if
+        addr dot + 1+ bytes dot - 1- downcase-string
+      then
+    ;
+
+    \ Get the name of the directory entry at an offset in a directory; this is
+    \ its long file name if it has one which fits in the buffer, or else its
+    \ short name; if the short name does not fit either a length of zero is
+    \ returned
+    : entry-name@ { addr bytes entry offset cluster fs -- addr bytes' }
+      addr bytes offset cluster fs entry-size ['] read-long-name
+      with-aligned-allot if addr swap exit then
+      drop
+      bytes 12 < if addr 0 exit then
+      addr bytes entry file-name@ 2dup entry apply-case-flags
+    ;
+
+    \ Rename a directory entry; the new entries are written before the old
+    \ ones are deleted so the file or directory is not lost on failure
+    : rename-entry { new-addr new-bytes addr bytes dir entry -- }
+      new-addr new-bytes validate-new-name
+      addr bytes forbidden-dir? triggers x-forbidden-dir
+      dir dir-fs @ dir dir-start-cluster @ { fs cluster }
+      addr bytes cluster fs lookup-entry { old-index old-cluster }
+      new-addr new-bytes cluster fs find-name { new-index new-cluster }
+      new-index -1 =
+      new-index old-index = new-cluster old-cluster = and or
+      averts x-entry-already-exists
+      entry old-index old-cluster fs entry@
+      entry first-cluster@ fs
+      entry entry-dir? if dir-open-count else file-open-count then
+      0= averts x-open
+      new-addr new-bytes entry cluster fs create-named-entry 2drop
+      old-index old-cluster dir remove-lfn
+      old-index old-cluster fs delete-entry
+    ;
+
     \ Initialize the FAT32 layer
     : init-fat32 ( -- ) sector-scratchpad-lock init-lock ;
 
@@ -1441,53 +2045,11 @@ begin-module fat32
     ; define dir-cluster-entry-count@
 
     :noname ( c-addr u cluster fs -- index cluster )
-      [:
-        2swap ( cluster fs c-addr u ) [: ( cluster fs name )
-          <fat32-entry> [: ( cluster fs name entry )
-            2swap ( name entry cluster fs ) 0 -rot begin ( name entry index cluster fs )
-              dup >r find-entry r> ( name entry index cluster fs )
-              over -1 <> averts x-entry-not-found
-              2over 2over entry@
-              3 pick short-file-name c@ dup $00 <> averts x-entry-not-found
-              $E5 <> if ( name entry index cluster fs )
-                4 pick 8 5 pick short-file-name 8 equal-case-strings? if
-                  4 pick 8 + 3 5 pick short-file-ext 3 equal-case-strings? if
-                    drop 2swap 2drop exit
-                  then
-                then
-              then
-              rot 1+ -rot
-            again
-          ;] with-object
-        ;] convert-name
-      ;] over with-fat32-lock
+      find-name over -1 <> averts x-entry-not-found
     ; define lookup-entry
 
     :noname ( c-addr u cluster fs -- exists? )
-      [:
-        2swap ( cluster fs c-addr u ) [: ( cluster fs name )
-          <fat32-entry> [: ( cluster fs name entry )
-            2swap ( name entry cluster fs ) 0 -rot begin ( name entry index cluster fs )
-              dup >r find-entry r> ( name entry index cluster fs )
-              over -1 = if
-                drop 2drop 2drop false exit
-              then
-              2over 2over entry@
-              3 pick short-file-name c@ dup $00 = if
-                2drop 2drop 2drop false exit
-              then
-              $E5 <> if ( name entry index cluster fs )
-                4 pick 8 5 pick short-file-name 8 equal-case-strings? if
-                  4 pick 8 + 3 5 pick short-file-ext 3 equal-case-strings? if
-                    drop 2drop 2drop true exit
-                  then
-                then
-              then
-              rot 1+ -rot
-            again
-          ;] with-object
-        ;] convert-name
-      ;] over with-fat32-lock
+      find-name drop -1 <>
     ; define entry-exists?
 
     :noname ( cluster fs -- index cluster )
@@ -1756,25 +2318,18 @@ begin-module fat32
 
     :noname ( file -- open? ) file-open @ ; define file-open?
     
-    :noname ( c-addr u parent-dir file -- )
-      dup { self }
-      3 pick 3 pick 3 pick dir-start-cluster @ 3 pick file-fs @ entry-exists?
+    :noname { addr bytes parent-dir self -- }
+      self file-fs @ { fs }
+      parent-dir dir-start-cluster @ { parent-cluster }
+      addr bytes parent-cluster fs entry-exists?
       triggers x-entry-already-exists
-      swap dir-start-cluster @ over file-fs @ allocate-entry ( c-addr u file parent-index parent-cluster )
-      2 pick file-parent-cluster ! ( c-addr u file parent-index )
-      over file-parent-index ! ( c-addr u file )
-      dup file-fs @ allocate-cluster ( c-addr u file dir-cluster )
-      2dup swap file-start-cluster ! ( c-addr u file dir-cluster )
-      over file-current-cluster ! ( c-addr u file )
-      0 over file-offset ! ( c-addr u file )
-      <fat32-entry> [: ( c-addr u file entry )
-        0 2 pick file-start-cluster @ rot ( c-addr u file 0 file-cluster entry )
-        5 roll 5 roll rot ( file 0 file-cluster c-addr u entry )
-        dup >r init-file-entry r> ( file entry )
-        over file-parent-index @ ( file entry parent-index )
-        2 pick file-parent-cluster @ ( file entry parent-index parent-cluster )
-        3 roll file-fs @ entry! ( )
-      ;] with-object
+      fs allocate-cluster { start-cluster }
+      start-cluster self file-start-cluster !
+      start-cluster self file-current-cluster !
+      0 self file-offset !
+      addr bytes 0 start-cluster 0 parent-cluster fs ['] create-entry try
+      ?dup if start-cluster fs free-cluster-chain ?raise then
+      self file-parent-cluster ! self file-parent-index !
       self register-file
     ; define do-create-file
     
@@ -2134,11 +2689,20 @@ begin-module fat32
         then
       until
     ; define read-dir 
+
+    :noname { addr bytes entry dir -- addr bytes' entry-read? }
+      entry dir read-dir if
+        addr bytes entry dir dir-offset @ 1- dir dir-start-cluster @
+        dir dir-fs @ ['] entry-name@ over with-fat32-lock true
+      else
+        addr 0 false
+      then
+    ; define read-dir-name
     
     :noname ( c-addr u new-file dir -- )
       dup dir-open @ averts x-not-open
       dup >r
-      3 pick 3 pick validate-file-name
+      3 pick 3 pick validate-new-name
       dup dir-fs @ 2 pick <fat32-file> swap init-object
       swap dup >r ['] do-create-file try ?dup if
         r> destroy rdrop ?raise
@@ -2150,7 +2714,7 @@ begin-module fat32
     
     :noname ( c-addr u opened-file dir -- )
       dup dir-open @ averts x-not-open
-      3 pick 3 pick validate-file-name
+      3 pick 3 pick validate-name
       dup dir-fs @ 2 pick <fat32-file> swap init-object
       swap dup >r ['] do-open-file try ?dup if
         r> destroy ?raise
@@ -2179,7 +2743,7 @@ begin-module fat32
     :noname ( c-addr u new-dir dir -- )
       dup dir-open @ averts x-not-open
       dup >r
-      3 pick 3 pick validate-dir-name
+      3 pick 3 pick validate-new-name
       dup dir-fs @ 2 pick <fat32-dir> swap init-object
       swap dup >r ['] do-create-dir try ?dup if
         r> destroy rdrop ?raise
@@ -2191,7 +2755,7 @@ begin-module fat32
         
     :noname ( c-addr u opened-dir dir -- )
       dup dir-open @ averts x-not-open
-      3 pick 3 pick validate-dir-name
+      3 pick 3 pick validate-name
       dup dir-fs @ 2 pick <fat32-dir> swap init-object
       swap dup >r ['] do-open-dir try ?dup if
         r> destroy ?raise
@@ -2263,21 +2827,11 @@ begin-module fat32
       ;] with-object
     ; define remove-lfn
     
-    :noname ( c-addr' u' c-addr u dir - )
+    :noname ( new-c-addr new-u c-addr u dir -- )
       dup dir-open @ averts x-not-open
       dup >r
-      dup dir-start-cluster @ swap dir-fs @ dup >r lookup-entry r> -rot ( c-addr' u' fs entry-index entry-cluster )
-      <fat32-entry> [: ( c-addr' u' fs entry-index entry-cluster entry )
-        dup 3 pick 3 pick 6 pick entry@ ( c-addr' u' fs entry-index entry-cluster entry )
-        dup entry-dir? if ( c-addr' u' fs entry-index entry-cluster entry )
-          5 pick 5 pick forbidden-dir? triggers x-forbidden-dir
-          12 [: 12 2 pick file-name@ forbidden-dir? triggers x-forbidden-dir ;] with-allot
-          5 roll 5 roll 2 pick dir-name!
-        else
-          5 roll 5 roll 2 pick file-name!
-        then ( fs entry-index entry-cluster entry )
-        -rot 3 roll entry! ( )
-      ;] with-object
+      [: <fat32-entry> ['] rename-entry with-object ;]
+      over dir-fs @ with-fat32-lock
       r> update-dir-date-time
     ; define rename
     
@@ -2330,26 +2884,15 @@ begin-module fat32
 
     :noname ( dir -- open? ) dir-open @ ; define dir-open?
     
-    :noname ( c-addr u parent-dir dir -- )
-      dup { self }
-      swap dir-start-cluster @ over dir-fs @ allocate-entry ( c-addr u dir parent-index parent-cluster )
-      2 pick dir-parent-cluster ! ( c-addr u dir parent-index )
-      over dir-parent-index ! ( c-addr u dir )
-      dup dir-fs @ allocate-cluster ( c-addr u dir dir-cluster )
-      2dup swap dir-fs@ init-dir-cluster ( c-addr u dir dir-cluster )
-      <fat32-entry> [: ( c-addr u dir dir-cluster entry )
-        dup >r init-end-entry r> ( c-addr u dir dir-cluster entry )
-        0 2 pick 4 pick dir-fs @ entry! ( c-addr u dir dir-cluster )
-      ;] with-object ( c-addr u dir dir-cluster )
-      over dir-start-cluster ! ( c-addr u dir )
-      <fat32-entry> [: ( c-addr u dir entry )
-        over dir-start-cluster @ swap ( c-addr u dir dir-cluster entry )
-        4 roll 4 roll rot ( dir dir-cluster c-addr u entry )
-        dup >r init-dir-entry r> ( dir entry )
-        over dir-parent-index @ ( dir entry parent-index )
-        2 pick dir-parent-cluster @ ( dir entry parent-index parent-cluster )
-        3 roll dir-fs @ entry! ( )
-      ;] with-object
+    :noname { addr bytes parent-dir self -- }
+      self dir-fs @ { fs }
+      fs allocate-cluster { start-cluster }
+      start-cluster fs init-dir-cluster
+      start-cluster self dir-start-cluster !
+      addr bytes 0 start-cluster dir-attribute
+      parent-dir dir-start-cluster @ fs ['] create-entry try
+      ?dup if start-cluster fs free-cluster-chain ?raise then
+      self dir-parent-cluster ! self dir-parent-index !
       self register-dir
     ; define do-create-dir-raw
     
@@ -2495,7 +3038,7 @@ begin-module fat32
     
     :noname ( entry -- )
       dup short-file-name 8 0 fill
-      dup short-file-ext 8 0 fill
+      dup short-file-ext 3 0 fill
       0 over file-attributes c!
       0 over nt-vfat-case c!
       0 over create-time-fine c!
@@ -2568,28 +3111,16 @@ begin-module fat32
       ;] upcase-string
     ; define dir-name!
         
-    :noname ( c-addr u entry -- c-addr u' )
-      over 0<> if
-        2 pick >r >r
-        r@ entry-dir? if
-          r> short-file-name 8 strip-end-spaces
-          2swap 2dup 2>r >string 2r> used-string
-        else
-          r@ entry-file? if
-            r@ short-file-name 8 strip-end-spaces
-            2swap 2dup 2>r >string
-            s" ." 2swap >string
-            2r> r> -rot 2>r
-            short-file-ext 3 strip-end-spaces
-            2swap >string 2r> used-string
-          else
-            rdrop drop 0
-          then
-        then
-        r> dup c@ $05 = if $E5 swap c! else drop then
+    :noname { addr bytes entry -- addr bytes' }
+      entry entry-file? entry entry-dir? or not if addr 0 exit then
+      entry short-file-name 8 strip-end-spaces addr bytes >string
+      entry short-file-ext 3 strip-end-spaces dup 0> if
+        2>r s" ." 2swap >string 2r> 2swap >string
       else
-        drop
+        2drop
       then
+      nip bytes swap - addr swap
+      dup 0> if addr c@ $05 = if $E5 addr c! then then
     ; define file-name@
 
     :noname { date-time entry -- }
