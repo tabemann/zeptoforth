@@ -2318,33 +2318,38 @@ begin-module fat32
 
     :noname ( file -- open? ) file-open @ ; define file-open?
     
-    :noname { addr bytes parent-dir self -- }
-      self file-fs @ { fs }
-      parent-dir dir-start-cluster @ { parent-cluster }
-      addr bytes parent-cluster fs entry-exists?
-      triggers x-entry-already-exists
-      fs allocate-cluster { start-cluster }
-      start-cluster self file-start-cluster !
-      start-cluster self file-current-cluster !
-      0 self file-offset !
-      addr bytes 0 start-cluster 0 parent-cluster fs ['] create-entry try
-      ?dup if start-cluster fs free-cluster-chain ?raise then
-      self file-parent-cluster ! self file-parent-index !
-      self register-file
+    :noname ( c-addr u parent-dir file -- )
+      [:
+        { addr bytes parent-dir self -- }
+        self file-fs @ { fs }
+        parent-dir dir-start-cluster @ { parent-cluster }
+        addr bytes parent-cluster fs entry-exists?
+        triggers x-entry-already-exists
+        fs allocate-cluster { start-cluster }
+        start-cluster self file-start-cluster !
+        start-cluster self file-current-cluster !
+        0 self file-offset !
+        addr bytes 0 start-cluster 0 parent-cluster fs ['] create-entry try
+        ?dup if start-cluster fs free-cluster-chain ?raise then
+        self file-parent-cluster ! self file-parent-index !
+        self register-file
+      ;] over file-fs @ with-fat32-lock
     ; define do-create-file
     
     :noname ( c-addr u parent-dir file -- )
-      dup { self }
-      swap 2swap rot dir-start-cluster @ 3 pick file-fs @ lookup-entry ( file entry-index entry-cluster )
-      2 pick file-parent-cluster ! ( file entry-index )
-      2dup swap file-parent-index ! ( file entry-index )
-      <fat32-entry> [: ( file entry-index entry )
-        dup >r swap 2 pick dir-parent-cluster @ 3 pick dir-fs @ ( file entry entry-index entry-cluster fs )
-        entry@
-        r@ entry-file? averts x-entry-not-file
-        r> first-cluster@ swap 2dup file-start-cluster ! file-current-cluster ! ( )
-      ;] with-object
-      self register-file
+      [:
+        dup { self }
+        swap 2swap rot dir-start-cluster @ 3 pick file-fs @ lookup-entry ( file entry-index entry-cluster )
+        2 pick file-parent-cluster ! ( file entry-index )
+        2dup swap file-parent-index ! ( file entry-index )
+        <fat32-entry> [: ( file entry-index entry )
+          dup >r swap 2 pick dir-parent-cluster @ 3 pick dir-fs @ ( file entry entry-index entry-cluster fs )
+          entry@
+          r@ entry-file? averts x-entry-not-file
+          r> first-cluster@ swap 2dup file-start-cluster ! file-current-cluster ! ( )
+        ;] with-object
+        self register-file
+      ;] over file-fs @ with-fat32-lock
     ; define do-open-file
     
     :noname ( c-addr u file -- bytes )
@@ -2690,13 +2695,16 @@ begin-module fat32
       until
     ; define read-dir 
 
-    :noname { addr bytes entry dir -- addr bytes' entry-read? }
-      entry dir read-dir if
-        addr bytes entry dir dir-offset @ 1- dir dir-start-cluster @
-        dir dir-fs @ ['] entry-name@ over with-fat32-lock true
-      else
-        addr 0 false
-      then
+    :noname ( c-addr u entry dir -- c-addr u' entry-read? )
+      [:
+        { addr bytes entry dir -- addr bytes' entry-read? }
+        entry dir read-dir if
+          addr bytes entry dir dir-offset @ 1- dir dir-start-cluster @
+          dir dir-fs @ entry-name@ true
+        else
+          addr 0 false
+        then
+      ;] over dir-fs @ with-fat32-lock
     ; define read-dir-name
     
     :noname ( c-addr u new-file dir -- )
@@ -2897,11 +2905,13 @@ begin-module fat32
     ; define do-create-dir-raw
     
     :noname ( c-addr u parent-dir dir -- )
-      3 pick 3 pick 3 pick dir-start-cluster @ 4 pick dir-fs @ entry-exists?
-      triggers x-entry-already-exists
-      2dup 2>r do-create-dir-raw 2r> ( parent-dir dir -- )
-      dup do-create-dot-entry
-      do-create-dot-dot-entry
+      [:
+        3 pick 3 pick 3 pick dir-start-cluster @ 4 pick dir-fs @ entry-exists?
+        triggers x-entry-already-exists
+        2dup 2>r do-create-dir-raw 2r> ( parent-dir dir -- )
+        dup do-create-dot-entry
+        do-create-dot-dot-entry
+      ;] over dir-fs @ with-fat32-lock
     ; define do-create-dir
     
     \ Create . directory entry
@@ -2931,19 +2941,21 @@ begin-module fat32
     ; define do-create-dot-dot-entry
     
     :noname ( c-addr u parent-dir dir -- )
-      dup { self }
-      swap 2swap rot dir-start-cluster @ 3 pick dir-fs @ lookup-entry ( dir entry-index entry-cluster )
-      2 pick dir-parent-cluster ! ( dir entry-index )
-      2dup swap dir-parent-index ! ( dir entry-index )
-      <fat32-entry> [: ( dir entry-index entry )
-        dup >r swap 2 pick dir-parent-cluster @ 3 pick dir-fs @ ( dir entry entry-index entry-cluster fs )
-        entry@
-        r@ entry-dir? averts x-entry-not-dir
-        r> first-cluster@
-        dup 0= if drop dup dir-fs @ root-dir-cluster @ then
-        swap 2dup dir-start-cluster ! dir-current-cluster ! ( )
-      ;] with-object
-      self register-dir
+      [:
+        dup { self }
+        swap 2swap rot dir-start-cluster @ 3 pick dir-fs @ lookup-entry ( dir entry-index entry-cluster )
+        2 pick dir-parent-cluster ! ( dir entry-index )
+        2dup swap dir-parent-index ! ( dir entry-index )
+        <fat32-entry> [: ( dir entry-index entry )
+          dup >r swap 2 pick dir-parent-cluster @ 3 pick dir-fs @ ( dir entry entry-index entry-cluster fs )
+          entry@
+          r@ entry-dir? averts x-entry-not-dir
+          r> first-cluster@
+          dup 0= if drop dup dir-fs @ root-dir-cluster @ then
+          swap 2dup dir-start-cluster ! dir-current-cluster ! ( )
+        ;] with-object
+        self register-dir
+      ;] over dir-fs @ with-fat32-lock
     ; define do-open-dir
 
     :noname { dir -- }
