@@ -1,9 +1,3 @@
-: compat::u.r ( u width -- ) u.r ;
-: date-time-year ; : date-time-month 8 + ; : date-time-day 9 + ; : date-time-hour 10 + ; : date-time-minute 11 + ;
-create ent 40 allot  variable ent-dt
-: entry-dir? 11 + c@ $10 and 0<> ; : entry-file? 11 + c@ $58 and 0= ; : entry-file-size 28 + ;
-: modify-date-time@ ( date-time entry -- ) drop ent-dt @ swap 16 move ;
-include list.fs
 create now 16 allot create dt 16 allot create scratch 16 allot
 : set ( min hour day month year addr -- ) >r r@ ! r@ 8 + c! r@ 9 + c! r@ 10 + c! r> 11 + c! ;
 0 12 20 12 2026 now set
