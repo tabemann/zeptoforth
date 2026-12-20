@@ -41,4 +41,4 @@ Each line is 80 code points wide: a name column of 56, the file size in 10, and 
 | `naïve café.txt`, `ünïcödé nämé ...` | Padding and truncation count code points, not bytes |
 | `emoji 😀 outside the BMP.txt` | A character outside the Basic Multilingual Plane counts as one code point; it is two cells wide on most terminals, so the following columns shift by one |
 
-`fat32-tools::list-file-info` lists the full name and both date/times of a single entry.
+`fat32-tools::show-file-info` lists the full name and both date/times of a single entry.

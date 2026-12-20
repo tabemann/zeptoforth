@@ -172,7 +172,7 @@ def lookup_steps():
         Step("Read the file through its alias",
              f's" {path(LONG_ALIAS)}" {tool("list-file")}', expect="hello"),
         Step("Full details of a file, looked up in a different case",
-             f's" {path(LONG_NAME.upper())}" {tool("list-file-info")}',
+             f's" {path(LONG_NAME.upper())}" {tool("show-file-info")}',
              expect=LONG_NAME),
         Step("A name which is not present", exists("not here.txt"),
              expect="0"),

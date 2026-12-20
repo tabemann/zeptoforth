@@ -476,7 +476,7 @@ begin-module fat32-tools
 
   \ List the name, short name, size, creation time and modification time of a
   \ file or directory in full
-  : list-file-info ( path-addr path-u -- )
+  : show-file-info ( path-addr path-u -- )
     current-fs@ averts x-fs-not-set
     [:
       ['] list-named-entry-info current-fs@ with-root-path
