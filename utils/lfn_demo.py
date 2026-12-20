@@ -171,6 +171,9 @@ def lookup_steps():
         Step("Lookup by the 8.3 alias", exists(LONG_ALIAS), expect="-1"),
         Step("Read the file through its alias",
              f's" {path(LONG_ALIAS)}" {tool("list-file")}', expect="hello"),
+        Step("Full details of a file, looked up in a different case",
+             f's" {path(LONG_NAME.upper())}" {tool("list-file-info")}',
+             expect=LONG_NAME),
         Step("A name which is not present", exists("not here.txt"),
              expect="0"),
     ]

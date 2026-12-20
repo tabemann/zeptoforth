@@ -448,6 +448,11 @@ Remove a directory.
 
 Read an entry from a directory as `read-dir` does, and also read its name into the buffer *c-addr* *u*. The name is the long file name if the entry has one and it fits in the buffer as UTF-8. Otherwise it is the short name, with the NT case flags applied, provided that the buffer is at least 12 bytes in size. If neither fits, or no entry was read, a length of zero is returned. A buffer of `max-file-name-size` bytes holds any long file name.
 
+##### `lookup-dir-entry`
+( c-addr u name-addr name-u entry dir -- name-addr name-u' )
+
+Look up the entry named *c-addr* *u* in a directory and read it into *entry*, along with its name as stored into the buffer *name-addr* *name-u*. The name is returned as by `read-dir-name`. `x-entry-not-found` is raised if there is no such entry.
+
 ##### `rename`
 ( new-c-addr new-u c-addr u dir -- )
 

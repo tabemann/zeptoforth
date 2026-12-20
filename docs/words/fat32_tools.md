@@ -77,7 +77,12 @@ Load code from a file with the specified path as a token in the current include 
 ##### `list-dir`
 ( path-addr path-u -- )
 
-List a directory at the specified path. Display the file creation date, modification date, size, and name. Long file names are displayed.
+List a directory at the specified path, with one line of 80 columns per entry. Each line has the name, followed by `/` for a directory, then the file size and the modification time. The name is padded or truncated to 56 columns, counted in UTF-8 code points. The modification time is in the format used by `ls -l`: `Dec 20 09:05` if it is less than six months before the current date, and `Jun 30  2026` otherwise. Use `list-file-info` for the full name and times of an entry.
+
+##### `list-file-info`
+( path-addr path-u -- )
+
+List the details of a file or directory at the specified path in full: its name as stored, its short name, whether it is a file or directory, its size in bytes if it is a file, and its creation and modification date/times.
 
 ##### `create-file`
 ( data-addr data-u path-addr path-u -- )

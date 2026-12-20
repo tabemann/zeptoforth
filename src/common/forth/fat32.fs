@@ -583,6 +583,11 @@ begin-module fat32
     \ an entry was read; the name is the long file name if there is one which
     \ fits in the buffer, or else the short name
     method read-dir-name ( c-addr u entry dir -- c-addr u' entry-read? )
+
+    \ Look up an entry in a directory by name, reading the entry along with
+    \ its name as stored
+    method lookup-dir-entry
+    ( c-addr u name-addr name-u entry dir -- name-addr name-u' )
     
     \ Create a file
     method create-file ( c-addr u new-file dir -- )
@@ -1697,6 +1702,27 @@ begin-module fat32
       drop
       bytes 12 < if addr 0 exit then
       addr bytes entry file-name@ 2dup entry apply-case-flags
+    ;
+
+    \ Convert the location of a directory entry into its offset from the start
+    \ of its directory
+    : entry-offset { index cluster start-cluster fs -- offset }
+      begin start-cluster cluster <> while
+        fs dir-cluster-entry-count@ +to index
+        start-cluster 0 fs fat@ cluster-link to start-cluster
+      repeat
+      index
+    ;
+
+    \ Read the directory entry with a given name along with its name as stored
+    : read-named-entry
+      { addr bytes name-addr name-bytes entry dir -- name-addr name-bytes' }
+      dir dir-fs @ dir dir-start-cluster @ { fs start-cluster }
+      addr bytes start-cluster fs lookup-entry { index cluster }
+      entry index cluster fs entry@
+      name-addr name-bytes entry
+      index cluster start-cluster fs entry-offset start-cluster fs
+      entry-name@
     ;
 
     \ Rename a directory entry; the new entries are written before the old
@@ -2857,6 +2883,11 @@ begin-module fat32
         then
       ;] over dir-fs @ with-fat32-lock
     ; define read-dir-name
+
+    :noname ( c-addr u name-addr name-u entry dir -- name-addr name-u' )
+      dup dir-open @ averts x-not-open
+      ['] read-named-entry over dir-fs @ with-fat32-lock
+    ; define lookup-dir-entry
     
     :noname ( c-addr u new-file dir -- )
       dup dir-open @ averts x-not-open

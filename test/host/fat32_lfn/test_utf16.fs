@@ -32,5 +32,13 @@ cr ." 256 units: "
 128 emoji-name ' validate-name t
 create bad 4 allot $ED bad c! $A0 bad 1+ c! $80 bad 2 + c! char x bad 3 + c!
 cr ." UTF-8 encoded surrogate: " bad 4 ' validate-name t
+create root-dir 0 , bpb-root ,
+: (stored) ( addr u -- ) name-buf 800 ent root-dir read-named-entry ." [" type ." ] " ;
+: stored ( addr u -- ) cr ." stored name of " 2dup type ."  is " ['] (stored) t ;
+s" EMOJI 😀 NAME.TXT" stored
+s" FILE NUMBER 30.DAT" stored
+s" FILEN~31.DAT" stored
+s" LOWER.TXT" stored
+s" not present" stored
 img @ img-size @ s" test.img" w/o create-file throw dup >r write-file throw r> close-file throw
 cr bye
