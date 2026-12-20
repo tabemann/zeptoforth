@@ -85,6 +85,7 @@ Zeptoforth Documentation
    extra/complex_float32
    extra/inter_fs_copy
    extra/glob
+   extra/list_dir_examples
    extra/profile
    extra/zeptoed
    extra/picocalc
