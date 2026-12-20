@@ -99,6 +99,20 @@ begin-module fat32
   
   \ FAT32 with LBA partition type
   $0C constant fat32-lba-partition-type
+
+  \ Long file name entries carry thirteen characters each, and a chain is at
+  \ most twenty of them.
+  13 constant lfn-chars-per-entry
+  20 constant max-lfn-entries
+
+  \ The longest long file name FAT allows
+  255 constant max-long-name-len
+
+  \ The buffer each open directory carries while assembling a long name.
+  \ It is sized for a full chain rather than for the longest name, since
+  \ the last entry of a twenty-entry chain can write past 255 before its
+  \ terminator is reached.
+  max-lfn-entries lfn-chars-per-entry * constant long-name-buffer-size
   
   begin-module fat32-internal
 
@@ -536,7 +550,29 @@ begin-module fat32
       
       \ Current cluster index in a directory
       cell member dir-current-cluster-index
-      
+
+      \ The long name of the entry read-dir last returned, assembled from
+      \ the long file name entries that preceded it, or zero length where
+      \ it had none.  A long name is not stored in the entry itself: it is
+      \ carried by the entries immediately before it, in reverse order, so
+      \ it has to be collected while reading forward.
+      long-name-buffer-size member dir-long-name
+
+      \ Its length, zero meaning the entry had no long name
+      cell member dir-long-name-len
+
+      \ The length assembled so far, before the chain has been checked
+      cell member dir-long-name-partial-len
+
+      \ The sequence number the next long file name entry must carry, or
+      \ -1 when no coherent chain is being collected.  The entries run
+      \ downwards to one, so zero means the chain is complete.
+      cell member dir-long-name-next-seq
+
+      \ The checksum the chain carries, which must match the short name of
+      \ the entry that terminates it
+      cell member dir-long-name-sum
+
     end-module
 
     \ Clone a directory
@@ -569,6 +605,15 @@ begin-module fat32
     
     \ Read an entry from a directory, and return whether an entry was read
     method read-dir ( entry dir -- entry-read? )
+
+    \ Return a directory to its first entry, so it can be read again
+    method rewind-dir ( dir -- )
+
+    \ Get the long name of the entry read-dir last returned, copied into the
+    \ buffer given.  Returns zero bytes where that entry had no long name,
+    \ in which case its short name from file-name@ is the only name it has.
+    \ Only valid immediately after read-dir returned true.
+    method dir-long-name@ ( c-addr u dir -- c-addr u' )
     
     \ Create a file
     method create-file ( c-addr u new-file dir -- )
@@ -1918,6 +1963,103 @@ begin-module fat32
     
   end-implement
   
+  continue-module fat32-internal
+
+    \ The thirteen UCS-2 characters a long file name entry carries are split
+    \ across three runs by the fields it shares with a short entry: five at
+    \ offset 1, six at offset 14 and two at offset 28.
+    \
+    \ The byte offset of one of those characters within the entry
+    : lfn-char-offset { index -- offset }
+      index 5 < if 1 index 2 * + exit then
+      index 11 < if 14 index 5 - 2 * + exit then
+      28 index 11 - 2 * +
+    ;
+
+    \ Copy the characters of one long file name entry to addr, stopping at a
+    \ terminator, and return how many were copied.  Only the low byte of
+    \ each character is kept, so names outside Latin-1 are not handled.
+    \ The halves are read a byte at a time because the runs above put them
+    \ at odd offsets.
+    : lfn-entry-chars { addr entry -- count }
+      lfn-chars-per-entry 0 ?do
+        entry short-file-name i lfn-char-offset + { src }
+        src c@ src 1+ c@ 8 lshift or { char }
+        char 0= char $FFFF = or if i unloop exit then
+        char $FF and addr i + c!
+      loop
+      lfn-chars-per-entry
+    ;
+
+    \ The checksum a long file name entry carries, which it stores at offset
+    \ 13 rather than deriving from anything in itself
+    : lfn-entry-checksum { entry -- sum }
+      entry short-file-name 13 + c@
+    ;
+
+    \ The checksum computed over the eleven bytes of a short name.  A chain
+    \ carries this value for the short entry that terminates it, which ties
+    \ the two together and catches a chain orphaned by a filesystem that
+    \ does not understand long names.
+    : lfn-checksum { entry -- sum }
+      0 { sum }
+      11 0 ?do
+        sum 1 and if $80 else 0 then
+        sum 1 rshift or
+        entry short-file-name i + c@ +
+        $FF and to sum
+      loop
+      sum
+    ;
+
+    \ Abandon any chain being collected
+    : reset-long-name { dir -- }
+      -1 dir dir-long-name-next-seq !
+      0 dir dir-long-name-partial-len !
+      0 dir dir-long-name-sum !
+    ;
+
+    \ Take in one long file name entry.  The entries precede their short
+    \ entry in reverse order, so the one carrying the end marker is seen
+    \ first and gives the total length; the rest must then count down to
+    \ one, and anything out of order abandons the chain.
+    : accumulate-long-name { entry dir -- }
+      entry entry-lfn-seq@ { seq }
+      seq 1 < if dir reset-long-name exit then
+      seq max-lfn-entries > if dir reset-long-name exit then
+      entry entry-lfn-end? if
+        dir reset-long-name
+        entry lfn-entry-checksum dir dir-long-name-sum !
+        dir dir-long-name seq 1- lfn-chars-per-entry * + entry lfn-entry-chars
+        seq 1- lfn-chars-per-entry * + dir dir-long-name-partial-len !
+        seq 1- dir dir-long-name-next-seq !
+      else
+        seq dir dir-long-name-next-seq @ =
+        entry lfn-entry-checksum dir dir-long-name-sum @ = and if
+          dir dir-long-name seq 1- lfn-chars-per-entry * + entry lfn-entry-chars
+          drop
+          seq 1- dir dir-long-name-next-seq !
+        else
+          dir reset-long-name
+        then
+      then
+    ;
+
+    \ Settle the chain against the short entry that terminates it.  The
+    \ chain must have run all the way down to one and its checksum must
+    \ match, or the entry is treated as having no long name.
+    : end-long-name { entry dir -- }
+      dir dir-long-name-next-seq @ 0=
+      dir dir-long-name-sum @ entry lfn-checksum = and if
+        dir dir-long-name-partial-len @ dir dir-long-name-len !
+      else
+        0 dir dir-long-name-len !
+      then
+      dir reset-long-name
+    ;
+
+  end-module
+
   \ Implement FAT32 directory class
   <fat32-dir> begin-implement
 
@@ -1932,7 +2074,10 @@ begin-module fat32
       -1 over dir-start-cluster !
       0 over dir-offset !
       -1 over dir-current-cluster !
-      0 swap dir-current-cluster-index !
+      0 over dir-current-cluster-index !
+      0 over dir-long-name-len !
+      dup reset-long-name
+      drop
     ; define new
 
     :noname ( self -- )
@@ -2115,11 +2260,18 @@ begin-module fat32
             1 dir dir-offset +!
             entry entry-deleted? not if
               entry entry-file? entry entry-dir? or if
+                entry dir end-long-name
                 true true
               else
+                entry entry-lfn? if
+                  entry dir accumulate-long-name
+                else
+                  dir reset-long-name
+                then
                 false
               then
             else
+              dir reset-long-name
               false
             then
           then
@@ -2133,7 +2285,22 @@ begin-module fat32
           then
         then
       until
-    ; define read-dir 
+    ; define read-dir
+
+    :noname { dir -- }
+      dir dir-open @ averts x-not-open
+      0 dir dir-offset !
+      dir dir-start-cluster @ dir dir-current-cluster !
+      0 dir dir-current-cluster-index !
+      0 dir dir-long-name-len !
+      dir reset-long-name
+    ; define rewind-dir
+
+    :noname { c-addr u dir -- c-addr u' }
+      dir dir-long-name-len @ u min { bytes }
+      dir dir-long-name c-addr bytes move
+      c-addr bytes
+    ; define dir-long-name@
     
     :noname ( c-addr u new-file dir -- )
       dup dir-open @ averts x-not-open
