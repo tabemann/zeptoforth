@@ -6,8 +6,9 @@ Words): the device appears to the host as a CDC-NCM Ethernet adapter,
 which Linux, macOS and Windows 10 or later drive with their own in-box
 drivers. The class driver carries whole Ethernet frames in both
 directions and knows nothing of IP; a network stack attaches to it
-through the frame interface below, and frame-level tools can use it
-directly with no network stack at all.
+through the frame interface below (zeptoIP attaches through
+`extra/rp_common/usb_ncm/usb_ncm_frame.fs`), and frame-level tools can
+use it directly with no network stack at all.
 
 Frames are carried packed into NCM transfer blocks (NTBs), several to a
 block when several are waiting, and the driver runs on a task of its
@@ -144,3 +145,8 @@ Print the accumulated stage timings.
 ( -- )
 
 Clear them.
+
+## Tools
+
+`extra/rp_common/usb_ncm/usb_ncm_frame.fs` attaches zeptoIP to the
+frame interface.

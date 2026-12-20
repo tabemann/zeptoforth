@@ -67,6 +67,18 @@ they apply to these builds as to `full_usb`.
 NCM carries Ethernet frames and nothing else; see USB NCM Words for the
 frame interface a network stack attaches to.
 
+Two loaders in `extra/rp_common` supply both:
+
+| Loader | Gives |
+| --- | --- |
+| `usb_ncm_net_ipv4_all.fs` | zeptoIPv4 on the NCM link |
+| `usb_ncm_files_ipv4_all.fs` | that, the HTTP file server, and the flash block store as the mass storage drive |
+
+Load one over the console and reboot; `BUILDING_AND_USING_ZEPTOIP.md`
+has the steps. `usb_ncm_files_ipv4_all.fs` sets the mass storage block
+device itself, so do not also compile an `init-usb-blocks` from the
+README with it.
+
 ## Selecting classes at boot
 
 `usb-cdc!`, `usb-msc!` and `usb-ncm!` take a flag and select or deselect
