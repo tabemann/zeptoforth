@@ -34,7 +34,26 @@
 \ usb-descriptors!.
 \
 \ Load order: usb_constants.fs, usb_cdc_buffers.fs, usb_core.fs, the class
-\ files, usb_device.fs, usb.fs.
+\ files, usb_device.fs, usb_classes.fs.
+
+\ Constants this core needs and usb_constants.fs lacks.  They are added
+\ here so that usb_constants.fs, which usb_core_and_cdc.fs also loads, is
+\ unchanged.
+
+continue-module usb-constants
+
+  \ Which of a double buffered endpoint's two buffers software is to deal
+  \ with next, one bit per endpoint and direction as in USB_BUFFER_STATUS.
+  \ The hardware keeps this, so software does not track the order itself.
+  USB_Base $5C + constant USB_BUFFER_CPU_SHOULD_HANDLE
+
+  \ Endpoint control: the endpoint is double buffered
+  30 bit constant USB_EP_DOUBLE_BUFFERED
+
+  10 constant USB_REQUEST_GET_INTERFACE
+  11 constant USB_REQUEST_SET_INTERFACE
+
+end-module
 
 begin-module usb-core
 
@@ -886,12 +905,12 @@ begin-module usb-core
   ;
 
   \ Calculate next source address for multipacket transfers
-  : usb-get-continue-source-address { endpoint -- }
+  : usb-get-continue-source-address { endpoint -- addr }
     endpoint source-address @ endpoint processed-bytes @ +
   ;
 
   \ Calculate next packet size for multipacket transfers
-  : usb-get-next-packet-size-to-host { endpoint -- }
+  : usb-get-next-packet-size-to-host { endpoint -- bytes }
     \ check against negative values
     endpoint pending-bytes @ endpoint max-packet-size @ min 0 max
   ;
@@ -918,7 +937,7 @@ begin-module usb-core
   \ ------------------------------------------------------------------
 
   \ Return USB device address as previously set by host, or 0 if not set
-  : usb-get-device-address ( -- )
+  : usb-get-device-address ( -- address )
     USB_DEVICE_ADDRESS @ $7F and
   ;
 
