@@ -18,7 +18,7 @@
 \ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 \ SOFTWARE.
 
-\ Bring zeptoIPv4 up over the USB CDC-NCM link.  This is the counterpart of
+\ Bring zeptoIPv4 up over the USB CDC-NCM link. This is the counterpart of
 \ net_tools/pico_w_ipv4_base_no_handler.fs, and exposes the same two names,
 \ my-interface and the net object, so a tool written against the pico_w
 \ files needs only its imports changed.
@@ -26,10 +26,10 @@
 \ init-usb-ncm-net builds the interface without the endpoint process, which
 \ is what net-http needs: its server tasks wait on endpoints themselves,
 \ and the endpoint process would take ready endpoints off the queue before
-\ they ever saw them.  Code that registers an endpoint handler instead
+\ they ever saw them. Code that registers an endpoint handler instead
 \ wants init-usb-ncm-net-with-handler, which is the equivalent of
 \ pico_w_ipv4_base.fs, followed by set-static-ipv4 or discover-dhcp-ipv4 to
-\ take an address.  init-static-ipv4 and init-dhcp-ipv4 below are those two
+\ take an address. init-static-ipv4 and init-dhcp-ipv4 below are those two
 \ pairs for the no-handler case, which is the one this fork has tested.
 \
 \ Load extra/rp_common/usb_ncm_net_ipv4_all.fs first, then one of:
@@ -42,10 +42,10 @@
 \
 \   usb-ncm-net::init-dhcp-ipv4
 \
-\ A USB device does not serve DHCP; only a host should.  So unless the host
+\ A USB device does not serve DHCP; only a host should. So unless the host
 \ is running a DHCP server on this link, of its own accord or through
 \ internet connection sharing, configure both ends by hand with
-\ init-static-ipv4.  The gateway and DNS addresses in that case are
+\ init-static-ipv4. The gateway and DNS addresses in that case are
 \ whatever the host offers, or the host's own address on this link if it is
 \ routing for you.
 
@@ -77,13 +77,12 @@ begin-module usb-ncm-net
   \ load and on every reboot after that
   : init-net-up-flag ( -- ) false net-up? ! ;
   initializer init-net-up-flag
-  init-net-up-flag
 
-  \ Raised when the interface has already been built.  Building it again
+  \ Raised when the interface has already been built. Building it again
   \ calls init-object on it, which resets its endpoint array: any server
   \ task still waiting on an endpoint is left holding one that no longer
   \ exists, and the endpoints it had look free while nothing listens on
-  \ them.  Refusing is better than failing quietly an hour later.
+  \ them. Refusing is better than failing quietly an hour later.
   : x-usb-ncm-net-already-up ( -- )
     ." USB NCM network already up; reboot to rebuild it" cr
   ;
@@ -106,7 +105,7 @@ begin-module usb-ncm-net
     cr
   ;
 
-  \ Report the state of the link itself.  Both MAC addresses come from
+  \ Report the state of the link itself. Both MAC addresses come from
   \ usb-ncm-frame-status, the device's and the host's being different.
   : print-link-status ( -- )
     cr ." network up: " net-up? @ if ." yes" else ." no" then cr
@@ -115,7 +114,7 @@ begin-module usb-ncm-net
   ;
 
   \ Build the interface and start the stack's processes, without taking an
-  \ address.  init-xt is the interface initializer to use, which decides
+  \ address. init-xt is the interface initializer to use, which decides
   \ whether the endpoint process is started alongside the frame process.
   : init-usb-ncm-net-with { init-xt -- }
     net-up? @ triggers x-usb-ncm-net-already-up
@@ -127,12 +126,12 @@ begin-module usb-ncm-net
   ;
 
   \ Build the interface without the endpoint process, which is what
-  \ net-http needs.  Its server tasks call wait-ready-endpoint themselves,
+  \ net-http needs. Its server tasks call wait-ready-endpoint themselves,
   \ and the endpoint process takes ready endpoints off the queue with
   \ get-ready-endpoint before those tasks ever see endpoint-enqueued? go
   \ true: the connection is accepted, reaches TCP_ESTABLISHED and is never
-  \ served, while the server task parks indefinitely.  http_server.fs says
-  \ as much at the top, requiring the no-handler base.  DHCP is unaffected,
+  \ served, while the server task parks indefinitely. http_server.fs says
+  \ as much at the top, requiring the no-handler base. DHCP is unaffected,
   \ being handled in frame-process rather than through an endpoint.
   : init-usb-ncm-net ( -- )
     ['] init-net-no-handler init-usb-ncm-net-with
@@ -153,7 +152,7 @@ begin-module usb-ncm-net
     print-ipv4-config
   ;
 
-  \ Ask the host for an address on an interface that is already up.  This
+  \ Ask the host for an address on an interface that is already up. This
   \ needs the host to be running a DHCP server on this link; with nothing
   \ answering, discover-ipv4-addr takes dhcp-sema with no timeout and so
   \ blocks here rather than failing.

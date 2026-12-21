@@ -166,21 +166,26 @@ begin-module net-http-files
     ." <head><title>" path type ." </title></head>" cr
     ." <body>" cr
     ." <h1>" path type ." </h1>" cr
-    ." <ul>" cr00
+    ." <ul>" cr
     [: { dir }
-      begin file-name-buf max-file-name-len dir-entry dir read-dir-name while
-        dir-entry entry-file? if
-          .\" <li><a href=\"" file-name-buf max-file-name-len type .\" \">"
-          file-name-buf max-file-name-len type ." </li>"
-          cr
-        else
-          dir-entry entry-dir? if
-            .\" <li><a href=\"" file-name-buf max-file-name-len type .\" /\">"
-            file-name-buf max-file-name-len type ." /</li>"
+      begin
+        file-name-buf max-file-name-len dir-entry dir read-dir-name
+        { D: name read? }
+        read? if
+          dir-entry entry-file? if
+            .\" <li><a href=\"" name type .\" \">" name type ." </li>"
             cr
+          else
+            dir-entry entry-dir? if
+              .\" <li><a href=\"" name type .\" /\">" name type ." /</li>"
+              cr
+            then
           then
+          false
+        else
+          true
         then
-      repeat
+      until
     ;] try if drop then
     ." </ul>" cr
     ." </body>" cr

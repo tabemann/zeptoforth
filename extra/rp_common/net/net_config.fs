@@ -52,7 +52,7 @@ begin-module net-config
   fragment-buf-size 8 align 8 / constant max-fragment-units
 
   \ Maximum endpoint count
-  4 constant max-endpoints
+  8 constant max-endpoints
 
   \ Maximum number of addresses to map
   16 constant max-addresses

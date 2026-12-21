@@ -1,4 +1,5 @@
 \ Copyright (c) 2026 Serialcomms (GitHub)
+\ Copyright (c) 2026 Travis Bemann
 \
 \ Permission is hereby granted, free of charge, to any person obtaining a copy
 \ of this software and associated documentation files (the "Software"), to deal
@@ -18,40 +19,20 @@
 \ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 \ SOFTWARE.
 
-\ Serve HTTP over the USB CDC-NCM link.
+\ zeptoIPv6 over the USB CDC-NCM link.  Load this on a build whose image
+\ includes the USB stack; the NCM class driver is part of that image.
 \
-\ net_tools/http_server.fs needs nothing added for this: it takes a port
-\ and an interface and is the same code whichever device carries the
-\ frames.  All this file does is point it at the NCM interface and register
-\ the sample handler that comes with it.
-\
-\ After bringing the link up with usb-ncm-net::init-static-ipv4 or
-\ usb-ncm-net::init-dhcp-ipv4:
-\
-\   usb-ncm-http::start-http-server
-\
-\ Then from the host, against the address the board reported:
-\
-\   http://<address>/time
+\ usb_ncm_ipv6_base.fs is included so that the interface and the words
+\ that bring it up, usb-ncm-net::init-dhcp-ipv6 and init-static-ipv6, are
+\ compiled to flash with the rest and are there after a reboot.
 
-begin-module usb-ncm-http
+compile-to-flash
 
-  net-http import
-  net-http-time import
-  usb-ncm-net import
+marker erase-net
 
-  begin-module usb-ncm-http-internal
+#include extra/rp_common/usb_ncm/usb_ncm_all.fs
+#include extra/rp_common/net/net_ipv6_all.fs
+#include extra/rp_common/simple_usb_ncm_net_ipv6.fs
+#include extra/rp_common/net_tools/usb_ncm_ipv6_base.fs
 
-    \ The port served
-    80 constant server-port
-
-  end-module> import
-
-  \ Serve HTTP on the NCM interface
-  : start-http-server ( -- )
-    init-time
-    server-port my-interface @ start-server
-    cr ." HTTP server listening on port " server-port . cr
-  ;
-
-end-module
+compile-to-ram
