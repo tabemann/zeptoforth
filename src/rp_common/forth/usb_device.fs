@@ -29,7 +29,12 @@
 \ file; whatever it leaves undefined takes the default below, which is the
 \ console and mass storage, as the builds have always been.  Then at every
 \ boot the dictionary is searched for use-usb-cdc?, use-usb-msc? and
-\ use-usb-ncm?, so the selection can be changed without rebuilding:
+\ use-usb-ncm?, so the selection can be changed without rebuilding.
+\ usb-cdc!, usb-msc! and usb-ncm! below compile and flush such a constant:
+\
+\   true usb-device::usb-ncm!
+\
+\ which is the same as
 \
 \   compile-to-flash
 \   true constant use-usb-ncm?
@@ -47,10 +52,13 @@
 \ the newest definition decides whatever the search order or the
 \ mini-dictionary holds, and the boot names differ from the build names,
 \ so a name not found means the build's default.  usb-classes below
-\ prints what the running boot selected.  Two guards apply at boot: a
+\ prints what the running boot selected.  One guard applies at boot: a
 \ build whose console is USB keeps CDC whatever the flags say, because
-\ losing it would take the console too, and a selection with nothing in
-\ it falls back to the build's defaults.
+\ losing it would take the console too.
+\
+\ Each class is selected on its own, and none is a valid selection: the
+\ controller is then set up but the device is not attached to the bus
+\ (usb_classes.fs), so the host sees nothing until a class is enabled.
 \
 \ Interface numbers are allocated at boot, in order, to the classes that
 \ are present, so leaving one out renumbers those after it rather than
@@ -78,11 +86,6 @@ defined? usb-ncm? not [if] false constant usb-ncm? [then]
 
 usb-console? usb-cdc? not and [if]
   ." 'usb-cdc?' must be true to carry a USB console" cr
-  1+
-[then]
-
-usb-cdc? usb-msc? or usb-ncm? or not [if]
-  ." at least one USB class must be selected" cr
   1+
 [then]
 
@@ -138,21 +141,38 @@ begin-module usb-device
     flash-latest find-all-dict ?dup if >xt execute else default then
   ;
 
-  \ Read the class flags, with the two guards the header describes: a USB
-  \ console keeps CDC, and an empty selection becomes the build's own.
+  \ Compile a class flag to flash as a constant, whatever is being
+  \ compiled to at the time, and flush it, for the next boot to find
+  : set-class-flag ( flag addr bytes -- )
+    compiling-to-flash? { was-flash? }
+    get-current { old-current }
+    rot 0<> -rot
+    compile-to-flash
+    forth set-current
+    internal::constant-with-name
+    old-current set-current
+    was-flash? not if compile-to-ram then
+    commit-flash
+  ;
+
+  \ Select or deselect a class from the next boot on
+  : usb-cdc! ( flag -- ) s" use-usb-cdc?" set-class-flag ;
+  : usb-msc! ( flag -- ) s" use-usb-msc?" set-class-flag ;
+  : usb-ncm! ( flag -- ) s" use-usb-ncm?" set-class-flag ;
+
+  \ Read the class flags.  A USB console keeps CDC.
   : read-usb-class-flags ( -- )
     s" use-usb-cdc?" usb-cdc? find-flag usb-console? or usb-cdc-enabled? !
     s" use-usb-msc?" usb-msc? find-flag usb-msc-enabled? !
     s" use-usb-ncm?" usb-ncm? find-flag usb-ncm-enabled? !
-    usb-cdc-enabled? @ usb-msc-enabled? @ or usb-ncm-enabled? @ or not if
-      usb-cdc? usb-cdc-enabled? !
-      usb-msc? usb-msc-enabled? !
-      usb-ncm? usb-ncm-enabled? !
-    then
   ;
 
-  \ The classes this boot actually selected: what init-usb read, after
-  \ the two guards.
+  \ Whether this boot selected any class
+  : usb-any-class? ( -- flag )
+    usb-cdc-enabled? @ usb-msc-enabled? @ or usb-ncm-enabled? @ or
+  ;
+
+  \ The classes this boot actually selected: what init-usb read.
   : usb-classes ( -- )
     ." cdc: " usb-cdc-enabled? @ if ." yes" else ." no" then
     ."   msc: " usb-msc-enabled? @ if ." yes" else ." no" then

@@ -31,7 +31,7 @@
 
 \ The console's public flag lives in the usb module, where it is
 \ documented (docs/words/console.md); the module is created here, owned
-\ by the console class, and usb.fs continues it.
+\ by the console class, and usb_classes.fs continues it.
 begin-module usb
 
   \ Are USB console special characters enabled?
