@@ -67,6 +67,26 @@ begin-module block
     
     \ Saved sector for relocation
     variable saved-sector
+
+    \ How many recently used sectors to try before scanning for a block
+    \
+    \ Blocks are written in order, so consecutive ids were written together
+    \ and very likely sit in the same sector: trying that sector first turns
+    \ a scan of every sector into a scan of one.  One slot is not enough,
+    \ because a filesystem read alternates between regions - file data, the
+    \ FAT, a directory - and each kind lives in a different sector, so each
+    \ access evicts the sector the next one wants.  Measured opening a file
+    \ twice in a row with one slot: 23 ms when the hint held a data sector,
+    \ 7 ms when the previous open had left it holding the directory's.
+    \
+    \ A hit costs one sector's worth of block headers.  A miss costs that
+    \ for each slot before the full search runs as before, which against a
+    \ scan of every sector is a rounding error.
+    4 constant found-sector-count
+
+    \ The sectors that satisfied recent lookups, most recent first, each
+    \ -1 for none
+    found-sector-count cells buffer: found-sectors
     
     \ Get the sector index of an address
     : sector-index ( addr -- index ) qspi-base - sector-size / ;
@@ -149,11 +169,48 @@ begin-module block
       2drop 0
     ;
 
+    \ Clear the remembered sectors
+    : init-found-sectors ( -- )
+      found-sector-count 0 ?do -1 i cells found-sectors + ! loop
+    ;
+
+    \ Look for a block in the sectors recent lookups came from
+    : find-block-in-found-sectors ( id -- addr|0 )
+      found-sector-count 0 ?do
+	i cells found-sectors + @ dup -1 <> if
+	  over swap find-sector-block ?dup if nip unloop exit then
+	else
+	  drop
+	then
+      loop
+      drop 0
+    ;
+
+    \ Move the remembered sectors down one, discarding the oldest
+    : shift-found-sectors ( -- )
+      found-sector-count 1- 0 ?do
+	found-sector-count 2 - i -
+	dup cells found-sectors + @
+	swap 1+ cells found-sectors + !
+      loop
+    ;
+
+    \ Remember the sector a block was found in, as the most recent
+    : remember-found-sector ( sector -- )
+      dup found-sectors @ = if drop exit then
+      shift-found-sectors
+      found-sectors !
+    ;
+
     \ Find a block by block id, or return 0 if none is found
     : find-block ( id -- addr|0 )
+      dup find-block-in-found-sectors ?dup if nip exit then
       0 begin
 	next-new-sector dup -1 <> if
-	  2dup find-sector-block ?dup if nip nip true else
+	  2dup find-sector-block ?dup if
+	    over remember-found-sector
+	    nip nip true
+	  else
 	    1+ false
 	  then
 	else
@@ -430,6 +487,7 @@ begin-module block
   
   \ Initialize blocks
   : init-block ( -- )
+    init-found-sectors
     discover-free-count discover-old-count find-saved-sector
   ;
 
