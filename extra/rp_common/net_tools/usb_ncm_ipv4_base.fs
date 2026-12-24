@@ -38,9 +38,12 @@
 \   255 255 255 0 net-misc::make-ipv4-addr
 \   192 168 7 2 net-misc::make-ipv4-addr
 \   192 168 7 2 net-misc::make-ipv4-addr
-\   usb-ncm-net::init-static-ipv4
+\   "your-hostname.local" usb-ncm-net::init-static-ipv4
 \
-\   usb-ncm-net::init-dhcp-ipv4
+\   "your-hostname.local" usb-ncm-net::init-dhcp-ipv4
+\
+\ where you put your multicast DNS hostname in the *.local domain in the place
+\ of your-hostname.local
 \
 \ A USB device does not serve DHCP; only a host should. So unless the host
 \ is running a DHCP server on this link, of its own accord or through
@@ -163,16 +166,23 @@ begin-module usb-ncm-net
     print-ipv4-config
   ;
 
+  \ Initialize multicast DNS
+  : init-mdns ( D: hostname -- )
+    true my-interface @ mdns-enabled! my-interface @ mdns-hostname!
+  ;
+
   \ Bring the interface up with addresses set by hand
-  : init-static-ipv4 { ipv4 netmask gateway dns -- }
+  : init-static-ipv4 { ipv4 netmask gateway dns D: hostname -- }
     init-usb-ncm-net
     ipv4 netmask gateway dns set-static-ipv4
+    hostname init-mdns
   ;
 
   \ Bring the interface up and ask the host for an address
-  : init-dhcp-ipv4 ( -- )
+  : init-dhcp-ipv4 { D: hostname -- }
     init-usb-ncm-net
     discover-dhcp-ipv4
+    hostname init-mdns
   ;
-
+  
 end-module

@@ -35,7 +35,10 @@
 \
 \ Load extra/rp_common/usb_ncm_net_ipv6_all.fs first, then:
 \
-\   usb-ncm-net::init-dhcp-ipv6
+\   "your-hostname.local" usb-ncm-net::init-ipv6
+\
+\ where you put your multicast DNS hostname in the *.local domain in the place
+\ of your-hostname.local
 
 begin-module usb-ncm-net
 
@@ -176,10 +179,16 @@ begin-module usb-ncm-net
   \   ipv6 netmask gateway dns set-static-ipv6
   \ ;
 
+  \ Initialize multicast DNS
+  : init-mdns ( D: hostname -- )
+    true my-interface @ mdns-enabled! my-interface @ mdns-hostname!
+  ;
+
   \ Bring the interface up and ask the host for an address
-  : init-ipv6 ( -- )
+  : init-ipv6 { D: hostname -- }
     init-usb-ncm-net
     discover-ipv6
+    hostname init-mdns
   ;
 
 end-module

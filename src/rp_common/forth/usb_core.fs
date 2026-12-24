@@ -1201,9 +1201,9 @@ begin-module usb-core
   \ ignored rather than stalled, which is the long-standing behaviour here.
   : usb-setup-type-class ( -- )
     usb-setup setup-direction? c@ if
-      dispatch-class-request-to-host drop
+      dispatch-class-request-to-host not if usb-stall-ep0-respond-to-host then
     else
-      dispatch-class-request-to-pico drop
+      dispatch-class-request-to-pico not if usb-stall-ep0-request-to-pico then
     then
   ;
 
@@ -1324,21 +1324,25 @@ begin-module usb-core
     cells ep-to-pico-handlers + @ ?execute
   ;
 
+  \ Class endpoint priorities
+  create usb-buffer-status-priorities
+  3 c, 1 c, 4 c, 2 c, 5 c,
+  here constant usb-buffer-status-priorities-end
+
   \ USB buffer completion handler distribution for the class endpoints.
   \ In USB_BUFFER_STATUS, bit 2n is endpoint n to host and bit 2n+1 is
   \ endpoint n to Pico, so endpoint 1 upwards starts two bits in.
   : usb-buffer-status-function-endpoints ( -- )
     \ clear all buffer status IRQ in advance for any read-blocking Linux
     \ clients (e.g. Minicom)
-    USB_BUFFER_STATUS @ dup { buffer-status } USB_BUFFER_STATUS !
-    buffer-status 2 rshift { pending }
-    1 { ep-number }
-    begin pending while
-      pending 1 and if ep-number dispatch-ep-to-host then
-      pending 2 and if ep-number dispatch-ep-to-pico then
-      pending 2 rshift to pending
-      ep-number 1+ to ep-number
-    repeat
+    usb-buffer-status-priorities-end usb-buffer-status-priorities do
+      USB_BUFFER_STATUS @ dup 0= if drop unloop exit then
+      i c@ dup { ep-number }
+      1 lshift rshift 3 and { pending' }
+      pending' 1 and if ep-number dispatch-ep-to-host then
+      pending' 2 and if ep-number dispatch-ep-to-pico then
+      pending' ep-number 1 lshift lshift USB_BUFFER_STATUS !
+    loop
   ;
 
   \ USB buffer completion handler routing
