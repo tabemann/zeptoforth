@@ -50,6 +50,9 @@ begin-module usb-class-cdc
   \ Endpoint and interface allocation
   \ ------------------------------------------------------------------
 
+  \ CDC class driver
+  variable cdc-class-driver
+  
   \ Console data endpoint number (bulk, IN and OUT)
   1 constant cdc-data-ep
 
@@ -181,6 +184,7 @@ begin-module usb-class-cdc
 
   \ Inform host of Pico's line signal state (send line state notification)
   : usb-send-line-state-notification ( -- )
+    1000. timer::delay-us \ This is a hack
     true EP3-to-Host endpoint-busy? !
     false line-notification-complete? !
     0 line-state-notification dce-signals !
@@ -191,30 +195,36 @@ begin-module usb-class-cdc
     usb-start-transfer-to-host
   ;
 
+  \ Attempt to send line state notification
+  : usb-try-send-line-state-notification ( -- )
+    usb-device-configured? @ usb-device-connected? @ and if
+      usb-send-line-state-notification
+    else
+      ['] usb-send-line-state-notification
+      cdc-class-driver class-configured-connected-hook !
+    then
+  ;
+
   \ Tell host client that Pico is online (useful to some clients)
   : usb-set-modem-online ( -- )
-    usb-device-configured? @ usb-device-connected? @ and if
-      \ data carrier detected
-      true DCD? !
-      \ data set (modem) ready
-      true DSR? !
-      \ Ring Indicate off
-      false RING? !
-      usb-send-line-state-notification
-    then
+    \ data carrier detected
+    true DCD? !
+    \ data set (modem) ready
+    true DSR? !
+    \ Ring Indicate off
+    false RING? !
+    usb-try-send-line-state-notification
   ;
 
   \ Tell host client that Pico is offline (useful to some clients)
   : usb-set-modem-offline ( -- )
-    usb-device-configured? @ usb-device-connected? @ and if
-      \ data carrier lost
-      false DCD? !
-      \ data set (modem) not ready
-      false DSR? !
-      \ Ring Indicate off
-      false RING? !
-      usb-send-line-state-notification
-    then
+    \ data carrier lost
+    false DCD? !
+    \ data set (modem) not ready
+    false DSR? !
+    \ Ring Indicate off
+    false RING? !
+    usb-try-send-line-state-notification
   ;
 
   \ Get DTR (Data Terminal Ready) signal setting from host client
@@ -456,12 +466,14 @@ begin-module usb-class-cdc
   \ class-set-interface-hook; the core handles SET_INTERFACE for it.
   : register-cdc-class { first-interface -- }
     register-usb-class { driver }
+    driver cdc-class-driver !
     first-interface cdc-interface-count driver class-interfaces!
     ['] init-cdc             driver class-init-hook !
     ['] configure-cdc        driver class-configured-hook !
     ['] detach-cdc           driver class-detach-hook !
     ['] cdc-request-to-host  driver class-request-to-host-hook !
     ['] cdc-request-to-pico  driver class-request-to-pico-hook !
+    0                        driver class-configured-connected-hook !
     ['] ep1-handler-to-host  cdc-data-ep   register-ep-to-host
     ['] ep1-handler-to-pico  cdc-data-ep   register-ep-to-pico
     ['] ep3-handler-to-host  cdc-notify-ep register-ep-to-host

@@ -264,6 +264,8 @@ begin-module usb-core
     \ only alternate setting 0 is accepted, which is all a class whose
     \ interfaces have a single setting needs.
     field: class-set-interface-hook
+    \ Deferred device configured/connected hook
+    field: class-configured-connected-hook
   end-structure
 
   \ The registered class drivers
@@ -1063,6 +1065,17 @@ begin-module usb-core
     1 usb-device-confignum usb-start-control-transfer-to-host
   ;
 
+  \ Trigger deferred device configured/connected hooks if applicable
+  : usb-trigger-configured-connected-hooks ( -- )
+    usb-device-configured? @ usb-device-connected? @ and if
+      usb-class-count @ 0 ?do
+        i usb-class-driver@ class-configured-connected-hook @ ?dup if
+          0 i usb-class-driver@ class-configured-connected-hook ! execute
+        then
+      loop
+    then
+  ;
+
   \ Set device configuration when instructed to by host
   : usb-set-device-configuration ( -- )
     usb-ack-control-out-request
@@ -1071,6 +1084,7 @@ begin-module usb-core
     \ device not ready to use until this point reached
     true usb-device-configured? !
     1 usb-device-confignum !
+    usb-trigger-configured-connected-hooks
   ;
 
   \ Host selected an alternate setting for an interface.  A class whose
@@ -1364,6 +1378,7 @@ begin-module usb-core
     then
     \ write to clear
     USB_SIE_STATUS_DEVICE_CONNECTED USB_SIE_STATUS bis!
+    usb-trigger-configured-connected-hooks
   ;
 
   \ General USB hardware interrupt handler

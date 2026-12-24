@@ -1441,6 +1441,7 @@ begin-module usb-class-ncm
     ['] ncm-request-to-host  driver class-request-to-host-hook !
     ['] ncm-request-to-pico  driver class-request-to-pico-hook !
     ['] ncm-set-interface    driver class-set-interface-hook !
+    0                        driver class-configured-connected-hook !
     ['] ep2-handler-to-host  ncm-data-ep   register-ep-to-host
     ['] ep2-handler-to-pico  ncm-data-ep   register-ep-to-pico
     ['] ep5-handler-to-host  ncm-notify-ep register-ep-to-host

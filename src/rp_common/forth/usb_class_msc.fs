@@ -1364,6 +1364,7 @@ begin-module usb-class-msc
     ['] detach-msc           driver class-detach-hook !
     ['] msc-request-to-host  driver class-request-to-host-hook !
     ['] msc-request-to-pico  driver class-request-to-pico-hook !
+    0                        driver class-configured-connected-hook !
     ['] ep4-notify-to-host  msc-data-ep register-ep-to-host
     ['] ep4-notify-to-pico  msc-data-ep register-ep-to-pico
   ;
