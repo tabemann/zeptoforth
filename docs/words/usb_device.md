@@ -74,7 +74,7 @@ a class from the next boot on. To turn NCM on:
 
 ```
 true usb-device::usb-ncm!
-usb-core::usb-detach-reboot
+reboot
 ```
 
 `false` turns a class off again. The selection can be changed any number

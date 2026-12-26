@@ -1,4 +1,4 @@
-\ Copyright (c) 2023-2025 Travis Bemann
+\ Copyright (c) 2023-2026 Travis Bemann
 \ Copyright (c) 2024-2026 Serialcomms (GitHub)
 \ Copyright (c) 2025 Paul Koning
 \ Copyright (c) 2026 Yaroslav Salnikov
@@ -281,6 +281,9 @@ begin-module usb-core
   \ Each interface's currently selected alternate setting
   max-usb-interfaces buffer: usb-interface-alts
 
+  \ Whether to do a detach-reboot
+  variable do-usb-detach-reboot?
+
   \ Address of the class driver at an index
   : usb-class-driver@ ( index -- driver )
     usb-class-driver * usb-class-drivers +
@@ -342,32 +345,30 @@ begin-module usb-core
     interface driver class-first-interface @ driver class-interface-count @ +
     < and
   ;
-
+  
   \ The class driver owning an interface number, or zero if none does
   : usb-class-for-interface { interface -- driver | 0 }
-    0 0 { found driver }
     usb-class-count @ 0 ?do
-      found 0= if
-        i usb-class-driver@ to driver
-        interface driver class-owns-interface? if driver to found then
+      interface i usb-class-driver@ tuck class-owns-interface? if
+        unloop exit
+      else
+        drop
       then
     loop
-    found
+    0
   ;
 
   \ Ask the interface's owning class driver to select an alternate setting
   : usb-select-interface-alt { alt-setting interface -- accepted? }
-    false 0 { accepted? hook }
-    interface usb-class-for-interface { driver }
-    driver if
-      driver class-set-interface-hook @ to hook
-      hook if
-        alt-setting interface hook execute to accepted?
+    interface usb-class-for-interface ?dup if
+      class-set-interface-hook @ ?dup if
+        alt-setting interface rot execute
       else
-        alt-setting 0= to accepted?
+        alt-setting 0=
       then
+    else
+      false
     then
-    accepted?
   ;
 
   \ Register an endpoint-to-host buffer completion handler
@@ -970,9 +971,10 @@ begin-module usb-core
 
   \ Set USB hardware device address as instructed by host
   : usb-set-device-address ( -- )
+    usb-setup setup-value h@ { addr }
     usb-ack-control-out-request
     1000. timer::delay-us
-    usb-setup setup-value h@ USB_DEVICE_ADDRESS !
+    addr USB_DEVICE_ADDRESS !
   ;
 
   \ Stall incoming request we cannot process
@@ -1145,47 +1147,29 @@ begin-module usb-core
   \ ------------------------------------------------------------------
 
   \ Run one class driver's to-host class request hook
-  : try-class-request-to-host { driver -- handled? }
-    false 0 { handled? hook }
-    driver if
-      driver class-request-to-host-hook @ to hook
-      hook if hook execute to handled? then
-    then
-    handled?
+  : try-class-request-to-host ( driver -- handled? )
+    ?dup if class-request-to-host-hook @ ?dup if execute exit then then false
   ;
 
   \ Run one class driver's to-Pico class request hook
-  : try-class-request-to-pico { driver -- handled? }
-    false 0 { handled? hook }
-    driver if
-      driver class-request-to-pico-hook @ to hook
-      hook if hook execute to handled? then
-    then
-    handled?
+  : try-class-request-to-pico ( driver -- handled? )
+    ?dup if class-request-to-pico-hook @ ?dup if execute exit then then false
   ;
 
   \ Offer a to-host class request to each class driver until one takes it
   : offer-class-request-to-host ( -- handled? )
-    false 0 { handled? driver }
     usb-class-count @ 0 ?do
-      handled? not if
-        i usb-class-driver@ to driver
-        driver try-class-request-to-host to handled?
-      then
+      i usb-class-driver@ try-class-request-to-host if true unloop exit then
     loop
-    handled?
+    false
   ;
 
   \ Offer a to-Pico class request to each class driver until one takes it
   : offer-class-request-to-pico ( -- handled? )
-    false 0 { handled? driver }
     usb-class-count @ 0 ?do
-      handled? not if
-        i usb-class-driver@ to driver
-        driver try-class-request-to-pico to handled?
-      then
+      i usb-class-driver@ try-class-request-to-pico if true unloop exit then
     loop
-    handled?
+    false
   ;
 
   \ The class driver the host addressed, where it named an interface in
@@ -1227,25 +1211,27 @@ begin-module usb-core
 
   \ Prepare setup packet once here for use by subsequent handlers
   : usb-prepare-setup-packet ( -- )
-    USB_SETUP_PACKET 0 + c@ $80 and usb-setup setup-direction? c!
-    USB_SETUP_PACKET 0 + c@ $1f and usb-setup setup-recipient c!
-    USB_SETUP_PACKET 0 + c@ $60 and usb-setup setup-request-type c!
-    USB_SETUP_PACKET 1 + c@ usb-setup setup-request c!
-    USB_SETUP_PACKET 2 + c@ usb-setup setup-descriptor-index c!
-    USB_SETUP_PACKET 3 + c@ usb-setup setup-descriptor-type c!
-    USB_SETUP_PACKET 2 + h@ usb-setup setup-value h!
-    USB_SETUP_PACKET 4 + h@ usb-setup setup-index h!
-    USB_SETUP_PACKET 6 + h@ usb-setup setup-length h!
+    USB_SETUP_PACKET c@ dup $80 and [ usb-setup setup-direction? ] literal c!
+    dup $1f and [ usb-setup setup-recipient ] literal c!
+    $60 and [ usb-setup setup-request-type ] literal c!
+    [ USB_SETUP_PACKET 1 + ] literal c@ [ usb-setup setup-request ] literal c!
+    [ USB_SETUP_PACKET 2 + ] literal c@
+    [ usb-setup setup-descriptor-index ] literal c!
+    [ USB_SETUP_PACKET 3 + ] literal c@
+    [ usb-setup setup-descriptor-type ] literal c!
+    [ USB_SETUP_PACKET 2 + ] literal h@ [ usb-setup setup-value ] literal h!
+    [ USB_SETUP_PACKET 4 + ] literal h@ [ usb-setup setup-index ] literal h!
+    [ USB_SETUP_PACKET 6 + ] literal h@ [ usb-setup setup-length ] literal h!
   ;
 
   \ USB setup packet buffer preparation
   : usb-prepare-setup-direction ( -- )
     usb-setup setup-direction? c@ if
-      USB_BUF_CTRL_AVAIL  EP0-to-Host buffer-control @ bis!
-      USB_BUF_CTRL_AVAIL  EP0-to-Pico buffer-control @ bic!
+      USB_BUF_CTRL_AVAIL [ EP0-to-Host buffer-control ] literal @ bis!
+      USB_BUF_CTRL_AVAIL [ EP0-to-Pico buffer-control ] literal @ bic!
     else
-      USB_BUF_CTRL_AVAIL  EP0-to-Host buffer-control @ bic!
-      USB_BUF_CTRL_AVAIL  EP0-to-Pico buffer-control @ bis!
+      USB_BUF_CTRL_AVAIL [ EP0-to-Host buffer-control ] literal @ bic!
+      USB_BUF_CTRL_AVAIL [ EP0-to-Pico buffer-control ] literal @ bis!
     then
   ;
 
@@ -1254,12 +1240,12 @@ begin-module usb-core
     USB_SIE_STATUS_SETUP_REC USB_SIE_STATUS !
     usb-prepare-setup-packet
     usb-prepare-setup-direction
-    USB_BUF_CTRL_DATA1_PID EP0-to-Host next-pid !
-    USB_BUF_CTRL_DATA1_PID EP0-to-Pico next-pid !
+    USB_BUF_CTRL_DATA1_PID [ EP0-to-Host next-pid ] literal !
+    USB_BUF_CTRL_DATA1_PID [ EP0-to-Pico next-pid ] literal !
 
-    usb-setup setup-request-type c@  case
-      USB_REQUEST_TYPE_STANDARD of usb-setup-type-standard endof
+    usb-setup setup-request-type c@ case
       USB_REQUEST_TYPE_CLASS of usb-setup-type-class endof
+      USB_REQUEST_TYPE_STANDARD of usb-setup-type-standard endof
       usb-stall-ep0-respond-to-host
     endcase
   ;
@@ -1469,6 +1455,7 @@ begin-module usb-core
     reboot-hook @ saved-reboot-hook !
     [:
       saved-reboot-hook @ ?execute
+      do-usb-detach-reboot? @ if usb-orderly-detach then
       detach-usb-classes
       false usb-device-connected? !
       false usb-device-configured? !
@@ -1505,6 +1492,7 @@ begin-module usb-core
   \ Initialize the USB core and every registered class driver.  Class
   \ drivers and descriptors must already be registered.
   : init-usb-core ( -- )
+    false do-usb-detach-reboot? !
     reset-usb-hardware
     generate-usb-serial
     usb-init-setup-packet

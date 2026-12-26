@@ -184,7 +184,6 @@ begin-module usb-class-cdc
 
   \ Inform host of Pico's line signal state (send line state notification)
   : usb-send-line-state-notification ( -- )
-    1000. timer::delay-us \ This is a hack
     true EP3-to-Host endpoint-busy? !
     false line-notification-complete? !
     0 line-state-notification dce-signals !
@@ -265,11 +264,11 @@ begin-module usb-class-cdc
   \ DTE signals from host terminal client (zeptocomjs, Minicom, PuTTY, tio
   \ et al)
   : usb-class-set-line-control ( -- )
-    usb-ack-control-out-request
     usb-setup setup-value h@ { DTE_SIGNALS }
+    usb-ack-control-out-request
     100000. timer::delay-us \ allow hosts and clients time to settle
-    DTE_SIGNALS BITMAP_DTR and if true DTR? ! else false DTR? ! then
-    DTE_SIGNALS BITMAP_RTS and if true RTS? ! else false RTS? ! then
+    DTE_SIGNALS BITMAP_DTR and 0<> DTR? !
+    DTE_SIGNALS BITMAP_RTS and 0<> RTS? !
 
     \ some hosts/clients may not ack line notification until they have set DTR
     \ & RTS
@@ -422,7 +421,7 @@ begin-module usb-class-cdc
     \ Endpoint Descriptor: notification In
     5 begin-desc cdc-notify-ep-in desc-c, $03 desc-c,
       cdc-notify-packet-size desc-c, $00 desc-c,
-      $FF desc-c, end-desc
+      $1F ( $FF ) desc-c, end-desc
     \ CDC Data Class Interface Descriptor: CDC Data
     4 begin-desc data-interface desc-c, $00 desc-c, $02 desc-c, $0A desc-c,
       $00 desc-c, $00 desc-c, $00 desc-c, end-desc

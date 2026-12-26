@@ -1,4 +1,4 @@
-\ Copyright (c) 2023-2025 Travis Bemann
+\ Copyright (c) 2023-2026 Travis Bemann
 \ Copyright (c) 2024-2026 Serialcomms (GitHub)
 \ Copyright (c) 2025 Paul Koning
 \ Copyright (c) 2026 Yaroslav Salnikov
@@ -153,6 +153,7 @@ begin-module usb-device
     old-current set-current
     was-flash? not if compile-to-ram then
     commit-flash
+    true do-usb-detach-reboot? !
   ;
 
   \ Select or deselect a class from the next boot on
