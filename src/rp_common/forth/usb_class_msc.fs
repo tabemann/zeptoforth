@@ -1,4 +1,4 @@
-\ Copyright (c) 2023-2025 Travis Bemann
+\ Copyright (c) 2023-2026 Travis Bemann
 \ Copyright (c) 2024-2026 Serialcomms (GitHub)
 \ Copyright (c) 2025 Paul Koning
 \ Copyright (c) 2026 Yaroslav Salnikov
@@ -99,13 +99,16 @@ begin-module usb-class-msc
   \ once no command is in hand
   variable eject-request?
 
+  \ Whether a read has first been started
+  variable read-first-started?
+
   \ Priority of the class task.  Above the default of 0, so that a
   \ completion is acted on ahead of the console and network tasks: every
   \ command and every block of a READ waits on this task being scheduled.
   \ It blocks between completions, so the others run then; a write-back
   \ to flash does hold them off for as long as it takes.  On a board with
   \ nothing else running, 0 and 1 measured the same.
-  1 constant msc-task-priority
+  0 ( 1 ) constant msc-task-priority
 
   variable LUNS
   variable CBW-phase
@@ -623,9 +626,9 @@ begin-module usb-class-msc
   : read-fetch-failed ( exception -- )
     read-fault !
     0 LBA-COUNT !
-    disable-int
+\    disable-int
     read-sending? @ if 1 else 0 then read-unsent !
-    enable-int
+\    enable-int
   ;
 
   \ Fetch blocks for as long as there is a buffer free to fetch into, and
@@ -645,12 +648,12 @@ begin-module usb-class-msc
         1 read-blocks +!
         1 LBA-CURRENT +!
         -1 LBA-COUNT +!
-        disable-int
+\        disable-int
         \ a reset since the fetch began has ended the READ
-        CBW-phase @ 1 <> if enable-int exit then
+        CBW-phase @ 1 <> if ( enable-int ) exit then
         read-sending? @ if
           true read-ahead-ready? !
-          enable-int
+\          enable-int
         else
           read-send-ahead
         then
@@ -934,6 +937,19 @@ begin-module usb-class-msc
     CBW-phase @ case
       0 of SCSI-response endof
       1 of
+        read-first-started? @ if
+          false read-first-started? !
+          \ DIAG msc-read-timing
+          timer::us-counter-lsb dup read-done-stamp !
+          read-start-stamp @ - read-send-us +!
+          \ a block has gone: send the next if it is waiting
+          -1 read-unsent +!
+          read-ahead-ready? @ if
+            read-send-ahead
+          else
+            false read-sending? !
+          then
+        then
         \ DIAG msc-read-timing
         timer::us-counter-lsb read-done-stamp @ -
         dup read-wake-us +!
@@ -1117,16 +1133,7 @@ begin-module usb-class-msc
     if
       false EP4-to-Host endpoint-busy? !
       reading? if
-        \ DIAG msc-read-timing
-        timer::us-counter-lsb dup read-done-stamp !
-        read-start-stamp @ - read-send-us +!
-        \ a block has gone: send the next if it is waiting
-        -1 read-unsent +!
-        read-ahead-ready? @ if
-          read-send-ahead
-        else
-          false read-sending? !
-        then
+        true read-first-started? !
       then
       1 EP4-to-Host-event !
       0 EP4-task @ notify
@@ -1317,6 +1324,7 @@ begin-module usb-class-msc
   : init-msc ( -- )
     0 LUNS !
     s" USBS" CSW CSW-dCSWSignature swap move
+    false read-first-started? !
     0 prevent-removal !
     false medium-changed? !
     0 msc-faults !
