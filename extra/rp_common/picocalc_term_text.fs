@@ -45,6 +45,9 @@ begin-module picocalc-term
     st7796s-text-spi import
   [then]
 
+  use-4x8-font? [if]
+    simple-font-4x8 import
+  [then]
   use-5x8-font? [if]
     simple-font-5x8 import
   [then]
@@ -94,6 +97,7 @@ begin-module picocalc-term
     :noname { self -- }
       self <picocalc-term-common>->new
 
+      [ use-4x8-font? ] [if] a-simple-font-4x8 [then]
       [ use-5x8-font? ] [if] a-simple-font-5x8 [then]
       [ use-5x8-v2-font? ] [if] a-simple-font-5x8-v2 [then]
       [ use-6x8-font? ] [if] a-simple-font-6x8 [then]
@@ -172,67 +176,215 @@ begin-module picocalc-term
 
     \ Scroll up by a number of lines
     :noname { lines self -- }
-      lines term-height min to lines
-      lines term-width * { chars }
+      self fg-color @ { fg }
+      self bk-color @ { bk }
+      fg get-color { fg' }
+      bk get-color { bk' }
 
-      lines self display-intf text8::scroll-up
+      self max-margins? if
+        lines term-height min to lines
+        lines term-width * { chars }
+        
+        lines self display-intf text8::scroll-up
+        
+        self chars-buf chars + self chars-buf
+        [ term-width term-height * ] literal chars - move
+        self chars-buf [ term-width term-height * ] literal chars - + chars
+        $20 fill
+        
+        self attrs-buf chars + self attrs-buf
+        [ term-width term-height * ] literal chars - move
+        self attrs-buf [ term-width term-height * ] literal chars - + chars
+        0 fill
+        
+        self fg-colors-buf chars + self fg-colors-buf
+        [ term-width term-height * ] literal chars - move
+        self fg-colors-buf [ term-width term-height * ] literal chars - + chars
+        fg fill
+        
+        self bk-colors-buf chars + self bk-colors-buf
+        [ term-width term-height * ] literal chars - move
+        self bk-colors-buf [ term-width term-height * ] literal chars - + chars
+        bk fill
+        
+        term-height dup lines - ?do        
+          term-width 0 ?do
+            $20 fg' bk' false i j self display-intf whole-char!
+          loop
+        loop
+      else
+        self bottom-margin @ 1+ self top-margin @ - { total-lines }
+        lines total-lines min to lines
+        lines term-width * { chars }
+        self top-margin @ term-width * { top-offset }
 
-      self chars-buf chars + self chars-buf
-      [ term-width term-height * ] literal chars - move
-      self chars-buf [ term-width term-height * ] literal chars - + chars
-      $20 fill
+        self top-margin @ self bottom-margin @
+        self left-margin @ self right-margin @
+        lines self display-intf text8::scroll-up-with-margins
 
-      self attrs-buf chars + self attrs-buf
-      [ term-width term-height * ] literal chars - move
-      self attrs-buf [ term-width term-height * ] literal chars - + chars 0 fill
+        self max-left-right-margins? if  
+          self chars-buf top-offset + chars + self chars-buf top-offset +
+          term-width total-lines * chars - move
+          self chars-buf top-offset + term-width total-lines * chars - + chars
+          $20 fill
+          
+          self attrs-buf top-offset + chars + self attrs-buf top-offset +
+          term-width total-lines * chars - move
+          self attrs-buf top-offset + term-width total-lines * chars - + chars
+          0 fill
+          
+          self fg-colors-buf top-offset + chars +
+          self fg-colors-buf top-offset +
+          term-width total-lines * chars - move
+          self fg-colors-buf top-offset + term-width total-lines * chars - +
+          chars fg fill
+          
+          self bk-colors-buf top-offset + chars +
+          self bk-colors-buf top-offset +
+          term-width total-lines * chars - move
+          self bk-colors-buf top-offset + term-width total-lines * chars - +
+          chars bk fill
+        else
+          self right-margin @ 1+ self left-margin @ - { line-chars }
+          self left-margin @ self top-margin @ lines + term-width * + { src }
+          self left-margin @ self top-margin @ term-width * + { dest }
+          
+          self bottom-margin @ 1+ self top-margin @ lines + ?do
+            self chars-buf src + self chars-buf dest + line-chars move
+            self attrs-buf src + self attrs-buf dest + line-chars move
+            self fg-colors-buf src + self fg-colors-buf dest + line-chars move
+            self bk-colors-buf src + self bk-colors-buf dest + line-chars move
+            term-width +to src
+            term-width +to dest
+          loop
 
-      self fg-colors-buf chars + self fg-colors-buf
-      [ term-width term-height * ] literal chars - move
-      self fg-colors-buf [ term-width term-height * ] literal chars - + chars
-      self fg-color @ fill
+          self left-margin @ self bottom-margin @ 1+ lines - term-width * +
+          to dest
 
-      self bk-colors-buf chars + self bk-colors-buf
-      [ term-width term-height * ] literal chars - move
-      self bk-colors-buf [ term-width term-height * ] literal chars - + chars
-      self bk-color @ fill
-      
-      term-height dup lines - ?do        
-        term-width 0 ?do $20 0 0 false i j self display-intf whole-char! loop
-      loop
+          self bottom-margin @ 1+ dup lines - ?do
+            self chars-buf dest + line-chars $20 fill
+            self attrs-buf dest + line-chars 0 fill
+            self fg-colors-buf dest + line-chars fg fill
+            self bk-colors-buf dest + line-chars bk fill
+            term-width +to dest
+          loop
+        then
+
+        self bottom-margin @ 1+ dup lines - ?do        
+          self right-margin @ 1+ self left-margin @ ?do
+            $20 fg' bk' false i j self display-intf whole-char!
+          loop
+        loop
+      then
     ; define scroll-up
 
     \ Scroll down by a number of lines
     :noname { lines self -- }
-      lines term-height min to lines
-      lines term-width * { chars }
+      self fg-color @ { fg }
+      self bk-color @ { bk }
+      fg get-color { fg' }
+      bk get-color { bk' }
+          
+      self max-margins? if
+        lines term-height min to lines
+        lines term-width * { chars }
+        
+        lines self display-intf text8::scroll-down
+        
+        self chars-buf self chars-buf chars +
+        [ term-width term-height * ] literal chars - move
+        self chars-buf [ term-width term-height * ] literal chars - $20 fill
+        
+        self attrs-buf self attrs-buf chars +
+        [ term-width term-height * ] literal chars - move
+        self attrs-buf [ term-width term-height * ] literal chars - 0 fill
+        
+        self fg-colors-buf self fg-colors-buf chars +
+        [ term-width term-height * ] literal chars - move
+        self fg-colors-buf [ term-width term-height * ] literal chars -
+        self fg-color @ fill
+        
+        self bk-colors-buf self bk-colors-buf chars +
+        [ term-width term-height * ] literal chars - move
+        self bk-colors-buf [ term-width term-height * ] literal chars -
+        self bk-color @ fill
+        
+        lines 0 ?do
+          term-width 0 ?do
+            $20 fg' bk' false i j self display-intf whole-char!
+          loop
+        loop
+      else
+        self bottom-margin @ 1+ self top-margin @ - { total-lines }
+        lines total-lines min to lines
+        lines term-width * { chars }
+        self top-margin @ term-width * { top-offset }
 
-      lines self display-intf text8::scroll-down
+        self top-margin @ self bottom-margin @
+        self left-margin @ self right-margin @
+        lines self display-intf text8::scroll-down-with-margins
 
-      self chars-buf self chars-buf chars +
-      [ term-width term-height * ] literal chars - move
-      self chars-buf [ term-width term-height * ] literal chars - $20 fill
+        self max-left-right-margins? if
+          self chars-buf top-offset + dup chars +
+          term-width total-lines * chars - move
+          self chars-buf top-offset + term-width total-lines * chars - $20 fill
 
-      self attrs-buf self attrs-buf chars +
-      [ term-width term-height * ] literal chars - move
-      self attrs-buf [ term-width term-height * ] literal chars - 0 fill
+          self attrs-buf self attrs-buf chars +
+          term-width total-lines * chars - move
+          self attrs-buf top-offset + term-width total-lines * chars - 0 fill
 
-      self fg-colors-buf self fg-colors-buf chars +
-      [ term-width term-height * ] literal chars - move
-      self fg-colors-buf [ term-width term-height * ] literal chars -
-      self fg-color @ fill
+          self fg-colors-buf top-offset + dup chars +
+          term-width total-lines * chars - move
+          self fg-colors-buf top-offset + term-width total-lines * chars -
+          self fg-color @ fill
 
-      self bk-colors-buf self bk-colors-buf chars +
-      [ term-width term-height * ] literal chars - move
-      self bk-colors-buf [ term-width term-height * ] literal chars -
-      self bk-color @ fill
-      
-      lines 0 ?do
-        term-width 0 ?do $20 0 0 false i j self display-intf whole-char! loop
-      loop
+          self bk-colors-buf top-offset + dup chars +
+          term-width total-lines * chars - move
+          self bk-colors-buf top-offset + term-width total-lines * chars -
+          self bk-color @ fill
+        else
+          self right-margin @ 1+ self left-margin @ - { line-chars }
+          self left-margin @ self bottom-margin @ lines - term-width * + { src }
+          self left-margin @ self bottom-margin @ term-width * + { dest }
+          
+          self top-margin @ self bottom-margin @ lines - ?do
+            self chars-buf src + self chars-buf dest + line-chars move
+            self attrs-buf src + self attrs-buf dest + line-chars move
+            self fg-colors-buf src + self fg-colors-buf dest + line-chars move
+            self bk-colors-buf src + self bk-colors-buf dest + line-chars move
+            [ term-width negate ] literal +to src
+            [ term-width negate ] literal +to dest
+          -1 +loop
+
+          self left-margin @ self top-margin @ term-width * + to dest
+
+          self top-margin @ lines + self top-margin @ ?do
+            self chars-buf dest + line-chars $20 fill
+            self attrs-buf dest + line-chars 0 fill
+            self fg-colors-buf dest + line-chars fg fill
+            self bk-colors-buf dest + line-chars bk fill
+            term-width +to dest
+          loop
+        then
+
+        lines self top-margin @ + self top-margin @ ?do
+          self right-margin @ 1+ self left-margin @ ?do
+            $20 fg' bk' false i j self display-intf whole-char!
+          loop
+        loop
+      then
     ; define scroll-down
 
     \ Invert the display
     :noname { self -- } self display-intf invert-text ; define invert-display
+
+    \ Refresh the terminal
+    :noname ( self -- )
+      [: { self }
+        self display-intf text8-internal::set-dirty
+        self <picocalc-term-common>->do-refresh-term
+      ;] over do-with-term-lock
+    ; define do-refresh-term
     
   end-implement
   
@@ -253,22 +405,26 @@ begin-module picocalc-term
 
   \ Set the current input to a PicoCalc terminal within an xt
   : with-term-input ( xt -- )
-    [: shared-term >term ;] [: shared-term >term? ;] rot with-input
+    [: shared-term term> ;] swap
+    [: shared-term term>? ;] swap
+    [: shared-term accept-raw-term ;] swap with-input-and-accept-raw
   ;
 
   \ Set the current output to a PicoCalc terminal within an xt
   : with-term-output ( xt -- )
-    [: shared-term term> ;] swap
-    [: shared-term term>? ;] swap
-    [: shared-term flush-term ;] swap with-output
+    [: shared-term >term ;] swap
+    [: shared-term >term? ;] swap
+    [: shared-term flush-term ;] swap
+    [: shared-term type-term ;] swap with-output-and-type
     shared-term flush-term
   ;
 
   \ Set the current error output to a PicoCalc terminal within an xt
   : with-term-error-output ( xt -- )
-    [: shared-term term> ;] swap
-    [: shared-term term>? ;] swap
-    [: shared-term flush-term ;] swap with-error-output
+    [: shared-term >term ;] swap
+    [: shared-term >term? ;] swap
+    [: shared-term flush-term ;] swap
+    [: shared-term type-term ;] swap with-error-output-and-type
     shared-term flush-term
   ;
 
@@ -278,9 +434,12 @@ begin-module picocalc-term
     [: shared-term term>? ;] key?-hook !
     [: shared-term >term ;] emit-hook !
     [: shared-term >term? ;] emit?-hook !
+    [: shared-term type-term ;] type-hook !
+    [: shared-term accept-raw-term ;] accept-raw-hook !
     [: shared-term flush-term ;] flush-console-hook !
     [: shared-term >term ;] error-emit-hook !
     [: shared-term >term? ;] error-emit?-hook !
+    [: shared-term type-term ;] error-type-hook !
     [: shared-term flush-term ;] error-flush-console-hook !
     picocalc-term-common::term-dim@ drop term-cols !
     picocalc-welcome-displayed not if
@@ -316,7 +475,83 @@ begin-module picocalc-term
   
   \ Get the terminal font
   : term-font@ ( -- font ) picocalc-term-common::term-font@ ;
+
+  \ Refresh the terminal
+  : refresh-term ( -- ) shared-term do-refresh-term ;
   
+  \ Reset the terminal default foreground color
+  : reset-term-default-fg-color ( -- )
+    [:
+      picocalc-term-common::reset-term-default-fg-color
+      shared-term update-default-fg-color
+    ;] with-term-lock
+  ;
+
+  \ Reset the terminal default background color
+  : reset-term-default-bk-color ( -- )
+    [:
+      picocalc-term-common::reset-term-default-bk-color
+      shared-term update-default-bk-color
+    ;] with-term-lock
+  ;
+
+  \ Reset the terminal default foreground and background colors
+  : reset-term-default-colors ( -- )
+    [:
+      picocalc-term-common::reset-term-default-colors
+      shared-term update-default-fg-color
+      shared-term update-default-bk-color
+    ;] with-term-lock
+  ;
+
+  \ Reset the terminal colors' RGB8 mappings
+  : reset-term-colors-rgb8 ( -- ) picocalc-term-common::reset-term-colors-rgb8 ;
+
+  \ Reset the terminal colors
+  : reset-term-colors ( -- )
+    [:
+      picocalc-term-common::reset-term-colors
+      shared-term update-default-fg-color
+      shared-term update-default-bk-color
+    ;] with-term-lock
+  ;
+
+  \ Get the terminal default foreground color
+  : term-default-fg-color@ ( -- color-const )
+    picocalc-term-common::term-default-fg-color@
+  ;
+
+  \ Set the terminal default foreground color
+  : term-default-fg-color! ( color-const -- )
+    [:
+      picocalc-term-common::term-default-fg-color!
+      shared-term update-default-fg-color
+    ;] with-term-lock
+  ;
+
+  \ Get the terminal default background color
+  : term-default-bk-color@ ( -- color-const )
+    picocalc-term-common::term-default-bk-color@
+  ;
+
+  \ Set the terminal default background color
+  : term-default-bk-color! ( color-const -- )
+    [:
+      picocalc-term-common::term-default-bk-color!
+      shared-term update-default-bk-color
+    ;] with-term-lock
+  ;
+  
+  \ Get a terminal color as RGB8
+  : term-color-rgb8@ ( color-const -- color )
+    picocalc-term-common::term-color-rgb8@
+  ;
+
+  \ Set a terminal color as RGB8
+  : term-color-rgb8! ( color color-const -- )
+    picocalc-term-common::term-color-rgb8!
+  ;
+
   \ Read the battery
   : read-battery ( -- val ) shared-term do-read-battery ;
 
@@ -349,5 +584,17 @@ begin-module picocalc-term
 
   \ Get the screenshot hook
   : screenshot-hook@ ( -- xt ) shared-term do-screenshot-hook@ ;
+
+  \ Set raw keys enabled
+  : raw-keys-enabled! ( enabled -- ) shared-term do-raw-keys-enabled! ;
+
+  \ Get raw keys enabled
+  : raw-keys-enabled@ ( -- enabled ) shared-term do-raw-keys-enabled@ ;
+
+  \ Get whether a raw key is available
+  : raw-key>? ( -- available ) shared-term do-raw-key>? ;
+
+  \ Get a raw key
+  : raw-key> ( -- attributes key ) shared-term do-raw-key> ;
 
 end-module

@@ -7,10 +7,11 @@
 
     <title>Console Redirection Words &#8212; zeptoforth  documentation</title>
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=5ecbeea2" />
-    <link rel="stylesheet" type="text/css" href="../_static/alabaster.css?v=12dfc556" />
+    <link rel="stylesheet" type="text/css" href="../_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="../_static/alabaster.css?v=27fed22d" />
     <script src="../_static/documentation_options.js?v=5929fcd5"></script>
-    <script src="../_static/doctools.js?v=9bcbadda"></script>
-    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Multitasking Words" href="task.html" />
@@ -43,62 +44,92 @@
 <section id="with-input">
 <h3><code class="docutils literal notranslate"><span class="pre">with-input</span></code><a class="headerlink" href="#with-input" title="Link to this heading">¶</a></h3>
 <p>( input-hook input?-hook xt – )</p>
-<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">key</span></code> redirected to call <em>input-hook</em> and <code class="docutils literal notranslate"><span class="pre">key?</span></code> redirected to call <em>input?-hook</em>. The previous redirection of <code class="docutils literal notranslate"><span class="pre">key</span></code> and <code class="docutils literal notranslate"><span class="pre">key?</span></code> is restored after <em>xt</em> returns or an exception is raised.</p>
+<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">key</span></code> redirected to call <em>input-hook</em>, <code class="docutils literal notranslate"><span class="pre">key?</span></code> redirected to call <em>input?-hook</em>, and <code class="docutils literal notranslate"><span class="pre">accept-raw</span></code> redirected to call <code class="docutils literal notranslate"><span class="pre">do-accept-raw</span></code>. The previous redirection of <code class="docutils literal notranslate"><span class="pre">key</span></code>, <code class="docutils literal notranslate"><span class="pre">key?</span></code>, and `accept-raw, is restored after <em>xt</em> returns or an exception is raised.</p>
+</section>
+<section id="with-input-and-accept-raw">
+<h3><code class="docutils literal notranslate"><span class="pre">with-input-and-accept-raw</span></code><a class="headerlink" href="#with-input-and-accept-raw" title="Link to this heading">¶</a></h3>
+<p>( input-hook input?-hook accept-raw-hook xt – )</p>
+<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">key</span></code> redirected to call <em>input-hook</em>, <code class="docutils literal notranslate"><span class="pre">key?</span></code> redirected to call <em>input?-hook</em>, and <code class="docutils literal notranslate"><span class="pre">accept-raw</span></code> redirected to call <em>accept-raw-hook</em>. The previous redirection of <code class="docutils literal notranslate"><span class="pre">key</span></code>, <code class="docutils literal notranslate"><span class="pre">key?</span></code>, and <code class="docutils literal notranslate"><span class="pre">accept-raw</span></code> is restored after <em>xt</em> returns or an exception is raised.</p>
 </section>
 <section id="with-output">
 <h3><code class="docutils literal notranslate"><span class="pre">with-output</span></code><a class="headerlink" href="#with-output" title="Link to this heading">¶</a></h3>
 <p>( output-hook output?-hook flush-console-hook xt – )</p>
-<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code> redirected to call <em>output-hook</em>, <code class="docutils literal notranslate"><span class="pre">emit?</span></code> redirected to call <em>output?-hook</em>, and <code class="docutils literal notranslate"><span class="pre">flush-console</span></code> redirected to call <em>flush-console-hook</em>. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code>, <code class="docutils literal notranslate"><span class="pre">emit?</span></code>, and <code class="docutils literal notranslate"><span class="pre">flush-console</span></code> is restored after <em>xt</em> returns or an exception is raised.</p>
+<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code> redirected to call <em>output-hook</em>, <code class="docutils literal notranslate"><span class="pre">emit?</span></code> redirected to call <em>output?-hook</em>, <code class="docutils literal notranslate"><span class="pre">flush-console</span></code> redirected to call <em>flush-console-hook</em>, and <code class="docutils literal notranslate"><span class="pre">type</span></code> redirected to call <code class="docutils literal notranslate"><span class="pre">do-type</span></code>. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code>, <code class="docutils literal notranslate"><span class="pre">emit?</span></code>, <code class="docutils literal notranslate"><span class="pre">flush-console</span></code>, and <code class="docutils literal notranslate"><span class="pre">type</span></code> is restored after <em>xt</em> returns or an exception is raised.</p>
+</section>
+<section id="with-output-and-type">
+<h3><code class="docutils literal notranslate"><span class="pre">with-output-and-type</span></code><a class="headerlink" href="#with-output-and-type" title="Link to this heading">¶</a></h3>
+<p>( output-hook output?-hook flush-console-hook type-hook xt – )</p>
+<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code> redirected to call <em>output-hook</em>, <code class="docutils literal notranslate"><span class="pre">emit?</span></code> redirected to call <em>output?-hook</em>, <code class="docutils literal notranslate"><span class="pre">flush-console</span></code> redirected to call <em>flush-console-hook</em>, and <code class="docutils literal notranslate"><span class="pre">type</span></code> redirected to call <em>type-hook</em>. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code>, <code class="docutils literal notranslate"><span class="pre">emit?</span></code>, <code class="docutils literal notranslate"><span class="pre">flush-console</span></code>, and <code class="docutils literal notranslate"><span class="pre">type</span></code> is restored after <em>xt</em> returns or an exception is raised.</p>
 </section>
 <section id="with-error-output">
 <h3><code class="docutils literal notranslate"><span class="pre">with-error-output</span></code><a class="headerlink" href="#with-error-output" title="Link to this heading">¶</a></h3>
 <p>( error-output-hook error-output?-hook error-flush-console-hook xt – )</p>
-<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code> redirected to call <em>error-output-hook</em>, <code class="docutils literal notranslate"><span class="pre">emit?</span></code> redirected to call <em>error-output?-hook</em>, and <code class="docutils literal notranslate"><span class="pre">flush-console</span></code> redirected to call <em>error-flush-console-hook</em> for error output. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code>, <code class="docutils literal notranslate"><span class="pre">emit?</span></code>, and <code class="docutils literal notranslate"><span class="pre">flush-console</span></code> for error output is restored after <em>xt</em> returns or an exception is raised.</p>
+<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code> redirected to call <em>error-output-hook</em>, <code class="docutils literal notranslate"><span class="pre">emit?</span></code> redirected to call <em>error-output?-hook</em>, <code class="docutils literal notranslate"><span class="pre">flush-console</span></code> redirected to call <em>error-flush-console-hook</em> for error output, and <code class="docutils literal notranslate"><span class="pre">type</span></code> redirected to call <code class="docutils literal notranslate"><span class="pre">do-type</span></code>. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code>, <code class="docutils literal notranslate"><span class="pre">emit?</span></code>, <code class="docutils literal notranslate"><span class="pre">flush-console</span></code>, and <code class="docutils literal notranslate"><span class="pre">type</span></code> for error output is restored after <em>xt</em> returns or an exception is raised.</p>
+</section>
+<section id="with-error-output-and-type">
+<h3><code class="docutils literal notranslate"><span class="pre">with-error-output-and-type</span></code><a class="headerlink" href="#with-error-output-and-type" title="Link to this heading">¶</a></h3>
+<p>( error-output-hook error-output?-hook error-flush-console-hook type-hook xt – )</p>
+<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code> redirected to call <em>error-output-hook</em>, <code class="docutils literal notranslate"><span class="pre">emit?</span></code> redirected to call <em>error-output?-hook</em>, <code class="docutils literal notranslate"><span class="pre">flush-console</span></code> redirected to call <em>error-flush-console-hook</em>, and <code class="docutils literal notranslate"><span class="pre">type</span></code> redirected to call <em>type-hook</em> for error output. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code>, <code class="docutils literal notranslate"><span class="pre">emit?</span></code>, <code class="docutils literal notranslate"><span class="pre">flush-console</span></code>, and <code class="docutils literal notranslate"><span class="pre">type</span></code> for error output is restored after <em>xt</em> returns or an exception is raised.</p>
+</section>
+<section id="with-accept-raw">
+<h3><code class="docutils literal notranslate"><span class="pre">with-accept-raw</span></code><a class="headerlink" href="#with-accept-raw" title="Link to this heading">¶</a></h3>
+<p>( accept-raw-hook xt – )</p>
+<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">accept-raw</span></code> redirected to call <em>accept-raw-hook</em>. The previous redirection of <code class="docutils literal notranslate"><span class="pre">accept-raw</span></code> is restored after <em>xt</em> returns or an exception is raised.</p>
+</section>
+<section id="with-type">
+<h3><code class="docutils literal notranslate"><span class="pre">with-type</span></code><a class="headerlink" href="#with-type" title="Link to this heading">¶</a></h3>
+<p>( type-hook xt – )</p>
+<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">type</span></code> redirected to call <em>type-hook</em>. The previous redirection of <code class="docutils literal notranslate"><span class="pre">type</span></code> is restored after <em>xt</em> returns or an exception is raised.</p>
+</section>
+<section id="with-error-type">
+<h3><code class="docutils literal notranslate"><span class="pre">with-error-type</span></code><a class="headerlink" href="#with-error-type" title="Link to this heading">¶</a></h3>
+<p>( error-type-hook xt – )</p>
+<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">type</span></code> redirected to call <em>error-type-hook</em> for error output. The previous redirection of <code class="docutils literal notranslate"><span class="pre">type</span></code> for error output is restored after <em>xt</em> returns or an exception is raised.</p>
 </section>
 <section id="with-null-input">
 <h3><code class="docutils literal notranslate"><span class="pre">with-null-input</span></code><a class="headerlink" href="#with-null-input" title="Link to this heading">¶</a></h3>
 <p>( xt – )</p>
-<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">key</span></code> redirected to return 0 and <code class="docutils literal notranslate"><span class="pre">key?</span></code> redirected to return <code class="docutils literal notranslate"><span class="pre">false</span></code>. The previous redirection of <code class="docutils literal notranslate"><span class="pre">key</span></code> and <code class="docutils literal notranslate"><span class="pre">key?</span></code> is restored after <em>xt</em> returns or an exception is raised.</p>
+<p>Call <em>xt</em> with console input redirected to an input where no input is provided (i.e. <code class="docutils literal notranslate"><span class="pre">key?</span></code> always returns <code class="docutils literal notranslate"><span class="pre">false</span></code> and <code class="docutils literal notranslate"><span class="pre">key</span></code> always returns 0).</p>
 </section>
 <section id="with-null-output">
 <h3><code class="docutils literal notranslate"><span class="pre">with-null-output</span></code><a class="headerlink" href="#with-null-output" title="Link to this heading">¶</a></h3>
 <p>( xt – )</p>
-<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code> redirected to call <code class="docutils literal notranslate"><span class="pre">drop</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> redirected to return <code class="docutils literal notranslate"><span class="pre">true</span></code>. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> is restored after <em>xt</em> returns or an exception is raised.</p>
+<p>Call <em>xt</em> with console output redirected to an output where no output is provided (i.e. <code class="docutils literal notranslate"><span class="pre">emit?</span></code> always returns <code class="docutils literal notranslate"><span class="pre">true</span></code> and <code class="docutils literal notranslate"><span class="pre">key</span></code> is effectively <code class="docutils literal notranslate"><span class="pre">drop</span></code>).</p>
 </section>
 <section id="with-null-error-output">
 <h3><code class="docutils literal notranslate"><span class="pre">with-null-error-output</span></code><a class="headerlink" href="#with-null-error-output" title="Link to this heading">¶</a></h3>
 <p>( xt – )</p>
-<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code> redirected to call <code class="docutils literal notranslate"><span class="pre">drop</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> redirected to return <code class="docutils literal notranslate"><span class="pre">true</span></code> for error output. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> for error output is restored after <em>xt</em> returns or an exception is raised.</p>
+<p>Call <em>xt</em> with console error output redirected to an output where no output is provided (i.e. <code class="docutils literal notranslate"><span class="pre">emit?</span></code> always returns <code class="docutils literal notranslate"><span class="pre">true</span></code> and <code class="docutils literal notranslate"><span class="pre">key</span></code> is effectively <code class="docutils literal notranslate"><span class="pre">drop</span></code>).</p>
 </section>
 <section id="with-serial-input">
 <h3><code class="docutils literal notranslate"><span class="pre">with-serial-input</span></code><a class="headerlink" href="#with-serial-input" title="Link to this heading">¶</a></h3>
 <p>( xt – )</p>
-<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">key</span></code> and <code class="docutils literal notranslate"><span class="pre">key?</span></code> redirected for serial console input. The previous redirection of <code class="docutils literal notranslate"><span class="pre">key</span></code> and <code class="docutils literal notranslate"><span class="pre">key?</span></code> is restored after <em>xt</em> returns or an exception is raised.</p>
+<p>Call <em>xt</em> with console input redirected to the default serial console.</p>
 </section>
 <section id="with-serial-output">
 <h3><code class="docutils literal notranslate"><span class="pre">with-serial-output</span></code><a class="headerlink" href="#with-serial-output" title="Link to this heading">¶</a></h3>
 <p>( xt – )</p>
-<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> redirected for serial console output. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> is restored after <em>xt</em> returns or an exception is raised.</p>
+<p>Call <em>xt</em> with console output redirected to the default serial console.</p>
 </section>
 <section id="with-serial-error-output">
 <h3><code class="docutils literal notranslate"><span class="pre">with-serial-error-output</span></code><a class="headerlink" href="#with-serial-error-output" title="Link to this heading">¶</a></h3>
 <p>( xt – )</p>
-<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> redirected for serial console output for error output. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> for error output is restored after <em>xt</em> returns or an exception is raised.</p>
+<p>Call <em>xt</em> with console error output redirected to the default serial console.</p>
 </section>
 <section id="with-stream-input">
 <h3><code class="docutils literal notranslate"><span class="pre">with-stream-input</span></code><a class="headerlink" href="#with-stream-input" title="Link to this heading">¶</a></h3>
 <p>( stream xt – )</p>
-<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">key</span></code> and <code class="docutils literal notranslate"><span class="pre">key?</span></code> redirected for input from stream <em>stream</em>. The previous redirection of <code class="docutils literal notranslate"><span class="pre">key</span></code> and <code class="docutils literal notranslate"><span class="pre">key?</span></code> is restored after <em>xt</em> returns or an exception is raised.</p>
+<p>Call <em>xt</em> with console input redirected to a stream.</p>
 </section>
 <section id="with-stream-output">
 <h3><code class="docutils literal notranslate"><span class="pre">with-stream-output</span></code><a class="headerlink" href="#with-stream-output" title="Link to this heading">¶</a></h3>
 <p>( stream xt – )</p>
-<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> redirected for output to stream <em>stream</em>. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> is restored after <em>xt</em> returns or an exception is raised.</p>
+<p>Call <em>xt</em> with console output redirected to a stream.</p>
 </section>
 <section id="with-stream-error-output">
 <h3><code class="docutils literal notranslate"><span class="pre">with-stream-error-output</span></code><a class="headerlink" href="#with-stream-error-output" title="Link to this heading">¶</a></h3>
 <p>( stream xt – )</p>
-<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> redirected for output to stream <em>stream</em> for error output. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> for error output is restored after <em>xt</em> returns or an exception is raised.</p>
+<p>Call <em>xt</em> with console error output redirected to a stream.</p>
 </section>
 <section id="with-output-as-error-output">
 <h3><code class="docutils literal notranslate"><span class="pre">with-output-as-error-output</span></code><a class="headerlink" href="#with-output-as-error-output" title="Link to this heading">¶</a></h3>
@@ -112,17 +143,17 @@
 <section id="with-file-input">
 <h3><code class="docutils literal notranslate"><span class="pre">with-file-input</span></code><a class="headerlink" href="#with-file-input" title="Link to this heading">¶</a></h3>
 <p>( file xt – )</p>
-<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">key</span></code> and <code class="docutils literal notranslate"><span class="pre">key?</span></code> redirected for input from file <em>file</em>. The previous redirection of <code class="docutils literal notranslate"><span class="pre">key</span></code> and <code class="docutils literal notranslate"><span class="pre">key?</span></code> is restored after <em>xt</em> returns or an exception is raised.</p>
+<p>Call <em>xt</em> with console input redirected to a file.</p>
 </section>
 <section id="with-file-output">
 <h3><code class="docutils literal notranslate"><span class="pre">with-file-output</span></code><a class="headerlink" href="#with-file-output" title="Link to this heading">¶</a></h3>
 <p>( file xt – )</p>
-<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> redirected for output to file <em>file</em>. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> is restored after <em>xt</em> returns or an exception is raised.</p>
+<p>Call <em>xt</em> with console output redirected to a file.</p>
 </section>
 <section id="with-file-error-output">
 <h3><code class="docutils literal notranslate"><span class="pre">with-file-error-output</span></code><a class="headerlink" href="#with-file-error-output" title="Link to this heading">¶</a></h3>
 <p>( file xt – )</p>
-<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> redirected for output to file <em>file</em> for error output. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> for error output is restored after <em>xt</em> returns or an exception is raised.</p>
+<p>Call <em>xt</em> with console error output redirected to a file.</p>
 </section>
 </section>
 <section id="fat32-tools">
@@ -131,17 +162,17 @@
 <section id="id1">
 <h3><code class="docutils literal notranslate"><span class="pre">with-file-input</span></code><a class="headerlink" href="#id1" title="Link to this heading">¶</a></h3>
 <p>( path-addr path-u xt – )</p>
-<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">key</span></code> and <code class="docutils literal notranslate"><span class="pre">key?</span></code> redirected for input from the file at the specified path. The previous redirection of <code class="docutils literal notranslate"><span class="pre">key</span></code> and <code class="docutils literal notranslate"><span class="pre">key?</span></code> is restored after <em>xt</em> returns or an exception is raised.</p>
+<p>Call <em>xt</em> with console input redirected to a file at a path.</p>
 </section>
 <section id="id2">
 <h3><code class="docutils literal notranslate"><span class="pre">with-file-output</span></code><a class="headerlink" href="#id2" title="Link to this heading">¶</a></h3>
 <p>( path-addr path-u xt – )</p>
-<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> redirected for output to the file at the specified path. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> is restored after <em>xt</em> returns or an exception is raised.</p>
+<p>Call <em>xt</em> with console output redirected to a file at a path.</p>
 </section>
 <section id="id3">
 <h3><code class="docutils literal notranslate"><span class="pre">with-file-error-output</span></code><a class="headerlink" href="#id3" title="Link to this heading">¶</a></h3>
 <p>( path-addr path-u xt – )</p>
-<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> redirected for output to the file at the specified path for error output. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> for error output is restored after <em>xt</em> returns or an exception is raised.</p>
+<p>Call <em>xt</em> with console error output redirected to a file at a path.</p>
 </section>
 </section>
 <section id="uart">
@@ -155,17 +186,17 @@
 <section id="with-uart-input">
 <h3><code class="docutils literal notranslate"><span class="pre">with-uart-input</span></code><a class="headerlink" href="#with-uart-input" title="Link to this heading">¶</a></h3>
 <p>( uart xt – )</p>
-<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">key</span></code> and <code class="docutils literal notranslate"><span class="pre">key?</span></code> redirected for U(S)ART console input for U(S)ART <em>uart</em>. The previous redirection of <code class="docutils literal notranslate"><span class="pre">key</span></code> and <code class="docutils literal notranslate"><span class="pre">key?</span></code> is restored after <em>xt</em> returns or an exception is raised.</p>
+<p>Call <em>xt</em> with console input redirected to a U(S)ART.</p>
 </section>
 <section id="with-uart-output">
 <h3><code class="docutils literal notranslate"><span class="pre">with-uart-output</span></code><a class="headerlink" href="#with-uart-output" title="Link to this heading">¶</a></h3>
 <p>( uart xt – )</p>
-<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> redirected for U(S)ART console output for U(S)ART <em>uart</em>. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> is restored after <em>xt</em> returns or an exception is raised.</p>
+<p>Call <em>xt</em> with console output redirected to a U(S)ART.</p>
 </section>
 <section id="with-uart-error-output">
 <h3><code class="docutils literal notranslate"><span class="pre">with-uart-error-output</span></code><a class="headerlink" href="#with-uart-error-output" title="Link to this heading">¶</a></h3>
 <p>( uart xt – )</p>
-<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> redirected for U(S)ART console output for error output for U(S)ART <em>uart</em>. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> for error output is restored after <em>xt</em> returns or an exception is raised.</p>
+<p>Call <em>xt</em> with console error output redirected to a U(S)ART.</p>
 </section>
 </section>
 <section id="usb">
@@ -179,17 +210,17 @@
 <section id="with-usb-input">
 <h3><code class="docutils literal notranslate"><span class="pre">with-usb-input</span></code><a class="headerlink" href="#with-usb-input" title="Link to this heading">¶</a></h3>
 <p>( xt – )</p>
-<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">key</span></code> and <code class="docutils literal notranslate"><span class="pre">key?</span></code> redirected for USB console input. The previous redirection of <code class="docutils literal notranslate"><span class="pre">key</span></code> and <code class="docutils literal notranslate"><span class="pre">key?</span></code> is restored after <em>xt</em> returns or an exception is raised.</p>
+<p>Call <em>xt</em> with console input redirected to the USB CDC console.</p>
 </section>
 <section id="with-usb-output">
 <h3><code class="docutils literal notranslate"><span class="pre">with-usb-output</span></code><a class="headerlink" href="#with-usb-output" title="Link to this heading">¶</a></h3>
 <p>( xt – )</p>
-<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> redirected for USB console output. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> is restored after <em>xt</em> returns or an exception is raised.</p>
+<p>Call <em>xt</em> with console output redirected to the USB CDC console.</p>
 </section>
 <section id="with-usb-error-output">
 <h3><code class="docutils literal notranslate"><span class="pre">with-usb-error-output</span></code><a class="headerlink" href="#with-usb-error-output" title="Link to this heading">¶</a></h3>
 <p>( xt – )</p>
-<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> redirected for USB console output for error output. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> for error output is restored after <em>xt</em> returns or an exception is raised.</p>
+<p>Call <em>xt</em> with console error output redirected to the USB CDC console.</p>
 </section>
 <section id="usb-special-enabled">
 <h3><code class="docutils literal notranslate"><span class="pre">usb-special-enabled</span></code><a class="headerlink" href="#usb-special-enabled" title="Link to this heading">¶</a></h3>
@@ -220,17 +251,17 @@
 <section id="with-swd-input">
 <h3><code class="docutils literal notranslate"><span class="pre">with-swd-input</span></code><a class="headerlink" href="#with-swd-input" title="Link to this heading">¶</a></h3>
 <p>( xt – )</p>
-<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">key</span></code> and <code class="docutils literal notranslate"><span class="pre">key?</span></code> redirected for swdcom console input. The previous redirection of <code class="docutils literal notranslate"><span class="pre">key</span></code> and <code class="docutils literal notranslate"><span class="pre">key?</span></code> is restored after <em>xt</em> returns or an exception is raised.</p>
+<p>Call <em>xt</em> with console input redirected to the swdcom console.</p>
 </section>
 <section id="with-swd-output">
 <h3><code class="docutils literal notranslate"><span class="pre">with-swd-output</span></code><a class="headerlink" href="#with-swd-output" title="Link to this heading">¶</a></h3>
 <p>( xt – )</p>
-<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> redirected for swdcom console output. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> is restored after <em>xt</em> returns or an exception is raised.</p>
+<p>Call <em>xt</em> with console output redirected to the swdcom console.</p>
 </section>
 <section id="with-swd-error-output">
 <h3><code class="docutils literal notranslate"><span class="pre">with-swd-error-output</span></code><a class="headerlink" href="#with-swd-error-output" title="Link to this heading">¶</a></h3>
 <p>( xt – )</p>
-<p>Call <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> redirected for swdcom console output for error output. The previous redirection of <code class="docutils literal notranslate"><span class="pre">emit</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?</span></code> for error output is restored after <em>xt</em> returns or an exception is raised.</p>
+<p>Call <em>xt</em> with console error output redirected to the swdcom console.</p>
 </section>
 </section>
 <section id="forth">
@@ -253,8 +284,8 @@
 <h3><code class="docutils literal notranslate"><span class="pre">enable-serial-int-io</span></code><a class="headerlink" href="#enable-serial-int-io" title="Link to this heading">¶</a></h3>
 <p>Enable interrupt-driven serial IO (enabled by default).</p>
 </section>
-<section id="disable-serail-int-io">
-<h3><code class="docutils literal notranslate"><span class="pre">disable-serail-int-io</span></code><a class="headerlink" href="#disable-serail-int-io" title="Link to this heading">¶</a></h3>
+<section id="disable-serial-int-io">
+<h3><code class="docutils literal notranslate"><span class="pre">disable-serial-int-io</span></code><a class="headerlink" href="#disable-serial-int-io" title="Link to this heading">¶</a></h3>
 <p>Disable interrupt-driven serial IO.</p>
 </section>
 <section id="enable-int-io">
@@ -288,10 +319,20 @@
 
 
 
-<h3>Navigation</h3>
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
 <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="basic.html">Basic Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../other/literals.html">Literals</a></li>
 <li class="toctree-l1"><a class="reference internal" href="module.html">Module Words</a></li>
 <li class="toctree-l1"><a class="reference internal" href="lambda.html">Lambda Words</a></li>
 <li class="toctree-l1"><a class="reference internal" href="dynamic.html">Dynamically-Scoped Variable Words</a></li>
@@ -353,6 +394,7 @@
 <li class="toctree-l1"><a class="reference internal" href="systick.html">SysTick Words</a></li>
 <li class="toctree-l1"><a class="reference internal" href="clocks.html">Pico clock control words</a></li>
 <li class="toctree-l1"><a class="reference internal" href="voltage.html">Voltage words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="busctrl.html">Bus Control Words</a></li>
 <li class="toctree-l1"><a class="reference internal" href="rng.html">Hardware Random Number Generator words</a></li>
 <li class="toctree-l1"><a class="reference internal" href="ansi_term.html">ANSI Terminal words</a></li>
 <li class="toctree-l1"><a class="reference internal" href="qspi.html">Quad SPI words</a></li>
@@ -365,6 +407,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../extra/fixed32.html">S15.16 Fixed Point Numbers</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../extra/complex_float32.html">Complex Numbers Based on Single-Precision Floating-Point Values</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../extra/inter_fs_copy.html">Copying Files Between Filesystems</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/glob.html">Glob</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../extra/profile.html">Profiler Words</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../extra/zeptoed.html">zeptoed</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../extra/picocalc.html">PicoCalc words</a></li>
@@ -375,6 +418,8 @@
 <li class="toctree-l1"><a class="reference internal" href="../extra/bitmap_utils.html">Bitmap Utilities</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../extra/pixmap16_utils.html">Pixmap Utilities</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../extra/pixmap8_utils.html">Pixmap Utilities</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/bezier.html">Bezier Curves</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/flood.html">Flood fill words</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../extra/sha256.html">SHA-256</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../extra/turtle.html">Turtle graphics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../extra/neopixel.html">Neopixels on the RP2040 and RP2350</a></li>
@@ -395,16 +440,6 @@
   </ul></li>
 </ul>
 </div>
-<search id="searchbox" style="display: none" role="search">
-  <h3 id="searchlabel">Quick search</h3>
-    <div class="searchformwrapper">
-    <form class="search" action="../search.html" method="get">
-      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
-      <input type="submit" value="Go" />
-    </form>
-    </div>
-</search>
-<script>document.getElementById('searchbox').style.display = "block"</script>
 
 
 
@@ -421,8 +456,8 @@
       &#169;2020-2026, Travis Bemann.
       
       |
-      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 8.2.3</a>
-      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 0.7.16</a>
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.2.0</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
       
       |
       <a href="../_sources/words/console.md.txt"

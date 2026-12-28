@@ -1,4 +1,4 @@
-\ Copyright (c) 2023-2025 Travis Bemann
+\ Copyright (c) 2023-2026 Travis Bemann
 \ 
 \ Permission is hereby granted, free of charge, to any person obtaining a copy
 \ of this software and associated documentation files (the "Software"), to deal
@@ -64,6 +64,7 @@ begin-module zeptoed-help
   %% Page Down        Move down a significant portion of a screen
   %% Home             Move to the top of the document
   %% End              Move to the end of the document
+  %% Insert           Toggle insert mode
   %% Control-Space    Start a selection, or clear the current selection
   %% Control-A        Move to the start of line (note that one may have to enter
   %%                  this twice with some terminal emulators)
@@ -133,8 +134,9 @@ begin-module zeptoed-internal
 
   \ Character entry mode
   0 constant insert-mode
-  1 constant search-forward-mode
-  2 constant search-backward-mode
+  1 constant replace-mode
+  2 constant search-forward-mode
+  3 constant search-backward-mode
   
   \ Normal video
   : normal-video ( -- ) csi ." 0m" ;
@@ -142,12 +144,6 @@ begin-module zeptoed-internal
   \ Inverse video
   : inverse-video ( -- ) csi ." 7m" ;
   
-  \ Get whether a byte is the start of a unicode code point greater than 127
-  : unicode-start? ( b -- flag ) $C0 and $C0 = ;
-
-  \ Get whether a byte is part of a unicode code point greater than 127
-  : unicode? ( b -- flag ) $80 and 0<> ;
-
   \ Get whether a string contains any uppercase characters
   : contains-upper? ( c-addr u -- flag )
     over + swap ?do
@@ -266,7 +262,7 @@ begin-module zeptoed-internal
       byte tab = if
         zeptoed-tab-size chars zeptoed-tab-size umod - +to chars
       else
-        byte bl >= byte delete < and byte unicode-start? or if 1 +to chars then
+        byte bl >= byte delete < and byte utf-8-start? or if 1 +to chars then
       then
     loop
     chars
@@ -321,6 +317,9 @@ begin-module zeptoed-internal
     
     \ Character entry mode
     cell member buffer-char-entry-mode
+
+    \ Saved character entry mode
+    cell member buffer-saved-char-entry-mode
 
     \ Search string
     2 cells member buffer-search-text
@@ -827,6 +826,9 @@ begin-module zeptoed-internal
 
     \ Uncomment text
     method handle-uncomment ( buffer -- )
+
+    \ Handle insert/replace
+    method handle-insert-replace ( buffer -- )
     
   end-class
 
@@ -1123,6 +1125,9 @@ begin-module zeptoed-internal
     \ Handle editor close
     method handle-editor-close ( editor -- )
 
+    \ Handle editor insert/replace
+    method handle-editor-insert-replace ( editor -- )
+    
     \ Handle help
     method handle-help ( editor -- )
     
@@ -1162,6 +1167,7 @@ begin-module zeptoed-internal
       false buffer buffer-dirty !
       true buffer buffer-autoindent !
       insert-mode buffer buffer-char-entry-mode !
+      insert-mode buffer buffer-saved-char-entry-mode !
       0 0 buffer buffer-search-text 2!
       heap <dyn-buffer> buffer buffer-dyn-buffer init-object
       buffer buffer-dyn-buffer <cursor> buffer buffer-display-cursor init-object
@@ -1201,9 +1207,14 @@ begin-module zeptoed-internal
 
     \ Leave search
     :noname { buffer -- }
-      insert-mode buffer buffer-char-entry-mode !
-      buffer buffer-search-text 2@ drop ?dup if buffer buffer-heap @ free then
-      0 0 buffer buffer-search-text 2!
+      buffer searching? if
+        buffer buffer-saved-char-entry-mode @
+        buffer buffer-char-entry-mode !
+        buffer buffer-search-text 2@ drop ?dup if buffer buffer-heap @ free then
+        0 0 buffer buffer-search-text 2!
+        buffer output-title
+        buffer buffer-editor @ update-coord
+      then
     ; define leave-search
 
     \ Get whether a buffer is being searched
@@ -1685,7 +1696,7 @@ begin-module zeptoed-internal
       dup buffer-dyn-buffer <cursor> [: { orig-cursor buffer cursor }
         orig-cursor cursor copy-cursor
         [:
-          dup tab = over unicode? or over bl < or over delete = or
+          dup tab = over utf-8? or over bl < or over delete = or
           swap newline = or
         ;] cursor find-prev
         cursor offset@ { check-offset }
@@ -1694,7 +1705,7 @@ begin-module zeptoed-internal
         cursor offset@ check-offset <> { checked-before }
         orig-cursor cursor copy-cursor
         [:
-          dup tab = over unicode? or over bl < or over delete = or
+          dup tab = over utf-8? or over bl < or over delete = or
           swap newline = or
         ;] cursor find-next
         cursor offset@ to check-offset
@@ -1815,7 +1826,7 @@ begin-module zeptoed-internal
 
     \ Inner workings of searching backward
     :noname { addr count cursor buffer -- found? }
-      cursor offset@ 0= if false exit then
+      cursor offset@ buffer buffer-left-bound @ <= if false exit then
       cursor offset@ buffer buffer-dyn-buffer dyn-buffer-len@ = if
         -1 cursor adjust-offset
       then
@@ -1829,7 +1840,7 @@ begin-module zeptoed-internal
             equal-case-strings?
           then
           if
-            cursor addr count dup [: { cursor addr count data }
+            cursor buffer addr count dup [: { cursor buffer addr count data }
               data count cursor read-data-w/o-move count = if
                 addr count data count
                 addr count contains-upper? if
@@ -1840,7 +1851,7 @@ begin-module zeptoed-internal
                 if
                   true true
                 else
-                  cursor offset@ 0= if
+                  cursor offset@ buffer buffer-left-bound @ <= if
                     false true
                   else
                     -1 cursor adjust-offset false
@@ -1851,7 +1862,7 @@ begin-module zeptoed-internal
               then
             ;] with-allot
           else
-            cursor offset@ 0= if
+            cursor offset@ buffer buffer-left-bound @ <= if
               false true
             else
               -1 cursor adjust-offset false
@@ -1995,18 +2006,27 @@ begin-module zeptoed-internal
     \ Output buffer title
     :noname { buffer -- }
       0 0 go-to-coord
-      buffer buffer-dirty @ if -2 else 0 then { dirty-offset }
-      buffer buffer-name 2@ dup buffer buffer-width@ dirty-offset + < if
-        type buffer buffer-dirty @ if ."  *" then erase-end-of-line
-      else
-        dup buffer buffer-width@ dirty-offset + = if
-          type buffer buffer-dirty @ if ."  *" then
-        else
-          + buffer buffer-width@ dirty-offset + -
-          buffer buffer-width@ dirty-offset +
-          buffer buffer-dirty @ if ."  *" then
-        then
+      buffer buffer-dirty @ if -2 else 0 then { end-offset }
+      s"  Ovwrt" { ovwrt-addr ovwrt-bytes }
+      s"  Search-fwd" { search-fwd-addr search-fwd-bytes }
+      s"  Search-back" { search-back-addr search-back-bytes }
+      buffer buffer-char-entry-mode @ case
+        replace-mode of ovwrt-bytes +to end-offset endof
+        search-forward-mode of search-fwd-bytes +to end-offset endof
+        search-backward-mode of search-back-bytes +to end-offset endof
+      endcase
+      buffer buffer-width@ end-offset - { name-width }
+      buffer buffer-name 2@ dup name-width > if
+        drop name-width
       then
+      type
+      buffer buffer-dirty @ if ."  *" then
+      buffer buffer-char-entry-mode @ case
+        replace-mode of ovwrt-addr ovwrt-bytes type endof
+        search-forward-mode of search-fwd-addr search-fwd-bytes type endof
+        search-backward-mode of search-back-addr search-back-bytes type endof
+      endcase
+      buffer buffer-name 2@ nip name-width < if erase-end-of-line then
     ; define output-title
     
     \ Refresh the current line
@@ -2035,7 +2055,7 @@ begin-module zeptoed-internal
               else
                 byte emit
                 byte bl >= byte delete < and
-                byte unicode-start? or if
+                byte utf-8-start? or if
                   1 +to chars
                 then
               then
@@ -2129,7 +2149,7 @@ begin-module zeptoed-internal
                       else
                         byte emit
                         byte bl >= byte delete < and
-                        byte unicode-start? or if
+                        byte utf-8-start? or if
                           -1 +to cols-remaining
                           cols-remaining 0 <= if
                             rows-remaining 0 > if
@@ -2307,12 +2327,12 @@ begin-module zeptoed-internal
     \ Display a single character
     :noname { c buffer -- }
       c emit
-      1 buffer buffer-edit-col +!
+      c utf-8? not c utf-8-start? or if 1 buffer buffer-edit-col +! then
       buffer buffer-edit-col @ buffer buffer-width@ = if
         0 buffer buffer-edit-col !
         1 buffer buffer-edit-row +!
+        buffer buffer-editor @ update-coord
       then
-      buffer buffer-editor @ update-coord
     ; define output-char
 
     \ Backspace a single char
@@ -2425,12 +2445,12 @@ begin-module zeptoed-internal
     \ Go to the start of a Unicode character
     :noname { buffer -- }
       buffer edit-cursor-at { byte }
-      byte unicode? byte unicode-start? not and if
+      byte utf-8? byte utf-8-start? not and if
         begin
           -1 buffer buffer-edit-cursor adjust-offset
           buffer buffer-edit-cursor offset@ 0> if
             buffer edit-cursor-at to byte
-            byte unicode? not byte unicode-start? or
+            byte utf-8? not byte utf-8-start? or
           else
             true
           then
@@ -2441,12 +2461,12 @@ begin-module zeptoed-internal
     \ Go to the end of a Unicode character
     :noname { buffer -- }
       buffer edit-cursor-at { byte }
-      byte unicode? byte unicode-start? not and if
+      byte utf-8? byte utf-8-start? not and if
         begin
           1 buffer buffer-edit-cursor adjust-offset
           buffer buffer-edit-cursor offset@ buffer buffer-len@ < if
             buffer edit-cursor-at to byte
-            byte unicode? not byte unicode-start? or
+            byte utf-8? not byte utf-8-start? or
           else
             true
           then
@@ -2502,7 +2522,7 @@ begin-module zeptoed-internal
                 dist buffer buffer-width@ umod to cols'
               else
                 -1 buffer buffer-edit-cursor adjust-offset
-                dup bl >= over delete < and swap unicode-start? or if
+                dup bl >= over delete < and swap utf-8-start? or if
                   -1 +to cols'
                 then
               then
@@ -2529,7 +2549,7 @@ begin-module zeptoed-internal
                 after before - +to cols'
               else
                 -1 buffer buffer-edit-cursor adjust-offset
-                dup bl >= over delete < and swap unicode-start? or if
+                dup bl >= over delete < and swap utf-8-start? or if
                   -1 +to cols'
                 then
               then
@@ -2564,7 +2584,7 @@ begin-module zeptoed-internal
                   drop
                   zeptoed-tab-size cols' zeptoed-tab-size umod - +to cols'
                 else
-                  dup bl >= over delete < and swap unicode-start? or if
+                  dup bl >= over delete < and swap utf-8-start? or if
                     1 +to cols'
                   then
                 then
@@ -2591,7 +2611,7 @@ begin-module zeptoed-internal
                   drop
                   zeptoed-tab-size cols' zeptoed-tab-size umod - +to cols'
                 else
-                  dup bl >= over delete < and swap unicode-start? or if
+                  dup bl >= over delete < and swap utf-8-start? or if
                     1 +to cols'
                   then
                 then
@@ -2645,7 +2665,7 @@ begin-module zeptoed-internal
           cursor offset@ 0> if
             cursor buffer cursor-before { byte }
             -1 cursor adjust-offset
-            byte unicode? not byte unicode-start? or
+            byte utf-8? not byte utf-8-start? or
           else
             true
           then
@@ -2659,12 +2679,12 @@ begin-module zeptoed-internal
       dup buffer-dyn-buffer <cursor> [: { buffer cursor }
         buffer buffer-edit-cursor cursor copy-cursor
         cursor buffer cursor-at { byte }
-        byte unicode? byte unicode-start? not and if
+        byte utf-8? byte utf-8-start? not and if
           begin
             -1 cursor adjust-offset
             cursor offset@ 0> if
               cursor buffer cursor-at to byte
-              byte unicode? not byte unicode-start? or
+              byte utf-8? not byte utf-8-start? or
             else
               true
             then
@@ -2677,7 +2697,7 @@ begin-module zeptoed-internal
             1 cursor adjust-offset
             1 +to count
             cursor buffer cursor-at to byte
-            byte unicode? not byte unicode-start? or
+            byte utf-8? not byte utf-8-start? or
           else
             true
           then
@@ -2700,7 +2720,7 @@ begin-module zeptoed-internal
           1 buffer buffer-edit-cursor delete-data
           buffer dirty-buffer
           select-diff 0>= if -1 buffer buffer-select-cursor adjust-offset then
-          byte unicode? not byte unicode-start? or
+          byte utf-8? not byte utf-8-start? or
         else
           true
         then
@@ -2720,7 +2740,7 @@ begin-module zeptoed-internal
           buffer dirty-buffer
           select-diff 0> if -1 buffer buffer-select-cursor adjust-offset then
           buffer edit-cursor-at { byte }
-          byte unicode? not byte unicode-start? or
+          byte utf-8? not byte utf-8-start? or
         else
           true
         then
@@ -3249,7 +3269,7 @@ begin-module zeptoed-internal
     :noname { buffer -- }
       buffer leave-search
       buffer update-prev-cursor
-      buffer edit-cursor-offset@ 0> if
+      buffer edit-cursor-offset@ buffer buffer-left-bound @ > if
         buffer edit-cursor-left-space { cols rows }
         buffer edit-cursor-before-spaces { spaces }
         buffer do-backward
@@ -3350,7 +3370,8 @@ begin-module zeptoed-internal
         c buffer do-search-backward exit
       then
       buffer update-prev-cursor
-      buffer edit-cursor-at-end? if
+      buffer edit-cursor-at-end? { at-end? }
+      at-end? if
         c tab <> if
           at-end
         else
@@ -3359,6 +3380,11 @@ begin-module zeptoed-internal
       else
         in-middle
       then { position }
+      buffer buffer-char-entry-mode @ replace-mode = at-end? not and if
+        c $80 < c utf-8-start? or if
+          buffer do-delete-forward
+        then
+      then
       c buffer do-insert
       buffer buffer-edit-cursor buffer cursor-line-last-row-len 0= if
         full-width to position
@@ -3628,6 +3654,9 @@ begin-module zeptoed-internal
     \ Start finding forward
     :noname { buffer -- }
       buffer searching? { buffer-searching? }
+      buffer-searching? not if
+        buffer buffer-char-entry-mode @ buffer buffer-saved-char-entry-mode !
+      then
       search-forward-mode buffer buffer-char-entry-mode @ <> if
         search-forward-mode buffer buffer-char-entry-mode !
         buffer-searching? buffer buffer-search-text 2@ nip 0> and if
@@ -3647,6 +3676,9 @@ begin-module zeptoed-internal
     \ Start finding backward
     :noname { buffer -- }
       buffer searching? { buffer-searching? }
+      buffer-searching? not if
+        buffer buffer-char-entry-mode @ buffer buffer-saved-char-entry-mode !
+      then
       search-backward-mode buffer buffer-char-entry-mode @ <> if
         search-backward-mode buffer buffer-char-entry-mode !
         buffer-searching? buffer buffer-search-text 2@ nip 0> and if
@@ -3885,6 +3917,22 @@ begin-module zeptoed-internal
         buffer clear-undos
       then
     ; define handle-revert
+
+    \ Handle insert/replace
+    :noname { buffer -- }
+      buffer searching? not if
+        buffer buffer-char-entry-mode @ case
+          insert-mode of replace-mode endof
+          replace-mode of insert-mode endof
+          [: ." should not be reached!" cr ;] ?raise
+        endcase
+        buffer buffer-char-entry-mode !
+        buffer output-title
+        buffer buffer-editor @ update-coord
+      else
+        buffer leave-search
+      then
+    ; define handle-insert-replace
     
   end-implement
 
@@ -3959,6 +4007,9 @@ begin-module zeptoed-internal
     \ Handle revert
     :noname ( buffer -- ) drop ; define handle-revert
 
+    \ Handle insert/replace
+    :noname ( buffer -- ) drop ; define handle-insert-replace
+    
   end-implement
   
   \ Implement the minibuffer
@@ -4841,6 +4892,11 @@ begin-module zeptoed-internal
         then
       then
     ; define handle-editor-close
+
+    \ Handle editor insert/replace
+    :noname { editor -- }
+      editor editor-current @ handle-insert-replace
+    ; define handle-editor-insert-replace
     
     \ Handle a prompted close
     :noname { editor -- }
@@ -4919,6 +4975,23 @@ begin-module zeptoed-internal
         [char] F of editor handle-editor-doc-end endof
         [char] H of editor handle-editor-doc-home endof
         [char] Z of editor handle-editor-unindent endof
+        [char] 2 of
+          get-key case
+            [char] ~ of editor handle-editor-insert-replace endof
+            [char] ; of
+              get-key case
+                [char] 3 of
+                  get-key case
+                    [char] ~ of editor handle-editor-insert-replace endof
+                    clear-keys
+                  endcase
+                endof
+                clear-keys
+              endcase
+            endof
+            clear-keys
+          endcase
+        endof
         [char] 3 of
           get-key case
             [char] ~ of editor handle-editor-delete-forward endof
@@ -5042,7 +5115,7 @@ end-implement
       ;] try
       editor destroy
       editor my-heap free
-      display-height 0 go-to-coord cr
+      display-height @ 1- 0 go-to-coord cr
       ?raise
     ;] with-aligned-allot
   ;

@@ -1,4 +1,4 @@
-\ Copyright (c) 2020-2025 Travis Bemann
+\ Copyright (c) 2020-2026 Travis Bemann
 \ 
 \ Permission is hereby granted, free of charge, to any person obtaining a copy
 \ of this software and associated documentation files (the "Software"), to deal
@@ -446,7 +446,7 @@ commit-flash
 \ Set a deferred word
 : defer! ( xt deferred-xt -- )
   compiling-to-flash? >r
-  dup $20000000 < over $2FFFFFFF > or if
+  dup ram-base < over ram-end >= or if
     compile-to-flash
   else
     compile-to-ram
@@ -881,8 +881,11 @@ user task-key-hook
 user task-key?-hook
 user task-emit-hook
 user task-emit?-hook
+user task-type-hook
+user task-accept-raw-hook
 user error-emit-hook
 user error-emit?-hook
+user error-type-hook
 compress-flash
 
 \ Flush console hook variable
@@ -900,10 +903,11 @@ internal set-current
 
 \ Handle with-error-console
 : do-with-error-console ( xt -- )
-  flush-console-hook @ >r emit-hook @ emit?-hook @ 2>r
+  flush-console-hook @ >r emit-hook @ emit?-hook @ 2>r type-hook @ >r
   error-flush-console-hook @ flush-console-hook !
   error-emit-hook @ emit-hook ! error-emit?-hook @ emit?-hook !
-  try 2r> emit?-hook ! emit-hook ! r> flush-console-hook ! ?raise
+  error-type-hook @ type-hook !
+  try r> type-hook ! 2r> emit?-hook ! emit-hook ! r> flush-console-hook ! ?raise
 ;
 
 \ Allocate a byte variable in RAM
@@ -2126,6 +2130,9 @@ forth set-current
 
 \ Inner case of [else]
 : [else]-case ( -- )
+  over c@ [char] " = if
+    drop 1+ source drop - >parse ! [char] " skip-esc-string exit
+  then
   case
     s" [if]" ofstrcase 1+ endof
     s" [else]" ofstrcase 1- dup if 1+ then endof
@@ -2774,6 +2781,15 @@ commit-flash
   abort
 ;
 
+\ Get whether a byte is the start of a unicode code point greater than 127
+: utf-8-start? ( b -- flag ) $C0 and $C0 = ;
+
+\ Get whether a byte is a continuation of a unicode code point greater than 127
+: utf-8-continue? ( b -- flag ) $C0 and $80 = ;
+
+\ Get whether a byte is part of a unicode code point greater than 127
+: utf-8? ( b -- flag ) $80 and 0<> ;
+
 #include src/common/forth/welcome.fs
 #include src/common/forth/legal.fs
 
@@ -2790,7 +2806,11 @@ commit-flash
   task-key?-hook @
   task-emit-hook @
   task-emit?-hook @
+  task-type-hook @
+  task-accept-raw-hook @
   next-ram-space cell align dict-base !
+  task-accept-raw-hook !
+  task-type-hook !
   task-emit?-hook !
   task-emit-hook !
   task-key?-hook !
@@ -2811,6 +2831,7 @@ commit-flash
   ['] drop wait-hook !
   ['] serial-emit error-emit-hook !
   ['] serial-emit? error-emit?-hook !
+  ['] do-type error-type-hook !
   ['] do-with-error-console error-hook !
   0 flush-console-hook !
   0 error-flush-console-hook !

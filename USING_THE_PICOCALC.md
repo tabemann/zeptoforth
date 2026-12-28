@@ -35,24 +35,25 @@ This will erase the entire flash dictionary of your board except for the kernel.
 To build zeptoforth for the PicoCalc without zeptoIP, at a shell prompt at the root of the zeptoforth directory tree execute:
 
 ```
-$ utils/build_picocalc.sh <platform> <port> <font> [<graphical?> [<pico-plus?> [<core>]]]
+$ utils/build_picocalc.sh <platform> <port> <font> [<graphical?> [<pico-plus?> [<core> [<blocks-fat32?>]]]]
 ```
 
 where:
 
 - `<platform>` is one of `rp2040`, `rp2040_big`, `rp2350`, or `rp2350_16mib`, matching the kernel you have installed on your PicoCalc.
 - `<port>` is the tty device for the USB-C port on your PicoCalc connected internally to UART0 on the board in your PicoCalc.
-- `<font>` is one of `5x8`, `5x8_v2`, `6x8`, or `7x8` for the font size in pixels; if you cannot choose `6x8` is recommended for best results unless you want a 64 character-wide display, where then `5x8_v2` is recommended.
+- `<font>` is one of '4x8', `5x8`, `5x8_v2`, `6x8`, `6x12`, or `7x8` for the font size in pixels; if you cannot choose `6x8` is recommended for best results unless you want a 64 character-wide display, where then `5x8_v2` is recommended.
 - `<graphical?>` is an optional argument that may have values of `graphical` or `text`, to select the graphical PicoCalc terminal emulator or the text-only PicoCalc terminal emulator, respectively; this defaults to `graphical`. The main purpose of this argument is if you wish to save RAM you may want to select the text-only PicoCalc terminal emulator as the graphical PicoCalc terminal emulator uses large quantities of RAM space for its framebuffer; this is particularly a concern on the RP2040 as the graphical PicoCalc terminal emulator leaves little RAM space for user applications on it.
 - `<pico-plus?>` is an optional argument that may have values of `not_pico_plus`, if the target board is not a Pimoroni Pico Plus 2 or Pico Plus 2 W, or `pico_plus`, if the target board is a Pimoroni Pico Plus 2 or Pico Plus 2 W; this defaults to `not_pico_plus`. The effect of selecting `pico_plus` is to enable a FAT32 filesystem in PSRAM with the PSRAM Chip Select pin tied to GPIO 47.
 - `<core>` is an optional argument that may have values of `core_0`, for the zeptoforth PicoCalc tasks executing on core 0 of the RP2040 or RP2350, or `core_1`, for the zeptoforth PicoCalc tasks executing on core 1 of the RP2040 or RP2350; this defaults to `core_1`. The main purpose of this argument is to enable the zeptoforth PicoCalc tasks to execute on a different core than the zeptoIP frame handler and CYW43xxx driver tasks, if you wish to install zeptoIP on your board.
+- `<blocks-fat32?>` is an optional argument that may have values of `no_blocks_fat32`, if the user desires for blocks storage to not be used for a FAT32 filesystem, or `no_blocks_fat32`, if the user desires for a FAT32 filesystem to be used in blocks storage; this defaults to `no_blocks_fat32`. Note that if `blocks_fat32` is selected a FAT32 filesystem will be created in blocks storage, overwriting existing data, if one is not found, and the default filesystem will be the FAT32 filesystem in blocks storage; otherwise blocks storage is left as-is and the default filesystem will be the SDHC card FAT32 filesystem.
 
 Once you have done this the following will be installed on your PicoCalc:
 
 - a `full` build for the selected platform
 - a graphical or text-only PicoCalc terminal emulator, as selected
 - zeptoed, tools for transferring files with your PC, and tools for transferring files between filesystems, unless the platform is `rp2040` where these are omitted to save limited flash dictionary space
-- FAT32 filesystem support for the FAT32 filesystems in on-board flash (a.k.a. 'blocks'), on the SDHC card, and if a Pimoroni Pico Plus 2 or Pico Plus 2 W has been selected, in PSRAM
+- FAT32 filesystem support for the FAT32 filesystems in on-board flash (a.k.a. 'blocks'), if selected with `blocks_fat32`, on the SDHC card, and if a Pimoroni Pico Plus 2 or Pico Plus 2 W has been selected, in PSRAM
 - a screenshot tool as appropriate for the graphical or text-only PicoCalc terminal emulator
 
 When complete, your PicoCalc will reboot and be ready for use!
@@ -61,7 +62,7 @@ To build zeptoforth for the PicoCalc _with_ zeptoIP, instead execute:
 
 
 ```
-$ utils/build_picocalc_zeptoip.sh <platform> <port> <ipv> <fw> <fw-clm> <font> [<graphical?> [<pico-plus?> [<core>]]]
+$ utils/build_picocalc_zeptoip.sh <platform> <port> <ipv> <fw> <fw-clm> <font> [<graphical?> [<pico-plus?> [<core> [<blocks-fat32?>]]]]
 ```
 
 The parameters are the same as for `utils/build_picocalc.sh` except:
@@ -80,9 +81,9 @@ For more information on zeptoIP consult `BUILDING_AND_USING_ZEPTOIP.md`.
 
 ## Manual zeptoforth installation and preparation
 
-First, you must download the [latest release of zeptoforth](https://github.com/tabemann/zeptoforth/releases) and install a `full` build (_not_ a `full_usb` build) on the RP2040 or RP2350 board in your PicoCalc. Note that a `full` build is needed because the PicoCalc redirects UART0 to an USB tty device on its USB-C port, and it is highly recommended that you use the USB-C port on the PicoCalc for extended usage rather than the USB port on the RP2040 or RP2350 board itself as there have been reports of battery overcharging in such extended usage of the board's USB port (some even recommend removing the batteries from your PicoCalc prior to applying power to the board's USB port).
+First, you must download the [latest release of zeptoforth](https://github.com/tabemann/zeptoforth/releases) and install a `full_msc_only` build (_not_ a `full` or `full_usb` build) on the RP2040 or RP2350 board in your PicoCalc. Note that a `full` build is needed because the PicoCalc redirects UART0 to an USB tty device on its USB-C port, and it is highly recommended that you use the USB-C port on the PicoCalc for extended usage rather than the USB port on the RP2040 or RP2350 board itself as there have been reports of battery overcharging in such extended usage of the board's USB port (some even recommend removing the batteries from your PicoCalc prior to applying power to the board's USB port).
 
-After flashing a `full` build to your RP2040 or RP2350 board, disconnect USB from the RP2040 or RP2350 board itself and connect USB to the USB-C port on your PicoCalc itself because the serial console that the `full` build defaults to will be redirected to your PicoCalc's USB-C port! If you do not do this, your PicoCalc will appear to be unresponsive and the steps discussed later in this document will fail!
+After flashing a `full_msc_only` build to your RP2040 or RP2350 board, disconnect USB from the RP2040 or RP2350 board itself and connect USB to the USB-C port on your PicoCalc itself because the serial console that the `full_msc_only` build defaults to will be redirected to your PicoCalc's USB-C port! If you do not do this, your PicoCalc will appear to be unresponsive and the steps discussed later in this document will fail!
 
 ## PicoCalc terminal emulator installation
 
@@ -98,6 +99,7 @@ Then, if you are using a shell prompt you should execute the following commands 
     $ utils/codeload3.sh -B 115200 -p ${TTY} serial extra/rp_common/picocalc_sound.fs
     $ utils/codeload3.sh -B 115200 -p ${TTY} serial extra/rp_common/picocalc_term_common.fs
     $ utils/codeload3.sh -B 115200 -p ${TTY} serial extra/rp_common/picocalc_term.fs
+    $ utils/codeload3.sh -B 115200 -p ${TTY} serial extra/rp_common/picocalc_keys.fs
     $ utils/codeload3.sh -B 115200 -p ${TTY} serial suffix.fs
 
 If you are using zeptocom.js, you should do the following:
@@ -110,6 +112,7 @@ If you are using zeptocom.js, you should do the following:
 - Upload `extra/rp_common/picocalc_sound.fs`.
 - Upload `extra/rp_common/picocalc_term_common.fs`
 - Upload `extra/rp_common/picocalc_term.fs`.
+- Upload `extra/rp_common/picocalc_keys.fs`.
 - Issue `initializer picocalc-term::term-console`.
 - Issue 'reboot'.
 
@@ -123,15 +126,15 @@ While the above directions provides 8-bit RGB graphics and is relatively fast, i
 
 Luckily, there is a less memory-expensive option available! This is the text-only PicoCalc terminal emulator. This only stores the 8-bit text and its attributes in memory, so it uses far less RAM than the graphical PicoCalc terminal emulator.
 
-To install the text-only PicoCalc terminal emulator, execute the above steps except substitute `extra/rp_common/picocalc_term_text.fs` for `extra/rp_common/picocalc_term.fs` and one of `extra/common/st7365p_spi_text_5x8_font_all.fs`, `extra/common/st7365p_spi_text_5x8_v2_font_all.fs`, `extra/common/st7365p_spi_text_6x8_font_all.fs`, or `extra/common/st7365p_spi_text_7x8_font_all.fs` for `extra/common/st7365p_spi_8_6x8_font_all.fs` (see 'Font selection' below).
+To install the text-only PicoCalc terminal emulator, execute the above steps except substitute `extra/rp_common/picocalc_term_text.fs` for `extra/rp_common/picocalc_term.fs` and one of `extra/common/st7365p_spi_text_4x8_font_all.fs`, `extra/common/st7365p_spi_text_5x8_font_all.fs`, `extra/common/st7365p_spi_text_5x8_v2_font_all.fs`, `extra/common/st7365p_spi_text_6x8_font_all.fs`, `extra/common/st7365p_spi_text_6x12_font_all.fs`, or `extra/common/st7365p_spi_text_7x8_font_all.fs` for `extra/common/st7365p_spi_8_6x8_font_all.fs` (see 'Font selection' below).
 
 Note however that the text-only PicoCalc terminal emulator is a bit slower in scrolling than the graphical PicoCalc terminal emulator because it has to redraw each character when updating the screen rather than merely moving the pixel data in th e framebuffer and then converting an 8-bit RGB pixmap to 16-bit RGB and sending it to the screen, which is simpler and thus faster. Currently hardware scrolling is not supported, even though it may be supported in the future.
 
 ## Font selection
 
-Note, however, that you may want to select a font other than the default 6x8-pixel font. The other available fonts are 5x8-pixel, v2 5x8-pixel, and 7x8-pixel fonts. A v2 5x8-pixel font may be desired if you want the terminal emulator display to be 64 characters wide, while a 7x8-pixel font may be desired if you think that the default 6x8-pixel font is too small.
+Note, however, that you may want to select a font other than the default 6x8-pixel font. The other available fonts are 4x8-pixel, 5x8-pixel, v2 5x8-pixel, 6x12-pixel, and 7x8-pixel fonts. A v2 5x8-pixel font may be desired if you want the terminal emulator display to be 64 characters wide, while a 7x8-pixel or a 6x12-pixel font may be desired if you think that the default 6x8-pixel font is too small.
 
-To do so, in the steps above substitute `extra/common/st7365p_spi_8_5x8_font_all.fs`, `extra/common/st7365p_spi_8_5x8_v2_font_all.fs`, or `extra/common/st7365p_spi_8_7x8_font_all.fs`, or if you are installing a text-only terminal emulator, `extra/common/st7365p_spi_text_5x8_font_all.fs`, `extra/common/st7365p_spi_text_5x8_v2_font_all.fs` or `extra/common/st7365p_spi_text_7x8_font_all.fs`. Note that if more than one of these fonts are available at a time the smallest font will be used.
+To do so, in the steps above substitute `extra/common/st7365p_spi_8_4x8_font_all.fs`, `extra/common/st7365p_spi_8_5x8_font_all.fs`, `extra/common/st7365p_spi_8_5x8_v2_font_all.fs`, `extra/common/st7365p_spi_8_6x12_font_all.fs`, or `extra/common/st7365p_spi_8_7x8_font_all.fs`, or if you are installing a text-only terminal emulator, `extra/common/st7365p_spi_text_4x8_font_all.fs`, `extra/common/st7365p_spi_text_5x8_font_all.fs`, `extra/common/st7365p_spi_text_5x8_v2_font_all.fs`, `extra/common/st7365p_spi_text_6x12_font_all.fs`, or `extra/common/st7365p_spi_text_7x8_font_all.fs`. Note that if more than one of these fonts are available at a time the smallest font will be used.
 
 ## Core selection
 
@@ -413,7 +416,7 @@ Note that you can adjust `zeptoed-heap-size` multiple times in a session as you 
 
 ## Emulating a PicoCalc
 
-For those such as myself who do not yet possess a PicoCalc, some measures may be taken in its place. The PicoCalc terminal emulator can support an SPI ST7789V (or ILI9341 or ST7796S) display in the place of the SPI ST7365P display used by the PicoCalc. When loading the code into flash substitute `extra/common/st7365p_spi_8_5x8_font_all.fs`, `extra/common/st7365p_spi_8_5x8_v2_font_all.fs`, `extra/common/st7365p_spi_8_6x8_font_all.fs`, or `extra/common/st7365p_spi_8_7x8_font_all.fs` with `extra/common/st7789v_spi_8_5x8_font_all.fs`, `extra/common/st7789v_spi_8_5x8_v2_font_all.fs`, `extra/common/st7789v_spi_8_6x8_font_all.fs`, or `extra/common/st7789v_spi_8_7x8_font_all.fs`. Also, prior to loading edit `extra/rp_common/picocalc_term.fs` to set the GPIO selections for your particular setup. Also, omit sending `initializer picocalc-term::term-console` to the board in the PicoCalc.
+For those such as myself who do not yet possess a PicoCalc, some measures may be taken in its place. The PicoCalc terminal emulator can support an SPI ST7789V (or ILI9341 or ST7796S) display in the place of the SPI ST7365P display used by the PicoCalc. When loading the code into flash substitute `extra/common/st7365p_spi_8_4x8_font_all.fs`, `extra/common/st7365p_spi_8_5x8_font_all.fs`, `extra/common/st7365p_spi_8_5x8_v2_font_all.fs`, `extra/common/st7365p_spi_8_6x8_font_all.fs`, `extra/common/st7365p_spi_8_6x12_font_all.fs`, or `extra/common/st7365p_spi_8_7x8_font_all.fs` with `extra/common/st7789v_spi_8_4x8_font_all.fs`,`extra/common/st7789v_spi_8_5x8_font_all.fs`, `extra/common/st7789v_spi_8_5x8_v2_font_all.fs`, `extra/common/st7789v_spi_8_6x8_font_all.fs`, `extra/common/st7789v_spi_8_6x12_font_all.fs`, or `extra/common/st7789v_spi_8_7x8_font_all.fs`. Also, prior to loading edit `extra/rp_common/picocalc_term.fs` to set the GPIO selections for your particular setup. Also, omit sending `initializer picocalc-term::term-console` to the board in the PicoCalc.
 
 Then, after the PicoCalc has rebooted, execute the following at the zeptoforth REPL via the serial console as a single line of code:
 

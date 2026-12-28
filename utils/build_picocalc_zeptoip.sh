@@ -1,7 +1,8 @@
 #!/bin/sh
 set -e
 
-# Copyright (c) 2025 Travis Bemann
+# Copyright (c) 2025-2026 Travis Bemann
+# Copyright (c) 2026 Yaroslav Salnikov
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -22,7 +23,7 @@ set -e
 # SOFTWARE.
 
 usage() {
-    echo "Usage: $0 <platform> <port> (ipv4 | ipv6) <fw> <fw_clm> (5x8 | 5x8_v2 | 6x8 | 7x8) [graphical | text] [not_pico_plus | pico_plus] [core_0 | core_1]"
+    echo "Usage: $0 <platform> <port> (ipv4 | ipv6) <fw> <fw_clm> (4x8 | 5x8 | 5x8_v2 | 6x8 | 6x12 | 7x8) [graphical | text] [not_pico_plus | pico_plus] [core_0 | core_1] [no_blocks_fat32 | blocks_fat32]"
 }
 
 if [ "$#" -lt 6 ]; then
@@ -41,12 +42,16 @@ else
 fi
 FW="$4"
 FW_CLM="$5"
-if [ "$6" = '5x8' ]; then
+if [ "$6" = '4x8' ]; then
+    FONT='4x8'
+elif [ "$6" = '5x8' ]; then
     FONT='5x8'
 elif [ "$6" = '5x8_v2' ]; then
     FONT='5x8_v2'
 elif [ "$6" = '6x8' ]; then
     FONT='6x8'
+elif [ "$6" = '6x12' ]; then
+    FONT='6x12'
 elif [ "$6" = '7x8' ]; then
     FONT='7x8'
 else
@@ -89,9 +94,21 @@ if [ "$#" -eq 9 ]; then
 else
     CORE=0
 fi
+if [ "$#" -eq 10 ]; then
+    if [ "$10" = 'no_blocks_fat32' ]; then
+        BLOCKS_FAT32='no_blocks_fat32'
+    elif [ "$10" = 'blocks_fat32' ]; then
+        BLOCKS_FAT32='blocks_fat32'
+    else
+        usage
+        exit 1
+    fi
+else
+    BLOCKS_FAT32='no_blocks_fat32'
+fi
 BAUD=115200
 
-utils/codeload3.sh -B ${BAUD} -p ${PORT} serial src/${PLATFORM}/forth/setup_full.fs
+utils/codeload3.sh -B ${BAUD} -p ${PORT} serial src/${PLATFORM}/forth/setup_full_msc_only.fs
 utils/load_cyw43_fw.sh ${PORT} ${FW} ${FW_CLM}
 if [ ${ZEPTOIP} = 'ipv4' ]; then
     utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/rp_common/pico_w_net_ipv4_all.fs
@@ -116,13 +133,17 @@ else
     utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/rp_common/picocalc_term.fs
 fi
 if [ ${PLATFORM} != 'rp2040' ]; then
+    utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/rp_common/picocalc_keys.fs
     utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/common/zeptoed_all.fs
     utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/common/transfer_all.fs
     utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/common/inter_fs_copy.fs
+    utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/common/glob.fs
 fi
 echo 'reboot' > /tmp/picocalc/suffix.fs
 utils/codeload3.sh -B ${BAUD} -p ${PORT} serial /tmp/picocalc/suffix.fs
-utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/common/setup_blocks_fat32.fs
+if [ ${BLOCKS_FAT32} = 'blocks_fat32' ]; then
+    utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/common/setup_blocks_fat32.fs
+fi
 if [ ${PICO_PLUS} = 'pico_plus' ]; then
     utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/rp2350/setup_pico_plus_2_psram_fat32.fs
 fi

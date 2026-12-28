@@ -39,8 +39,15 @@ begin-module exception
   \ Saved hooks
   variable saved-emit-hook
   variable saved-emit?-hook
+  variable saved-type-hook
+  variable saved-flush-console-hook
   variable saved-key-hook
   variable saved-key?-hook
+  variable saved-accept-raw-hook
+  variable saved-error-emit-hook
+  variable saved-error-emit?-hook
+  variable saved-error-type-hook
+  variable saved-error-flush-console-hook
   variable saved-pause-hook
 
   \ The fault hook
@@ -50,13 +57,27 @@ begin-module exception
   : prepare-faulted-state ( -- )
     emit-hook @ saved-emit-hook !
     emit?-hook @ saved-emit?-hook !
+    type-hook @ saved-type-hook !
+    flush-console-hook @ saved-flush-console-hook !
     key-hook @ saved-key-hook !
     key?-hook @ saved-key?-hook !
+    accept-raw-hook @ saved-accept-raw-hook !
+    error-emit-hook @ saved-error-emit-hook !
+    error-emit?-hook @ saved-error-emit?-hook !
+    error-type-hook @ saved-error-type-hook !
+    error-flush-console-hook @ saved-error-flush-console-hook !
     pause-hook @ saved-pause-hook !
     ['] serial-emit emit-hook !
     ['] serial-emit? emit?-hook !
+    ['] do-type type-hook !
+    [: ;] flush-console-hook !
     ['] serial-key key-hook !
     ['] serial-key? key?-hook !
+    ['] do-accept-raw accept-raw-hook !
+    ['] serial-emit error-emit-hook !
+    ['] serial-emit? error-emit?-hook !
+    ['] do-type error-type-hook !
+    [: ;] error-flush-console-hook !
     [: ;] pause-hook !
   ;
 
@@ -64,8 +85,15 @@ begin-module exception
   : restore-hooks ( -- )
     saved-emit-hook @ emit-hook !
     saved-emit?-hook @ emit?-hook !
+    saved-type-hook @ type-hook !
+    saved-flush-console-hook @ flush-console-hook !
     saved-key-hook @ key-hook !
     saved-key?-hook @ key?-hook !
+    saved-accept-raw-hook @ accept-raw-hook !
+    saved-error-emit-hook @ error-emit-hook !
+    saved-error-emit?-hook @ error-emit?-hook !
+    saved-error-type-hook @ error-type-hook !
+    saved-error-flush-console-hook @ error-flush-console-hook !
     saved-pause-hook @ pause-hook !
   ;
 

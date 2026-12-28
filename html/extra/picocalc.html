@@ -7,10 +7,11 @@
 
     <title>PicoCalc words &#8212; zeptoforth  documentation</title>
     <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=5ecbeea2" />
-    <link rel="stylesheet" type="text/css" href="../_static/alabaster.css?v=12dfc556" />
+    <link rel="stylesheet" type="text/css" href="../_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="../_static/alabaster.css?v=27fed22d" />
     <script src="../_static/documentation_options.js?v=5929fcd5"></script>
-    <script src="../_static/doctools.js?v=9bcbadda"></script>
-    <script src="../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <link rel="index" title="Index" href="../genindex.html" />
     <link rel="search" title="Search" href="../search.html" />
     <link rel="next" title="Bitmaps and Displays" href="display.html" />
@@ -74,6 +75,66 @@
 <p>( – font )</p>
 <p>Get the terminal font.</p>
 </section>
+<section id="refresh-term">
+<h3><code class="docutils literal notranslate"><span class="pre">refresh-term</span></code><a class="headerlink" href="#refresh-term" title="Link to this heading">¶</a></h3>
+<p>( – )</p>
+<p>Refresh the terminal, redrawing all the characters on it.</p>
+</section>
+<section id="reset-term-default-fg-color">
+<h3><code class="docutils literal notranslate"><span class="pre">reset-term-default-fg-color</span></code><a class="headerlink" href="#reset-term-default-fg-color" title="Link to this heading">¶</a></h3>
+<p>( – )</p>
+<p>Reset the terminal default foreground color.</p>
+</section>
+<section id="reset-term-default-bk-color">
+<h3><code class="docutils literal notranslate"><span class="pre">reset-term-default-bk-color</span></code><a class="headerlink" href="#reset-term-default-bk-color" title="Link to this heading">¶</a></h3>
+<p>( – )</p>
+<p>Reset the terminal default background color.</p>
+</section>
+<section id="reset-term-default-colors">
+<h3><code class="docutils literal notranslate"><span class="pre">reset-term-default-colors</span></code><a class="headerlink" href="#reset-term-default-colors" title="Link to this heading">¶</a></h3>
+<p>( – )</p>
+<p>Reset the terminal default foreground and background colors.</p>
+</section>
+<section id="reset-term-colors-rgb8">
+<h3><code class="docutils literal notranslate"><span class="pre">reset-term-colors-rgb8</span></code><a class="headerlink" href="#reset-term-colors-rgb8" title="Link to this heading">¶</a></h3>
+<p>( – )</p>
+<p>Reset the terminal colors’ RGB8 mappings.</p>
+</section>
+<section id="reset-term-colors">
+<h3><code class="docutils literal notranslate"><span class="pre">reset-term-colors</span></code><a class="headerlink" href="#reset-term-colors" title="Link to this heading">¶</a></h3>
+<p>( – )</p>
+<p>Reset the terminal colors, including default foreground and background colors and color RGB8 mappings.</p>
+</section>
+<section id="term-default-fg-color">
+<h3><code class="docutils literal notranslate"><span class="pre">term-default-fg-color&#64;</span></code><a class="headerlink" href="#term-default-fg-color" title="Link to this heading">¶</a></h3>
+<p>( – color-const )</p>
+<p>Get the terminal default foreground color. This is one of 16 basic color constants from <code class="docutils literal notranslate"><span class="pre">ansi-term</span></code>.</p>
+</section>
+<section id="id1">
+<h3><code class="docutils literal notranslate"><span class="pre">term-default-fg-color!</span></code><a class="headerlink" href="#id1" title="Link to this heading">¶</a></h3>
+<p>( color-const – )</p>
+<p>Set the terminal default foreground color. This is one of 16 basic color constants from <code class="docutils literal notranslate"><span class="pre">ansi-term</span></code>. This does not modify any pixels already drawn to the display.</p>
+</section>
+<section id="term-default-bk-color">
+<h3><code class="docutils literal notranslate"><span class="pre">term-default-bk-color&#64;</span></code><a class="headerlink" href="#term-default-bk-color" title="Link to this heading">¶</a></h3>
+<p>( – color-const )</p>
+<p>Get the terminal default background color. This is one of 16 basic color constants from <code class="docutils literal notranslate"><span class="pre">ansi-term</span></code>.</p>
+</section>
+<section id="id2">
+<h3><code class="docutils literal notranslate"><span class="pre">term-default-bk-color!</span></code><a class="headerlink" href="#id2" title="Link to this heading">¶</a></h3>
+<p>( color-const – )</p>
+<p>Set the terminal default background color. This is one of 16 basic color constants from <code class="docutils literal notranslate"><span class="pre">ansi-term</span></code>. This does not modify any pixels already drawn to the display.</p>
+</section>
+<section id="term-color-rgb8">
+<h3><code class="docutils literal notranslate"><span class="pre">term-color-rgb8&#64;</span></code><a class="headerlink" href="#term-color-rgb8" title="Link to this heading">¶</a></h3>
+<p>( color-const – color )</p>
+<p>Get the mapping of a terminal color as RGB8.</p>
+</section>
+<section id="id3">
+<h3><code class="docutils literal notranslate"><span class="pre">term-color-rgb8!</span></code><a class="headerlink" href="#id3" title="Link to this heading">¶</a></h3>
+<p>( color color-const – )</p>
+<p>Set the mapping of a terminal color as RGB8. This does not modify any pixels already drawn to the display.</p>
+</section>
 <section id="read-battery">
 <h3><code class="docutils literal notranslate"><span class="pre">read-battery</span></code><a class="headerlink" href="#read-battery" title="Link to this heading">¶</a></h3>
 <p>( – battery-level )</p>
@@ -104,8 +165,8 @@
 <p>( enabled – )</p>
 <p>Set visual bell enabled. This defaults to false.</p>
 </section>
-<section id="id1">
-<h3><code class="docutils literal notranslate"><span class="pre">visual-bell-enabled&#64;</span></code><a class="headerlink" href="#id1" title="Link to this heading">¶</a></h3>
+<section id="id4">
+<h3><code class="docutils literal notranslate"><span class="pre">visual-bell-enabled&#64;</span></code><a class="headerlink" href="#id4" title="Link to this heading">¶</a></h3>
 <p>( – enabled )</p>
 <p>Get visual bell enabled. This defaults to false.</p>
 </section>
@@ -114,8 +175,8 @@
 <p>( enabled – )</p>
 <p>Set audible bell enabled. This defaults to false.</p>
 </section>
-<section id="id2">
-<h3><code class="docutils literal notranslate"><span class="pre">audible-bell-enabled&#64;</span></code><a class="headerlink" href="#id2" title="Link to this heading">¶</a></h3>
+<section id="id5">
+<h3><code class="docutils literal notranslate"><span class="pre">audible-bell-enabled&#64;</span></code><a class="headerlink" href="#id5" title="Link to this heading">¶</a></h3>
 <p>( – enabled )</p>
 <p>Get audible bell enabled. This defaults to false.</p>
 </section>
@@ -124,10 +185,30 @@
 <p>( xt – )</p>
 <p>Set the screenshot hook. This defaults to 0, indicating no hook set.</p>
 </section>
-<section id="id3">
-<h3><code class="docutils literal notranslate"><span class="pre">screenshot-hook&#64;</span></code><a class="headerlink" href="#id3" title="Link to this heading">¶</a></h3>
+<section id="id6">
+<h3><code class="docutils literal notranslate"><span class="pre">screenshot-hook&#64;</span></code><a class="headerlink" href="#id6" title="Link to this heading">¶</a></h3>
 <p>( – xt )</p>
 <p>Get the screenshot hook. This defaults to 0, indicating no hook set.</p>
+</section>
+<section id="raw-keys-enabled">
+<h3><code class="docutils literal notranslate"><span class="pre">raw-keys-enabled!</span></code><a class="headerlink" href="#raw-keys-enabled" title="Link to this heading">¶</a></h3>
+<p>( enabled – )</p>
+<p>Set raw keys enabled. This defaults to false. If the raw keys enabled setting changes, the key input queue is cleared.</p>
+</section>
+<section id="id7">
+<h3><code class="docutils literal notranslate"><span class="pre">raw-keys-enabled&#64;</span></code><a class="headerlink" href="#id7" title="Link to this heading">¶</a></h3>
+<p>( – enabled )</p>
+<p>Get raw keys enabled. This defaults to false.</p>
+</section>
+<section id="raw-key">
+<h3><code class="docutils literal notranslate"><span class="pre">raw-key&gt;?</span></code><a class="headerlink" href="#raw-key" title="Link to this heading">¶</a></h3>
+<p>( – available )</p>
+<p>Get whether a raw key is available. This always returns false when raw keys are not enabled.</p>
+</section>
+<section id="id8">
+<h3><code class="docutils literal notranslate"><span class="pre">raw-key&gt;</span></code><a class="headerlink" href="#id8" title="Link to this heading">¶</a></h3>
+<p>( – attributes key )</p>
+<p>Get a raw key; the attributes and key returned here are in terms of those defined by the firmware installed on the PicoCalc’s STM32 firmware. If raw keys are not enabled, this will block until they are enabled.</p>
 </section>
 </section>
 <section id="picocalc-sound">
@@ -166,8 +247,8 @@
 <p>( fs – )</p>
 <p>Set the FAT32 filesystem object for saving screenshots with Attention (Break (Shift-Escape) on the PicoCalc keyboard, Control-T on the serial and USB CDC consoles) <code class="docutils literal notranslate"><span class="pre">s</span></code>. This filesystem defaults to the SD card FAT32 filesystem first, if configured, or the PSRAM FAT32 filesystem second, if configured, or the on-board flash storage FAT32 filesystem third, if configured.</p>
 </section>
-<section id="id4">
-<h3><code class="docutils literal notranslate"><span class="pre">screenshot-fs&#64;</span></code><a class="headerlink" href="#id4" title="Link to this heading">¶</a></h3>
+<section id="id9">
+<h3><code class="docutils literal notranslate"><span class="pre">screenshot-fs&#64;</span></code><a class="headerlink" href="#id9" title="Link to this heading">¶</a></h3>
 <p>( – fs )</p>
 <p>Get the FAT32 filesystem object for saving screenshots with the attention key combo.</p>
 </section>
@@ -176,8 +257,8 @@
 <p>( path-addr path-bytes – )</p>
 <p>Set the base path for saving screenshots with Attention (Break (Shift-Escape) on the PicoCalc keyboard, Control-T on the serial and USB CDC consoles) <code class="docutils literal notranslate"><span class="pre">s</span></code>. This path defaults to <code class="docutils literal notranslate"><span class="pre">/SCREEN</span></code>. Note that this directory will be automatically created if it does not exist when taking a screenshot with the console attention key combo, but its parent directorie(s) will not be automatically created.</p>
 </section>
-<section id="id5">
-<h3><code class="docutils literal notranslate"><span class="pre">screenshot-path&#64;</span></code><a class="headerlink" href="#id5" title="Link to this heading">¶</a></h3>
+<section id="id10">
+<h3><code class="docutils literal notranslate"><span class="pre">screenshot-path&#64;</span></code><a class="headerlink" href="#id10" title="Link to this heading">¶</a></h3>
 <p>( – path-addr path-bytes )</p>
 <p>Get the base path for saving screenshots with the attention key combo.</p>
 </section>
@@ -185,6 +266,57 @@
 <h3><code class="docutils literal notranslate"><span class="pre">take-screenshot</span></code><a class="headerlink" href="#take-screenshot" title="Link to this heading">¶</a></h3>
 <p>( path-addr path-bytes fs – )</p>
 <p>This is the actual word that implements the taking of screenshots. Note that when this word is executed directly the display is <em>not</em> flashed unlike when taking a screenshot with the console attention key combo.</p>
+</section>
+</section>
+<section id="picocalc-keys">
+<h2><code class="docutils literal notranslate"><span class="pre">picocalc-keys</span></code><a class="headerlink" href="#picocalc-keys" title="Link to this heading">¶</a></h2>
+<p>Compiling <code class="docutils literal notranslate"><span class="pre">extra/rp_common/picocalc_keys.fs</span></code> adds the <code class="docutils literal notranslate"><span class="pre">picocalc-keys</span></code> module.</p>
+<p>This module makes use of raw keys, and ignores keypresses and key releases when raw keys are not enabled.</p>
+<p>This module contains the following words:</p>
+<section id="x-key-out-of-range">
+<h3><code class="docutils literal notranslate"><span class="pre">x-key-out-of-range</span></code><a class="headerlink" href="#x-key-out-of-range" title="Link to this heading">¶</a></h3>
+<p>( – )</p>
+<p>Keycode out of range exception. Note that for this purpose all keycodes in range 0 &lt;= x &lt; 256 are treated as valid even if they do not correspond to actual keys.</p>
+</section>
+<section id="clear-keymap">
+<h3><code class="docutils literal notranslate"><span class="pre">clear-keymap</span></code><a class="headerlink" href="#clear-keymap" title="Link to this heading">¶</a></h3>
+<p>( – )</p>
+<p>Clear the keycode map so that all keys are treated as not being pressed.</p>
+</section>
+<section id="reset-keymap">
+<h3><code class="docutils literal notranslate"><span class="pre">reset-keymap</span></code><a class="headerlink" href="#reset-keymap" title="Link to this heading">¶</a></h3>
+<p>( – )</p>
+<p>Reset the pressed and released states of all keys in the keycode map.</p>
+</section>
+<section id="reset-key">
+<h3><code class="docutils literal notranslate"><span class="pre">reset-key</span></code><a class="headerlink" href="#reset-key" title="Link to this heading">¶</a></h3>
+<p>( keycode – )</p>
+<p>Reset the pressed and released state of a single key in the keycode map by keycode.</p>
+</section>
+<section id="update-keymap">
+<h3><code class="docutils literal notranslate"><span class="pre">update-keymap</span></code><a class="headerlink" href="#update-keymap" title="Link to this heading">¶</a></h3>
+<p>( – )</p>
+<p>Update the keymap by reading any queued raw keys in a non-blocking fashion.</p>
+</section>
+<section id="wait-update-keymap">
+<h3><code class="docutils literal notranslate"><span class="pre">wait-update-keymap</span></code><a class="headerlink" href="#wait-update-keymap" title="Link to this heading">¶</a></h3>
+<p>( – )</p>
+<p>Update the keymap by waiting for a raw key to be queued and then reading any queued raw keys in a blocking fashion.</p>
+</section>
+<section id="keymap">
+<h3><code class="docutils literal notranslate"><span class="pre">keymap&#64;</span></code><a class="headerlink" href="#keymap" title="Link to this heading">¶</a></h3>
+<p>( keycode – pressed )</p>
+<p>Get whether a given key is pressed by keycode up to the last time <code class="docutils literal notranslate"><span class="pre">update-keymap</span></code> or <code class="docutils literal notranslate"><span class="pre">wait-update-keymap</span></code> were called while raw keys were enabled.</p>
+</section>
+<section id="keymap-pressed">
+<h3><code class="docutils literal notranslate"><span class="pre">keymap-pressed&#64;</span></code><a class="headerlink" href="#keymap-pressed" title="Link to this heading">¶</a></h3>
+<p>( keycode – pressed )</p>
+<p>Get whether a given key has been pressed since the last time that key was reset by keycode.</p>
+</section>
+<section id="keymap-released">
+<h3><code class="docutils literal notranslate"><span class="pre">keymap-released&#64;</span></code><a class="headerlink" href="#keymap-released" title="Link to this heading">¶</a></h3>
+<p>( keycode – released )</p>
+<p>Get whether a given key has been released since the last time that key was reset by keycode.</p>
 </section>
 </section>
 <section id="fat32-tools">
@@ -195,8 +327,8 @@
 <p>( – fs )</p>
 <p>This returns the FAT32 filesystem object for the on-board flash ‘blocks’ FAT32 filesystem if <code class="docutils literal notranslate"><span class="pre">extra/common/setup_blocks_fat32.fs</span></code> has been compiled before <code class="docutils literal notranslate"><span class="pre">extra/rp_common/picocalc_fat32.fs</span></code>.</p>
 </section>
-<section id="id6">
-<h3><code class="docutils literal notranslate"><span class="pre">blocks-fs:</span></code><a class="headerlink" href="#id6" title="Link to this heading">¶</a></h3>
+<section id="id11">
+<h3><code class="docutils literal notranslate"><span class="pre">blocks-fs:</span></code><a class="headerlink" href="#id11" title="Link to this heading">¶</a></h3>
 <p>( – )</p>
 <p>This sets the current FAT32 filesystem to the FAT32 filesystem object for the on-board flash ‘blocks’ FAT32 filesystem if <code class="docutils literal notranslate"><span class="pre">extra/common/setup_blocks_fat32.fs</span></code> has been compiled before <code class="docutils literal notranslate"><span class="pre">extra/rp_common/picocalc_fat32.fs</span></code>.</p>
 </section>
@@ -205,8 +337,8 @@
 <p>( – fs )</p>
 <p>This returns the FAT32 filesystem object for the FAT32 filesystem in partition 0 of the SDHC or SDXC card inserted in your PicoCalc unless the constant <code class="docutils literal notranslate"><span class="pre">no-sd-fs</span></code> was defined in flash prior to compiling <code class="docutils literal notranslate"><span class="pre">extra/rp_common/picocalc_fat32.fs</span></code>.</p>
 </section>
-<section id="id7">
-<h3><code class="docutils literal notranslate"><span class="pre">sd-fs:</span></code><a class="headerlink" href="#id7" title="Link to this heading">¶</a></h3>
+<section id="id12">
+<h3><code class="docutils literal notranslate"><span class="pre">sd-fs:</span></code><a class="headerlink" href="#id12" title="Link to this heading">¶</a></h3>
 <p>( – )</p>
 <p>This sets the current FAT32 filesystem to the FAT32 filesystem object for the FAT32 filesystem in partition 0 of the SDHC or SDXC card inserted in your PicoCalc unless the constant <code class="docutils literal notranslate"><span class="pre">no-sd-fs</span></code> was defined in flash prior to compiling <code class="docutils literal notranslate"><span class="pre">extra/rp_common/picocalc_fat32.fs</span></code>.</p>
 </section>
@@ -215,8 +347,8 @@
 <p>( – fs )</p>
 <p>This returns the FAT32 filesystem object for the FAT32 filesystem in PSRAM if <code class="docutils literal notranslate"><span class="pre">extra/rp2350/setup_pico_plus_2_psram_fat32.fs</span></code> was compiled before compiling <code class="docutils literal notranslate"><span class="pre">extra/rp_common/picocalc_fat32.fs</span></code>.</p>
 </section>
-<section id="id8">
-<h3>`psram-fs:<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h3>
+<section id="id13">
+<h3>`psram-fs:<a class="headerlink" href="#id13" title="Link to this heading">¶</a></h3>
 <p>( – )</p>
 <p>This sets the current FAT32 filesystem to the FAT32 filesystem object for the FAT32 filesystem in PSRAM if <code class="docutils literal notranslate"><span class="pre">extra/rp2350/setup_pico_plus_2_psram_fat32.fs</span></code> was compiled before compiling <code class="docutils literal notranslate"><span class="pre">extra/rp_common/picocalc_fat32.fs</span></code>.</p>
 </section>
@@ -239,7 +371,16 @@
 
 
 
-<h3>Navigation</h3>
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
 <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="../words/basic.html">Basic Words</a></li>
@@ -304,6 +445,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../words/systick.html">SysTick Words</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../words/clocks.html">Pico clock control words</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../words/voltage.html">Voltage words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../words/busctrl.html">Bus Control Words</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../words/rng.html">Hardware Random Number Generator words</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../words/ansi_term.html">ANSI Terminal words</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../words/qspi.html">Quad SPI words</a></li>
@@ -316,6 +458,7 @@
 <li class="toctree-l1"><a class="reference internal" href="fixed32.html">S15.16 Fixed Point Numbers</a></li>
 <li class="toctree-l1"><a class="reference internal" href="complex_float32.html">Complex Numbers Based on Single-Precision Floating-Point Values</a></li>
 <li class="toctree-l1"><a class="reference internal" href="inter_fs_copy.html">Copying Files Between Filesystems</a></li>
+<li class="toctree-l1"><a class="reference internal" href="glob.html">Glob</a></li>
 <li class="toctree-l1"><a class="reference internal" href="profile.html">Profiler Words</a></li>
 <li class="toctree-l1"><a class="reference internal" href="zeptoed.html">zeptoed</a></li>
 <li class="toctree-l1 current"><a class="current reference internal" href="#">PicoCalc words</a></li>
@@ -346,16 +489,6 @@
   </ul></li>
 </ul>
 </div>
-<search id="searchbox" style="display: none" role="search">
-  <h3 id="searchlabel">Quick search</h3>
-    <div class="searchformwrapper">
-    <form class="search" action="../search.html" method="get">
-      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
-      <input type="submit" value="Go" />
-    </form>
-    </div>
-</search>
-<script>document.getElementById('searchbox').style.display = "block"</script>
 
 
 
@@ -372,8 +505,8 @@
       &#169;2020-2026, Travis Bemann.
       
       |
-      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 8.2.3</a>
-      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 0.7.16</a>
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.1.0</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
       
       |
       <a href="../_sources/extra/picocalc.md.txt"

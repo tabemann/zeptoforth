@@ -513,6 +513,11 @@ compilation mode</p>
 <p>( c-addr bytes – bytes’ )</p>
 <p>Accept a line of text from the console into a buffer up to a specified number of bytes. The actual number of bytes entered is returned.</p>
 </section>
+<section id="accept-raw">
+<h3><code class="docutils literal notranslate"><span class="pre">accept-raw</span></code></h3>
+<p>( c-addr bytes delimiter – bytes’ )</p>
+<p>Accept a line of text from the console in a non-blocking fashion into a buffer up to a specified number of bytes or a delimiter defined by <em>delimiter</em> ( c – delimiter? ) is reached (if <em>delimiter</em> is not 0), inclusive. No line editing or other console niceities are applied, making this safe for use cases in which these are undesirable (e.g. interaction with things other than the actual user). The actual number of bytes copied is returned.</p>
+</section>
 <section id="enable-int">
 <h3><code class="docutils literal notranslate"><span class="pre">enable-int</span></code></h3>
 <p>( – )</p>
@@ -1909,12 +1914,12 @@ otherwise passing the specified argument through.</p>
 <section id="char">
 <h3><code class="docutils literal notranslate"><span class="pre">char</span></code></h3>
 <p>( “char” – c )</p>
-<p>Parse a character and put it on the stack</p>
+<p>Parse a character and put it on the stack; as of release 1.17.2 this supports UTF-8, which is evaluated to a Unicode code point</p>
 </section>
 <section id="id111">
 <h3><code class="docutils literal notranslate"><span class="pre">[char]</span></code></h3>
 <p>( “char” – ) ( compiled: – c )</p>
-<p>Parse a character and compile it</p>
+<p>Parse a character and compile it; as of release 1.17.2 this supports UTF-8, which is evaluated to a Unicode code point</p>
 </section>
 <section id="id112">
 <h3><code class="docutils literal notranslate"><span class="pre">(.)</span></code></h3>
@@ -1994,7 +1999,7 @@ otherwise passing the specified argument through.</p>
 <section id="with-error-console">
 <h3><code class="docutils literal notranslate"><span class="pre">with-error-console</span></code></h3>
 <p>( xt – )</p>
-<p>Execute <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit-hook</span></code> and <code class="docutils literal notranslate"><span class="pre">emit?-hook</span></code> replaced with <code class="docutils literal notranslate"><span class="pre">error-emit-hook</span></code> and <code class="docutils literal notranslate"><span class="pre">error-emit?-hook</span></code>, resetting them afterwards even if an exception is raised.</p>
+<p>Execute <em>xt</em> with <code class="docutils literal notranslate"><span class="pre">emit-hook</span></code>, <code class="docutils literal notranslate"><span class="pre">emit?-hook</span></code>, <code class="docutils literal notranslate"><span class="pre">flush-console-hook</span></code>, and <code class="docutils literal notranslate"><span class="pre">type-hook</span></code> replaced with <code class="docutils literal notranslate"><span class="pre">error-emit-hook</span></code>, <code class="docutils literal notranslate"><span class="pre">error-emit?-hook</span></code>, <code class="docutils literal notranslate"><span class="pre">error-flush-console-hook</span></code>, and <code class="docutils literal notranslate"><span class="pre">error-type-hook</span></code>, resetting them afterwards even if an exception is raised.</p>
 </section>
 <section id="try-and-display-error">
 <h3><code class="docutils literal notranslate"><span class="pre">try-and-display-error</span></code></h3>
@@ -2041,45 +2046,70 @@ otherwise passing the specified argument through.</p>
 <p>( – )</p>
 <p>Emit a NAK character.</p>
 </section>
+<section id="do-type">
+<h3><code class="docutils literal notranslate"><span class="pre">do-type</span></code></h3>
+<p>( c-addr bytes – )</p>
+<p>The default implementation of <code class="docutils literal notranslate"><span class="pre">type</span></code>, safe to use in all cases but which has no extra optimizations.</p>
+</section>
+<section id="do-accept-raw">
+<h3><code class="docutils literal notranslate"><span class="pre">do-accept-raw</span></code></h3>
+<p>( c-addr bytes delimiter – bytes’ )</p>
+<p>The default implementation of <code class="docutils literal notranslate"><span class="pre">accept-raw</span></code>, safe to use in all cases but which has no extra optimizations.</p>
+</section>
 <section id="emit-hook">
 <h3><code class="docutils literal notranslate"><span class="pre">emit-hook</span></code></h3>
 <p>( – addr )</p>
-<p>The emit hook user variable</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">emit</span></code> hook user variable</p>
 </section>
 <section id="id116">
 <h3><code class="docutils literal notranslate"><span class="pre">emit?-hook</span></code></h3>
 <p>( – addr )</p>
-<p>The emit? hook user variable</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">emit?</span></code> hook user variable</p>
 </section>
 <section id="key-hook">
 <h3><code class="docutils literal notranslate"><span class="pre">key-hook</span></code></h3>
 <p>( – addr )</p>
-<p>The key hook user variable</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">key</span></code> hook user variable</p>
 </section>
 <section id="id117">
 <h3><code class="docutils literal notranslate"><span class="pre">key?-hook</span></code></h3>
 <p>( – addr )</p>
-<p>The key? hook user variable</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">key?</span></code> hook user variable</p>
+</section>
+<section id="type-hook">
+<h3><code class="docutils literal notranslate"><span class="pre">type-hook</span></code></h3>
+<p>( – addr )</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">type</span></code> hook user variable</p>
+</section>
+<section id="accept-raw-hook">
+<h3><code class="docutils literal notranslate"><span class="pre">accept-raw-hook</span></code></h3>
+<p>( – addr )</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">accept-raw</span></code> hook user variable.</p>
 </section>
 <section id="error-emit-hook">
 <h3><code class="docutils literal notranslate"><span class="pre">error-emit-hook</span></code></h3>
 <p>( – addr )</p>
-<p>The error emit hook user variable</p>
+<p>The error <code class="docutils literal notranslate"><span class="pre">emit</span></code> hook user variable</p>
 </section>
 <section id="id118">
 <h3><code class="docutils literal notranslate"><span class="pre">error-emit?-hook</span></code></h3>
 <p>( – addr )</p>
-<p>The error emit? hook user variable</p>
+<p>The error <code class="docutils literal notranslate"><span class="pre">emit?</span></code> hook user variable</p>
+</section>
+<section id="error-type-hook">
+<h3><code class="docutils literal notranslate"><span class="pre">error-type-hook</span></code></h3>
+<p>( – addr )</p>
+<p>The error <code class="docutils literal notranslate"><span class="pre">type</span></code> hook user variable</p>
 </section>
 <section id="flush-console-hook">
 <h3><code class="docutils literal notranslate"><span class="pre">flush-console-hook</span></code></h3>
 <p>( – addr )</p>
-<p>The flush console hook user variable</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">flush-console</span></code> hook user variable</p>
 </section>
 <section id="error-flush-console-hook">
 <h3><code class="docutils literal notranslate"><span class="pre">error-flush-console-hook</span></code></h3>
 <p>( – addr )</p>
-<p>The error flush console hook user variable</p>
+<p>The error <code class="docutils literal notranslate"><span class="pre">flush-console</span></code> hook user variable</p>
 </section>
 <section id="pause-enabled">
 <h3><code class="docutils literal notranslate"><span class="pre">pause-enabled</span></code></h3>
@@ -2105,6 +2135,21 @@ otherwise passing the specified argument through.</p>
 <h3><code class="docutils literal notranslate"><span class="pre">xon-xoff-error</span></code></h3>
 <p>( – addr )</p>
 <p>The XON/XOFF flow control enabled variable. This defaults to <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p>
+</section>
+<section id="utf-8">
+<h3><code class="docutils literal notranslate"><span class="pre">utf-8?</span></code></h3>
+<p>( b – flag )</p>
+<p>Get whether a byte is part of a Unicode code point greater than 127 as represented in UTF-8.</p>
+</section>
+<section id="utf-8-start">
+<h3><code class="docutils literal notranslate"><span class="pre">utf-8-start?</span></code></h3>
+<p>( b – flag )</p>
+<p>Get whether a byte is an initial byte as part of a Unicode code point greater than 127 as represented in UTF-8.</p>
+</section>
+<section id="utf-8-continue">
+<h3><code class="docutils literal notranslate"><span class="pre">utf-8-continue?</span></code></h3>
+<p>( b – flag )</p>
+<p>Get whether a byte is a continuation byte as part of a Unicode code point greater than 127 as represented in UTF-8.</p>
 </section>
 </section>
 </section>

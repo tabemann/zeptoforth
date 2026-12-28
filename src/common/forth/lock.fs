@@ -281,9 +281,7 @@ begin-module lock
           lock lock-slock claim-slock
           current-task check-timeout if
             wait lock remove-lock-wait if
-              current-task lock next-lock-hold
-              wait lock-wait-orig-here @ ram-here!
-              ['] x-timed-out ?raise
+              current-task lock restore-priority
             else
               lock lock-first-wait @ ?dup if { wait }
                 wait lock-wait-task @ { task }
@@ -295,6 +293,8 @@ begin-module lock
                 lock clear-lock-hold
               then              
             then
+            wait lock-wait-orig-here @ ram-here!
+            ['] x-timed-out ?raise
           then
           wait lock-wait-orig-here @ ram-here!
         else

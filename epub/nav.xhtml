@@ -313,6 +313,9 @@
                   <a href="words/basic.xhtml#accept">accept</a>
                 </li>
                 <li>
+                  <a href="words/basic.xhtml#accept-raw">accept-raw</a>
+                </li>
+                <li>
                   <a href="words/basic.xhtml#enable-int">enable-int</a>
                 </li>
                 <li>
@@ -1234,6 +1237,12 @@
                   <a href="words/basic.xhtml#nak">nak</a>
                 </li>
                 <li>
+                  <a href="words/basic.xhtml#do-type">do-type</a>
+                </li>
+                <li>
+                  <a href="words/basic.xhtml#do-accept-raw">do-accept-raw</a>
+                </li>
+                <li>
                   <a href="words/basic.xhtml#emit-hook">emit-hook</a>
                 </li>
                 <li>
@@ -1246,10 +1255,19 @@
                   <a href="words/basic.xhtml#id117">key?-hook</a>
                 </li>
                 <li>
+                  <a href="words/basic.xhtml#type-hook">type-hook</a>
+                </li>
+                <li>
+                  <a href="words/basic.xhtml#accept-raw-hook">accept-raw-hook</a>
+                </li>
+                <li>
                   <a href="words/basic.xhtml#error-emit-hook">error-emit-hook</a>
                 </li>
                 <li>
                   <a href="words/basic.xhtml#id118">error-emit?-hook</a>
+                </li>
+                <li>
+                  <a href="words/basic.xhtml#error-type-hook">error-type-hook</a>
                 </li>
                 <li>
                   <a href="words/basic.xhtml#flush-console-hook">flush-console-hook</a>
@@ -1272,9 +1290,21 @@
                 <li>
                   <a href="words/basic.xhtml#xon-xoff-error">xon-xoff-error</a>
                 </li>
+                <li>
+                  <a href="words/basic.xhtml#utf-8">utf-8?</a>
+                </li>
+                <li>
+                  <a href="words/basic.xhtml#utf-8-start">utf-8-start?</a>
+                </li>
+                <li>
+                  <a href="words/basic.xhtml#utf-8-continue">utf-8-continue?</a>
+                </li>
               </ol>
             </li>
           </ol>
+        </li>
+        <li>
+          <a href="other/literals.xhtml">Literals</a>
         </li>
         <li>
           <a href="words/module.xhtml">Module Words</a>
@@ -1720,10 +1750,28 @@
                   <a href="words/console.xhtml#with-input">with-input</a>
                 </li>
                 <li>
+                  <a href="words/console.xhtml#with-input-and-accept-raw">with-input-and-accept-raw</a>
+                </li>
+                <li>
                   <a href="words/console.xhtml#with-output">with-output</a>
                 </li>
                 <li>
+                  <a href="words/console.xhtml#with-output-and-type">with-output-and-type</a>
+                </li>
+                <li>
                   <a href="words/console.xhtml#with-error-output">with-error-output</a>
+                </li>
+                <li>
+                  <a href="words/console.xhtml#with-error-output-and-type">with-error-output-and-type</a>
+                </li>
+                <li>
+                  <a href="words/console.xhtml#with-accept-raw">with-accept-raw</a>
+                </li>
+                <li>
+                  <a href="words/console.xhtml#with-type">with-type</a>
+                </li>
+                <li>
+                  <a href="words/console.xhtml#with-error-type">with-error-type</a>
                 </li>
                 <li>
                   <a href="words/console.xhtml#with-null-input">with-null-input</a>
@@ -1863,7 +1911,7 @@
                   <a href="words/console.xhtml#enable-serial-int-io">enable-serial-int-io</a>
                 </li>
                 <li>
-                  <a href="words/console.xhtml#disable-serail-int-io">disable-serail-int-io</a>
+                  <a href="words/console.xhtml#disable-serial-int-io">disable-serial-int-io</a>
                 </li>
                 <li>
                   <a href="words/console.xhtml#enable-int-io">enable-int-io</a>
@@ -4151,6 +4199,9 @@
                   <a href="words/fat32.xhtml#flush">flush</a>
                 </li>
                 <li>
+                  <a href="words/fat32.xhtml#fs-open">fs-open?</a>
+                </li>
+                <li>
                   <a href="words/fat32.xhtml#fat32-fs">&lt;fat32-fs&gt;</a>
                 </li>
                 <li>
@@ -4548,6 +4599,9 @@
                 </li>
                 <li>
                   <a href="words/fat32_tools.xhtml#dir">dir?</a>
+                </li>
+                <li>
+                  <a href="words/fat32_tools.xhtml#ensure-safe-fs">ensure-safe-fs</a>
                 </li>
               </ol>
             </li>
@@ -5877,6 +5931,9 @@
                   <a href="words/stream.xhtml#recv-stream-no-block">recv-stream-no-block</a>
                 </li>
                 <li>
+                  <a href="words/stream.xhtml#recv-stream-delimit-no-block">recv-stream-delimit-no-block</a>
+                </li>
+                <li>
                   <a href="words/stream.xhtml#recv-stream-min-no-block">recv-stream-min-no-block</a>
                 </li>
                 <li>
@@ -6033,6 +6090,46 @@
           </ol>
         </li>
         <li>
+          <a href="words/busctrl.xhtml">Bus Control Words</a>
+          <ol>
+            <li>
+              <a href="words/busctrl.xhtml#busctrl">busctrl</a>
+              <ol>
+                <li>
+                  <a href="words/busctrl.xhtml#high">high</a>
+                </li>
+                <li>
+                  <a href="words/busctrl.xhtml#low">low</a>
+                </li>
+                <li>
+                  <a href="words/busctrl.xhtml#dma-w-bus-priority">dma-w-bus-priority!</a>
+                </li>
+                <li>
+                  <a href="words/busctrl.xhtml#id1">dma-w-bus-priority@</a>
+                </li>
+                <li>
+                  <a href="words/busctrl.xhtml#dma-r-bus-priority">dma-r-bus-priority!</a>
+                </li>
+                <li>
+                  <a href="words/busctrl.xhtml#id2">dma-r-bus-priority@</a>
+                </li>
+                <li>
+                  <a href="words/busctrl.xhtml#proc1-bus-priority">proc1-bus-priority!</a>
+                </li>
+                <li>
+                  <a href="words/busctrl.xhtml#id3">proc1-bus-priority@</a>
+                </li>
+                <li>
+                  <a href="words/busctrl.xhtml#proc0-bus-priority">proc0-bus-priority!</a>
+                </li>
+                <li>
+                  <a href="words/busctrl.xhtml#id4">proc0-bus-priority@</a>
+                </li>
+              </ol>
+            </li>
+          </ol>
+        </li>
+        <li>
           <a href="words/rng.xhtml">Hardware Random Number Generator words</a>
           <ol>
             <li>
@@ -6112,6 +6209,15 @@
                 </li>
                 <li>
                   <a href="words/ansi_term.xhtml#set-key">set-key</a>
+                </li>
+                <li>
+                  <a href="words/ansi_term.xhtml#replacement-char">replacement-char</a>
+                </li>
+                <li>
+                  <a href="words/ansi_term.xhtml#get-unicode-from-utf-8">get-unicode-from-utf-8</a>
+                </li>
+                <li>
+                  <a href="words/ansi_term.xhtml#emit-unicode-as-utf-8">emit-unicode-as-utf-8</a>
                 </li>
                 <li>
                   <a href="words/ansi_term.xhtml#wait-number">wait-number</a>
@@ -6305,6 +6411,9 @@
                 </li>
                 <li>
                   <a href="words/block.xhtml#x-block-not-found">x-block-not-found</a>
+                </li>
+                <li>
+                  <a href="words/block.xhtml#free-block-count">free-block-count@</a>
                 </li>
                 <li>
                   <a href="words/block.xhtml#find-block">find-block</a>
@@ -7311,6 +7420,19 @@
           </ol>
         </li>
         <li>
+          <a href="extra/glob.xhtml">Glob</a>
+          <ol>
+            <li>
+              <a href="extra/glob.xhtml#fat32-tools">fat32-tools</a>
+              <ol>
+                <li>
+                  <a href="extra/glob.xhtml#id1">glob</a>
+                </li>
+              </ol>
+            </li>
+          </ol>
+        </li>
+        <li>
           <a href="extra/profile.xhtml">Profiler Words</a>
           <ol>
             <li>
@@ -7397,6 +7519,42 @@
                   <a href="extra/picocalc.xhtml#term-font">term-font@</a>
                 </li>
                 <li>
+                  <a href="extra/picocalc.xhtml#refresh-term">refresh-term</a>
+                </li>
+                <li>
+                  <a href="extra/picocalc.xhtml#reset-term-default-fg-color">reset-term-default-fg-color</a>
+                </li>
+                <li>
+                  <a href="extra/picocalc.xhtml#reset-term-default-bk-color">reset-term-default-bk-color</a>
+                </li>
+                <li>
+                  <a href="extra/picocalc.xhtml#reset-term-default-colors">reset-term-default-colors</a>
+                </li>
+                <li>
+                  <a href="extra/picocalc.xhtml#reset-term-colors-rgb8">reset-term-colors-rgb8</a>
+                </li>
+                <li>
+                  <a href="extra/picocalc.xhtml#reset-term-colors">reset-term-colors</a>
+                </li>
+                <li>
+                  <a href="extra/picocalc.xhtml#term-default-fg-color">term-default-fg-color@</a>
+                </li>
+                <li>
+                  <a href="extra/picocalc.xhtml#id1">term-default-fg-color!</a>
+                </li>
+                <li>
+                  <a href="extra/picocalc.xhtml#term-default-bk-color">term-default-bk-color@</a>
+                </li>
+                <li>
+                  <a href="extra/picocalc.xhtml#id2">term-default-bk-color!</a>
+                </li>
+                <li>
+                  <a href="extra/picocalc.xhtml#term-color-rgb8">term-color-rgb8@</a>
+                </li>
+                <li>
+                  <a href="extra/picocalc.xhtml#id3">term-color-rgb8!</a>
+                </li>
+                <li>
                   <a href="extra/picocalc.xhtml#read-battery">read-battery</a>
                 </li>
                 <li>
@@ -7415,19 +7573,31 @@
                   <a href="extra/picocalc.xhtml#visual-bell-enabled">visual-bell-enabled!</a>
                 </li>
                 <li>
-                  <a href="extra/picocalc.xhtml#id1">visual-bell-enabled@</a>
+                  <a href="extra/picocalc.xhtml#id4">visual-bell-enabled@</a>
                 </li>
                 <li>
                   <a href="extra/picocalc.xhtml#audible-bell-enabled">audible-bell-enabled!</a>
                 </li>
                 <li>
-                  <a href="extra/picocalc.xhtml#id2">audible-bell-enabled@</a>
+                  <a href="extra/picocalc.xhtml#id5">audible-bell-enabled@</a>
                 </li>
                 <li>
                   <a href="extra/picocalc.xhtml#screenshot-hook">screenshot-hook!</a>
                 </li>
                 <li>
-                  <a href="extra/picocalc.xhtml#id3">screenshot-hook@</a>
+                  <a href="extra/picocalc.xhtml#id6">screenshot-hook@</a>
+                </li>
+                <li>
+                  <a href="extra/picocalc.xhtml#raw-keys-enabled">raw-keys-enabled!</a>
+                </li>
+                <li>
+                  <a href="extra/picocalc.xhtml#id7">raw-keys-enabled@</a>
+                </li>
+                <li>
+                  <a href="extra/picocalc.xhtml#raw-key">raw-key&gt;?</a>
+                </li>
+                <li>
+                  <a href="extra/picocalc.xhtml#id8">raw-key&gt;</a>
                 </li>
               </ol>
             </li>
@@ -7460,16 +7630,48 @@
                   <a href="extra/picocalc.xhtml#screenshot-fs">screenshot-fs!</a>
                 </li>
                 <li>
-                  <a href="extra/picocalc.xhtml#id4">screenshot-fs@</a>
+                  <a href="extra/picocalc.xhtml#id9">screenshot-fs@</a>
                 </li>
                 <li>
                   <a href="extra/picocalc.xhtml#screenshot-path">screenshot-path!</a>
                 </li>
                 <li>
-                  <a href="extra/picocalc.xhtml#id5">screenshot-path@</a>
+                  <a href="extra/picocalc.xhtml#id10">screenshot-path@</a>
                 </li>
                 <li>
                   <a href="extra/picocalc.xhtml#take-screenshot">take-screenshot</a>
+                </li>
+              </ol>
+            </li>
+            <li>
+              <a href="extra/picocalc.xhtml#picocalc-keys">picocalc-keys</a>
+              <ol>
+                <li>
+                  <a href="extra/picocalc.xhtml#x-key-out-of-range">x-key-out-of-range</a>
+                </li>
+                <li>
+                  <a href="extra/picocalc.xhtml#clear-keymap">clear-keymap</a>
+                </li>
+                <li>
+                  <a href="extra/picocalc.xhtml#reset-keymap">reset-keymap</a>
+                </li>
+                <li>
+                  <a href="extra/picocalc.xhtml#reset-key">reset-key</a>
+                </li>
+                <li>
+                  <a href="extra/picocalc.xhtml#update-keymap">update-keymap</a>
+                </li>
+                <li>
+                  <a href="extra/picocalc.xhtml#wait-update-keymap">wait-update-keymap</a>
+                </li>
+                <li>
+                  <a href="extra/picocalc.xhtml#keymap">keymap@</a>
+                </li>
+                <li>
+                  <a href="extra/picocalc.xhtml#keymap-pressed">keymap-pressed@</a>
+                </li>
+                <li>
+                  <a href="extra/picocalc.xhtml#keymap-released">keymap-released@</a>
                 </li>
               </ol>
             </li>
@@ -7480,19 +7682,19 @@
                   <a href="extra/picocalc.xhtml#blocks-fs">blocks-fs@</a>
                 </li>
                 <li>
-                  <a href="extra/picocalc.xhtml#id6">blocks-fs:</a>
+                  <a href="extra/picocalc.xhtml#id11">blocks-fs:</a>
                 </li>
                 <li>
                   <a href="extra/picocalc.xhtml#sd-fs">sd-fs@</a>
                 </li>
                 <li>
-                  <a href="extra/picocalc.xhtml#id7">sd-fs:</a>
+                  <a href="extra/picocalc.xhtml#id12">sd-fs:</a>
                 </li>
                 <li>
                   <a href="extra/picocalc.xhtml#psram-fs">psram-fs@</a>
                 </li>
                 <li>
-                  <a href="extra/picocalc.xhtml#id8">`psram-fs:</a>
+                  <a href="extra/picocalc.xhtml#id13">`psram-fs:</a>
                 </li>
               </ol>
             </li>
@@ -8225,6 +8427,47 @@
           </ol>
         </li>
         <li>
+          <a href="extra/bezier.xhtml">Bezier Curves</a>
+          <ol>
+            <li>
+              <a href="extra/bezier.xhtml#bezier">bezier</a>
+              <ol>
+                <li>
+                  <a href="extra/bezier.xhtml#draw-bezier">draw-bezier</a>
+                </li>
+              </ol>
+            </li>
+          </ol>
+        </li>
+        <li>
+          <a href="extra/flood.xhtml">Flood fill words</a>
+          <ol>
+            <li>
+              <a href="extra/flood.xhtml#flood">flood</a>
+              <ol>
+                <li>
+                  <a href="extra/flood.xhtml#draw-flood">draw-flood</a>
+                </li>
+                <li>
+                  <a href="extra/flood.xhtml#draw-bitmap-flood">draw-bitmap-flood</a>
+                </li>
+                <li>
+                  <a href="extra/flood.xhtml#draw-pixmap8-flood">draw-pixmap8-flood</a>
+                </li>
+                <li>
+                  <a href="extra/flood.xhtml#draw-pixmap8-flood-inside">draw-pixmap8-flood-inside</a>
+                </li>
+                <li>
+                  <a href="extra/flood.xhtml#draw-pixmap16-flood">draw-pixmap16-flood</a>
+                </li>
+                <li>
+                  <a href="extra/flood.xhtml#draw-pixmap16-flood-inside">draw-pixmap16-flood-inside</a>
+                </li>
+              </ol>
+            </li>
+          </ol>
+        </li>
+        <li>
           <a href="extra/sha256.xhtml">SHA-256</a>
           <ol>
             <li>
@@ -8309,7 +8552,13 @@
                   <a href="extra/turtle.xhtml#getpendown">getpendown</a>
                 </li>
                 <li>
+                  <a href="extra/turtle.xhtml#fsetxy">fsetxy</a>
+                </li>
+                <li>
                   <a href="extra/turtle.xhtml#setxy">setxy</a>
+                </li>
+                <li>
+                  <a href="extra/turtle.xhtml#fgetxy">fgetxy</a>
                 </li>
                 <li>
                   <a href="extra/turtle.xhtml#getxy">getxy</a>
@@ -8408,6 +8657,62 @@
                 </li>
                 <li>
                   <a href="extra/lcd1602.xhtml#put-text">put-text</a>
+                </li>
+              </ol>
+            </li>
+            <li>
+              <a href="extra/lcd1602.xhtml#lcd1602-pcf8574">lcd1602-pcf8574</a>
+              <ol>
+                <li>
+                  <a href="extra/lcd1602.xhtml#lcd1602-pcf8574-i2c-addr">LCD1602_PCF8574_I2C_ADDR</a>
+                </li>
+                <li>
+                  <a href="extra/lcd1602.xhtml#id1">&lt;lcd1602-pcf8574&gt;</a>
+                </li>
+                <li>
+                  <a href="extra/lcd1602.xhtml#new">new</a>
+                </li>
+                <li>
+                  <a href="extra/lcd1602.xhtml#id2">put-text</a>
+                </li>
+                <li>
+                  <a href="extra/lcd1602.xhtml#set-cursor">set-cursor</a>
+                </li>
+                <li>
+                  <a href="extra/lcd1602.xhtml#set-text">set-text</a>
+                </li>
+                <li>
+                  <a href="extra/lcd1602.xhtml#home">home</a>
+                </li>
+                <li>
+                  <a href="extra/lcd1602.xhtml#clear">clear</a>
+                </li>
+                <li>
+                  <a href="extra/lcd1602.xhtml#display">display!</a>
+                </li>
+                <li>
+                  <a href="extra/lcd1602.xhtml#backlight">backlight!</a>
+                </li>
+                <li>
+                  <a href="extra/lcd1602.xhtml#blink">blink!</a>
+                </li>
+                <li>
+                  <a href="extra/lcd1602.xhtml#cursor">cursor!</a>
+                </li>
+                <li>
+                  <a href="extra/lcd1602.xhtml#autoscroll">autoscroll!</a>
+                </li>
+                <li>
+                  <a href="extra/lcd1602.xhtml#scroll-display-left">scroll-display-left</a>
+                </li>
+                <li>
+                  <a href="extra/lcd1602.xhtml#scroll-display-right">scroll-display-right</a>
+                </li>
+                <li>
+                  <a href="extra/lcd1602.xhtml#left-to-right">left-to-right</a>
+                </li>
+                <li>
+                  <a href="extra/lcd1602.xhtml#right-to-left">right-to-left</a>
                 </li>
               </ol>
             </li>

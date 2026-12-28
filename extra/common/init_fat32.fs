@@ -74,6 +74,7 @@ defined? init-fat32-tool not [if]
       \ Populate a FAT32 filesystem's VBR
       : init-vbr { cluster-sectors scratchpad media -- }
         scratchpad sector-size 0 fill
+        s\" \xEB\x58\x90MSWIN4.1" scratchpad $000 + swap move \ Magic for Windows
         512 scratchpad $00B + unaligned-h! \ Sector size
         cluster-sectors scratchpad $00D + c! \ Cluster sector count
         2 scratchpad $00E + h! \ Reserved sector count
@@ -85,6 +86,8 @@ defined? init-fat32-tool not [if]
         2 scratchpad $02C + ! \ Root directory cluster
         1 scratchpad $030 + h! \ Info sector
         $28 scratchpad $042 + c! \ Extended boot signature
+        $55 scratchpad $1FE + c! \ magic 55
+        $AA scratchpad $1FF + c! \ magic AA
         scratchpad sector-size 1 media block!
       ;
 
