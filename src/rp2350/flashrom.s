@@ -202,6 +202,7 @@
         .equ CMD_ENABLE_RESET, 0x66
         .equ CMD_RESET, 0x99
 	.equ CMD_READ_UUID, 0x4B
+	.equ CMD_READ_JEDEC_ID, 0x9F
 
 	@ QSPI Enable state
 	.equ QSPI_ENABLE_STATE, 0x02
@@ -221,6 +222,13 @@
 	.equ PADS_QSPI_GPIO_QSPI_SD2_OFFSET, 0x10
 	.equ PADS_QSPI_GPIO_QSPI_SD3_OFFSET, 0x14
 	.equ PADS_QSPI_GPIO_QSPI_SD0_SCHMITT_BITS, 0x02
+
+	@ Range of supported JEDEC flash capacity codes (log2 of the size in bytes)
+	.equ MIN_FLASH_CAPACITY_CODE, 0x15 @ 2 MiB
+	.equ MAX_FLASH_CAPACITY_CODE, 0x18 @ 16 MiB, all that the XIP window maps
+
+	@ Flash size assumed if the capacity code is not recognized
+	.equ DEFAULT_FLASH_CHIP_SIZE, 0x400000
 
 	@ QSPI page size
 	.equ QSPI_PAGE_SIZE, 256
@@ -384,6 +392,36 @@ _reset_flash:
 	bmi 2b
         
         bl _force_flash_cs_high
+
+	@ Get the flash size from the JEDEC ID; this is the manufacturer, the
+	@ memory type, and log2 of the capacity in bytes
+	bl _force_flash_cs_low
+	ldr r0, =XIP_QMI_BASE
+	movs r1, #CMD_READ_JEDEC_ID
+	movs r3, #4
+3:	str r1, [r0, #QMI_DIRECT_TX_OFFSET]
+	push {r3}
+	bl _wait_qmi_busy
+	pop {r3}
+	ldr r0, =XIP_QMI_BASE
+	ldr r2, [r0, #QMI_DIRECT_RX_OFFSET]
+	movs r1, #0
+	subs r3, #1
+	bne 3b
+	push {r2}
+	bl _force_flash_cs_high
+	pop {r2}
+	uxtb r2, r2
+	ldr r1, =DEFAULT_FLASH_CHIP_SIZE
+	cmp r2, #MIN_FLASH_CAPACITY_CODE
+	blo 4f
+	cmp r2, #MAX_FLASH_CAPACITY_CODE
+	bhi 4f
+	movs r1, #1
+	lsls r1, r2
+4:	ldr r0, =flash_chip_size
+	str r1, [r0]
+
 	bl _enable_flush_xip_cache
 	bl _enter_xip
 	cpsie i
@@ -1430,6 +1468,15 @@ _get_flash_buffer_value_4:
         ldr tos, [tos]
         bx lr
         end_inlined
+
+	@ Get the size of the flash chip in bytes, detected on boot
+	define_internal_word "flash-chip-size", visible_flag
+_flash_chip_size:
+	push_tos
+	ldr r0, =flash_chip_size
+	ldr tos, [r0]
+	bx lr
+	end_inlined
 
         @ Get the Pico unique ID
 	define_word "unique-id", visible_flag

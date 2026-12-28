@@ -154,7 +154,7 @@ There is no need to specify compiling to flash, and actually initially the board
 
 This will automatically reboot your PicoCalc; note that if you are using `utils/codeload3.sh` an error about not finding the TTY device may appear at the end ─ please ignore this error.
 
-Note that if this is the first time you are setting up a FAT32 filesystem in block storage and you are using a Pimoroni Pico Plus 2 or Pico Plus 2 W with an `rp2350_16mib` build I highly suggest using zeptocom.js to do so, to avoid timeout issues with `utils/codeload3.sh` (as zeptocom.js does not use a timeout). This is because the first time you do this the block storage is first erased and then a FAT32 filesystem is initialized in it, which takes a good bit of time due to the 14 MiB size of the filesystem.
+Note that if this is the first time you are setting up a FAT32 filesystem in block storage and you are using a Pimoroni Pico Plus 2 or Pico Plus 2 W I highly suggest using zeptocom.js to do so, to avoid timeout issues with `utils/codeload3.sh` (as zeptocom.js does not use a timeout). This is because the first time you do this the block storage is first erased and then a FAT32 filesystem is initialized in it, which takes a good bit of time due to the up to 14 MiB size of the filesystem.
 
 Afterwards, if you are using a Pimoroni Pico Plus 2 or Pico Plus 2 W, it is highly recommended that you set up support for a FAT32 filesystem in PSRAM as a RAM disk. This is accomplished by, with the serial console enabled, executing the following at the shell prompt at the base of the zeptoforth directory tree:
 

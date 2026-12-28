@@ -30,24 +30,53 @@ begin-module qspi
     \ Quad SPI map base
     $10000000 constant QUADSPI_Map_Base
 
-    $200000 constant QUADSPI_Usable_Hidden_Size
-    
-    \ flash address translation register
-    $400D0034 constant QMI_ATRANS0
-    
-    \ Hidden QSPI size (rounded up to nearest 64k sector size if ATRANS0 mapping is used)
-    QMI_ATRANS0 @ $FFF and 4096 *   \ ATRANS0 physical address (partition mapping)
-    $FFFF + $FFFF invert and        \ align up to nearest 64k sector
-    QUADSPI_Usable_Hidden_Size +  
-    QMI_ATRANS0 @ $FFF and 4096 * - \ and subtract the ATRANS0 mapping so that the qspi area starts at 64k boundary after the hidden area
-     constant QUADSPI_Hidden_Size
+    \ Size of the area at the start of flash used by the kernel and dictionary
+    $200000 constant QUADSPI_Hidden_Size
 
-    \ Total QSPI size (respecting possible ATRANS0 mapping and aligning to 64k sector size)
-    \ Attention: does not check the partition table if there is another partition after the current one or ATRANS Size Bits
-    $400000 
-      QMI_ATRANS0 @ $FFF and 4096 * \ ATRANS0 physical address (partition mapping)
-      $FFFF + $FFFF invert and      \ align up to nearest 64k sector
-    - constant QUADSPI_Size
+    \ Size of the largest supported flash
+    $1000000 constant QUADSPI_Max_Size
+
+    \ Flash address translation registers, one per 4 MiB of address space
+    $400D0034 constant QMI_ATRANS0
+    4 constant QMI_ATRANS_COUNT
+
+    \ Get the physical flash address a translation register maps to
+    : atrans-base@ ( index -- bytes )
+      cells QMI_ATRANS0 + @ $FFF and 12 lshift
+    ;
+
+    \ Get the number of bytes a translation register maps
+    : atrans-size@ ( index -- bytes )
+      cells QMI_ATRANS0 + @ 16 rshift $7FF and 12 lshift
+    ;
+
+    \ Get the physical end of the flash mapped contiguously from the start of
+    \ the address space; with a partition this is the end of the partition
+    : mapped-end ( -- bytes )
+      0 atrans-base@ ( end )
+      QMI_ATRANS_COUNT 0 do
+        i atrans-base@ over <> if unloop exit then
+        i atrans-size@ tuck + swap ( end' size )
+        $400000 <> if unloop exit then
+      loop
+    ;
+
+    \ Usable Quad SPI base address, set on boot
+    variable qspi-base-addr
+
+    \ Usable Quad SPI size, set on boot
+    variable qspi-bytes
+
+    \ Find the usable Quad SPI flash. Sectors have to be aligned physically, and
+    \ a partition need not start on a sector boundary, so this is calculated with
+    \ physical flash addresses.
+    : init-qspi-range ( -- )
+      0 atrans-base@ { offset }
+      offset QUADSPI_Hidden_Size + $FFFF + $FFFF bic { start }
+      mapped-end flash-chip-size min $FFFF bic { end }
+      QUADSPI_Map_Base start offset - + qspi-base-addr !
+      end start - 0 max qspi-bytes !
+    ;
 
   end-module> import
     
@@ -66,20 +95,27 @@ begin-module qspi
   : map-qspi-enabled? ( -- flag ) true ;
 
   \ Get the base usable Quad SPI address
-  : qspi-base ( -- addr ) QUADSPI_Map_Base QUADSPI_Hidden_Size + ;
+  : qspi-base ( -- addr ) qspi-base-addr @ ;
 
-  \ Get the usable Quad SPI flash size reduced by the hidden area and taking ATRANS0 (partition) mapping into account
-  : qspi-size ( -- bytes ) QUADSPI_Size QUADSPI_Usable_Hidden_Size - ;
+  \ Get the usable Quad SPI flash size, as limited by the flash chip and, if
+  \ there is one, by the partition
+  : qspi-size ( -- bytes ) qspi-bytes @ ;
+
+  \ The largest possible value of QSPI-SIZE, for sizing buffers
+  QUADSPI_Max_Size QUADSPI_Hidden_Size - constant qspi-max-size
 
   \ Bulk erase QSPI
   : erase-qspi-bulk ( -- )
-    qspi-base begin dup [ qspi-base qspi-size + ] literal < while
-      dup erase-qspi-sector $10000 +
-    repeat
-    drop
+    qspi-base qspi-size + qspi-base ?do i erase-qspi-sector $10000 +loop
   ;
     
 end-module
+
+\ Initialize
+: init ( -- )
+  init
+  qspi::qspi-internal::init-qspi-range
+;
 
 \ Reboot
 reboot
