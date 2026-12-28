@@ -2967,7 +2967,7 @@ begin-module net-ipv6
       true self intf-autonomous? !
       systick::systick-counter self discovered-valid-time !
       0 0 0 0 self discovered-ipv6-addr ipv6-unaligned!
-      128 self intf-ipv6-prefix-len !
+      64 self intf-ipv6-prefix-len !
       $fe80 $0000 $0000 $0000 $0000 $0000 $0000 $0000 make-ipv6-addr
       self gateway-ipv6-addr ipv6-unaligned!
       $2001 $4860 $4860 $0000 $0000 $0000 $0000 $8888 make-ipv6-addr
