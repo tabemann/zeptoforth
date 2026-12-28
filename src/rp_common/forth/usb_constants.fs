@@ -72,6 +72,11 @@ begin-module usb-constants
   USB_Base $60 + constant USB_EP_ABORT
   \ USB endpoint abort done register
   USB_Base $64 + constant USB_EP_ABORT_DONE
+
+  \ Which of a double buffered endpoint's two buffers software is to deal
+  \ with next, one bit per endpoint and direction as in USB_BUFFER_STATUS.
+  \ The hardware keeps this, so software does not track the order itself.
+  USB_Base $5C + constant USB_BUFFER_CPU_SHOULD_HANDLE
   \ Stall armed register
   USB_Base $68 + constant USB_EP_STALL_ARM
   \ Where to connect the USB controller
@@ -132,6 +137,8 @@ begin-module usb-constants
   31 bit constant USB_EP_ENABLE
   \ USB enable interrupt for every transferred buffer
   29 bit constant USB_EP_ENABLE_INTERRUPT_PER_BUFFER
+
+  30 bit constant USB_EP_DOUBLE_BUFFERED
   \ from Pico SDK
   26     constant EP_CTRL_BUFFER_TYPE_LSB
   \ USB endpoint interrupt on stall
@@ -203,8 +210,8 @@ begin-module usb-constants
   \ 7 constant USB_REQUEST_SET_DESCRIPTOR
   8 constant USB_REQUEST_GET_CONFIGURATION
   9 constant USB_REQUEST_SET_CONFIGURATION
-  \ 10 constant USB_REQUEST_GET_INTERFACE
-  \ 11 constant USB_REQUEST_SET_INTERFACE
+  10 constant USB_REQUEST_GET_INTERFACE
+  11 constant USB_REQUEST_SET_INTERFACE
 
   \ Recipients
   0 constant USB_REQ_TYPE_RECIPIENT_DEVICE

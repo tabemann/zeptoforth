@@ -41,6 +41,9 @@ continue-module usb
     usb-core import
     usb-constants import
     usb-cdc-buffers import
+    usb-class-cdc import
+    usb-class-msc import
+    usb-device import
 
     \ Console key simple lock buffer
     slock-size buffer: usb-key-lock
@@ -183,15 +186,15 @@ continue-module usb
 
     \ Start the process of initializing USB
     : init-usb
-      [ defined? usb-msc-blocks  [if] usb-msc-blocks [else] 0 [then] ] literal 
-      to blks
+      [ defined? usb-msc-blocks  [if] usb-msc-blocks [else] 0 [then] ] literal
+      usb-msc-blocks!
       init-usb-console
     ;
     
     initializer init-usb
 
     \ Set the block device to be used by the USB Mass Storage Device
-    : set-usb-blocks ( blocks-object -- ) to blks ;
+    : set-usb-blocks ( blocks-object -- ) usb-msc-blocks! ;
     
   end-module> import
 

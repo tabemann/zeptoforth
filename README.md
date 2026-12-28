@@ -84,6 +84,7 @@ There is also support for loadable extras not included in any builds:
 * Complex numbers built on top of single-precision hardware floating point
 * A profiler
 * An IPv4 stack and an IPv6 stack for the Raspberry Pi Pico W, the Raspberry Pi Pico 2 W, and the ENC28J60 10 Mbit Ethernet interface attached to the RP2040 and RP2350 (aka 'zeptoIPv4` and `zeptoIPv6`); for more info consult `BUILDING_AND_USING_ZEPTOIP.md`.
+* zeptoIPv4 over a USB CDC-NCM link, carrying Ethernet frames on the board's own USB port with no additional hardware; see `QUICK_START_USB_NCM.md` for the steps from a clone to a board serving web pages, *Bringing up the USB NCM link and zeptoIP* in `BUILDING_AND_USING_ZEPTOIP.md`, and `extra/rp_common/diagnostics/README.md` for the diagnostic tools.
 * A text editor for use with files in FAT32 filesystems (aka 'zeptoed'); for more information consult `docs/extra/zeptoed.md`.
 * An SNTP (Simple Network Time Protocol) implementation for use with zeptoIP
 * Bitmaps (in `extra/common/bitmap.fs`)
@@ -175,6 +176,8 @@ The `rp2040_big_16mib` platform is the same as the `rp2040_big` platform except 
 
 The `rp2350` and `rp2350_16mib` platforms are functionally identical, as the size of the flash is detected on boot, so either can be used with any supported flash size. The lower 2 MiB are used for the zeptoforth kernel and flash dictionary, and the remaining space is used for block/FAT32 storage, i.e. 2 MiB with 4 MiB of flash and 14 MiB with 16 MiB of flash. If zeptoforth is run from a flash partition, e.g. with UF2 Loader, block/FAT32 storage is limited to that partition. If the flash size cannot be detected, 4 MiB is assumed. Note that there are no `mini` builds available for the `rp2350_16mib` platform, as `mini` builds do not support block/FAT32 storage.
 
+For the RP2350 and the `rp2040_big` platforms there are also the setup files `setup_full_usb_device.fs` and `setup_full_usb_console.fs`, which are not built as release images. They build a USB device whose classes (CDC serial, Mass Storage, CDC-NCM networking) are selected at boot; see `docs/words/usb_device.md`.
+
 \* There is no cornerstone for STM32F411 builds, because a cornerstone would exhaust all the remaining flash space on these targets.
 
 ## Single-Core RP2040 and RP2350 Platforms
@@ -203,7 +206,7 @@ Note that the general unsuitability of FAT32 for in-on board flash is tempered b
 
 ## Exposing Filesystems with USB Mass Storage Device Class
 
-If you have installed a `full_msc_only` or `full_usb` build, you can (except if you used a PicoCalc installer script, where the SD card is always selected as the block device to expose) select a block device to expose via the USB Mass Storage Device class. Unless you are using a PicoCalc, you must follow one of the sets of steps below before the USB Mass Storage Device class will become available.
+If you have installed a `full_msc_only` or `full_usb` build, or one from `setup_full_usb_device.fs` or `setup_full_usb_console.fs` with the mass storage class selected, you can (except if you used a PicoCalc installer script, where the SD card is always selected as the block device to expose) select a block device to expose via the USB Mass Storage Device class. Unless you are using a PicoCalc, you must follow one of the sets of steps below before the USB Mass Storage Device class will become available.
 
 The simplest approach is to expose the block device that is already configured for be the default filesystem on boot. This can be done by compiling:
 

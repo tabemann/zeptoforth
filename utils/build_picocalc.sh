@@ -98,9 +98,16 @@ else
 fi
 BAUD=115200
 
-utils/codeload3.sh -B ${BAUD} -p ${PORT} serial src/${PLATFORM}/forth/setup_full_msc_only.fs
+if [ ${PLATFORM} = 'rp2040' ]; then
+    utils/codeload3.sh -B ${BAUD} -p ${PORT} serial src/${PLATFORM}/forth/setup_full_msc_only.fs
+else
+    utils/codeload3.sh -B ${BAUD} -p ${PORT} serial src/${PLATFORM}/forth/setup_full_usb_device.fs
+fi
 mkdir -p /tmp/picocalc
 echo 'compile-to-flash' > /tmp/picocalc/prefix.fs
+if [ ${PLATFORM} != 'rp2040' ]; then
+    echo 'true usb-device::usb-msc!' >> /tmp/picocalc/prefix.fs
+fi
 echo "${CORE} constant select-picocalc-tasks-core" >> /tmp/picocalc/prefix.fs
 utils/codeload3.sh -B ${BAUD} -p ${PORT} serial /tmp/picocalc/prefix.fs
 if [ ${TEXT_ONLY} = 'text' ]; then

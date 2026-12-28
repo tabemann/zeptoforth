@@ -191,7 +191,7 @@ Call *xt* with console output redirected to the USB CDC console.
 
 Call *xt* with console error output redirected to the USB CDC console.
 
-##### `usb-special-enabled`
+##### `usb-special-enabled?`
 ( -- addr )
 
 Get the variable address of the USB console special character (control-C and control-T) handling enabled flag. This flag is -1 (enabled) by default;

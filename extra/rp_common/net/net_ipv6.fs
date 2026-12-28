@@ -1251,7 +1251,7 @@ begin-module net-ipv6
         [ $FFFFFFFF 10 u/ ] literal reachable-ms min 10 * { reachable-time }
         systick::systick-counter { time }
         max-addresses 0 ?do
-          self mapped-mac-addrs i [ 2 cells ] literal * + 2@ -1. <> if
+          self mapped-mac-addrs i [ 2 cells ] literal * + 2@ -1. d<> if
             time self mapped-addr-discovery-times i cells + @ -
             reachable-time > if
               0 0 0 0 self mapped-ipv6-addrs i ipv6-addr-size * + ipv6-unaligned!
@@ -3385,7 +3385,7 @@ begin-module net-ipv6
       self deprecated-count @ 0 ?do
         i ipv6-addr-size * self deprecated-ipv6-addrs +
         ipv6-unaligned@ solicit-node-link-local-multicast
-        dest-0 dest-1 dest-2 dest-3 ipv6= and if true exit then
+        dest-0 dest-1 dest-2 dest-3 ipv6= if true exit then
       loop
 
       false
@@ -3428,7 +3428,7 @@ begin-module net-ipv6
 
                   self deprecated-count @ 0 ?do
                     i ipv6-addr-size * self deprecated-ipv6-addrs +
-                    ipv6-unaligned@ dest-0 dest-1 dest-2 dest-3 ipv6= and if
+                    ipv6-unaligned@ dest-0 dest-1 dest-2 dest-3 ipv6= if
                       true exit
                     then
                   loop
@@ -4705,7 +4705,7 @@ begin-module net-ipv6
         src-mac-addr src-0 src-1 src-2 src-3
         self process-ipv6-mac-addr
         self router-discovery? @ if
-          addr icmpv6-ra-router-lifetime hunaligned@ rev16 dup 0= if exit then
+          addr icmpv6-ra-router-lifetime hunaligned@ rev16 dup 0= if drop exit then
           [ debug? ] [if]
             [: cr ." Good router advertise" ;] debug-hook execute
           [then]
@@ -4898,7 +4898,7 @@ begin-module net-ipv6
       systick::systick-counter dns-resolve-interval - { tick }
       max-dns-resolve-attempts { attempts }
       c-addr bytes self dns-cache lookup-ipv6-addr-by-dns if
-        0= if true exit then
+        0= if true exit else 2drop 2drop then
       else
         2drop 2drop drop
       then
@@ -6424,7 +6424,7 @@ begin-module net-ipv6
         self [: { self }
           systick::systick-counter { current-time }
           self intf-dhcpv6-valid-time @ current-time - 0< if
-            false intf-dhcpv6-set? !
+            false self intf-dhcpv6-set? !
             self intf-dhcpv6-ipv6-addr ipv6-unaligned@
             solicit-node-link-local-multicast ipv6-multicast-mac-addr
             self out-frame-interface @ remove-multicast-filter

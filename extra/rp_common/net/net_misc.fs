@@ -1139,6 +1139,8 @@ begin-module net-misc
             then
           then
         then
+      else
+        0 false true
       then
     until
   ;
@@ -1175,6 +1177,8 @@ begin-module net-misc
             then
           then
         then
+      else
+        0 0 false true
       then
     until
   ;

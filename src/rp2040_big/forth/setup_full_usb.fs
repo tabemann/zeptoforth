@@ -70,7 +70,11 @@ compile-to-flash
 true constant usb-console?
 #include src/rp_common/forth/usb_constants.fs
 #include src/rp_common/forth/usb_cdc_buffers.fs
-#include src/rp_common/forth/usb_core_and_cdc.fs
+#include src/rp_common/forth/usb_core.fs
+#include src/rp_common/forth/usb_class_cdc.fs
+#include src/rp_common/forth/usb_class_msc.fs
+#include src/rp_common/forth/usb_class_ncm.fs
+#include src/rp_common/forth/usb_device.fs
 #include src/rp_common/forth/usb.fs
 #include src/common/forth/save_minidict.fs
 

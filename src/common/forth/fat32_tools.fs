@@ -172,37 +172,151 @@ begin-module fat32-tools
       ?raise
     ;
 
-    \ List a directory with file sizes
-    : list-dir ( dir -- )
-      cr ." filename     creation date             modification date        "
-      ."  file size"
-      cr ." ------------ ------------------------- -------------------------"
-      ."  ----------"
-      <fat32-entry> class-size [:
-        swap
+    \ Width of a directory listing line
+    80 constant list-width
+
+    \ Width of the file size column of a directory listing
+    10 constant list-size-width
+
+    \ Width of the modification time column of a directory listing
+    12 constant list-time-width
+
+    \ Width of the name column of a directory listing, including the / which
+    \ follows a directory name
+    list-width list-size-width - list-time-width - 2 - constant list-name-width
+
+    \ Number of months for which a modification time is listed with its time
+    \ of day rather than its year
+    6 constant list-recent-months
+
+    \ Get the abbreviated name of a month
+    : month-name ( month -- c-addr u )
+      1 max 12 min 1- 3 * s" JanFebMarAprMayJunJulAugSepOctNovDec" drop + 3
+    ;
+
+    \ Type an unsigned number as two digits
+    : two-digits. ( u -- )
+      dup 10 < if [char] 0 emit then 0 compat::u.r
+    ;
+
+    \ Get the number of months from year 0 of a date/time
+    : date-time-months ( date-time -- months )
+      dup date-time-year @ 12 * swap date-time-month c@ +
+    ;
+
+    \ Is a date/time within the last few months before now?
+    : recent? ( date-time now -- recent? )
+      date-time-months swap date-time-months -
+      dup 0 >= swap list-recent-months < and
+    ;
+
+    \ Type a modification time as ls -l does, list-time-width columns wide:
+    \ with its time of day if it is recent, or else with its year
+    : list-time. { date-time now -- }
+      date-time date-time-month c@ month-name type space
+      date-time date-time-day c@ 2 compat::u.r space
+      date-time now recent? if
+        date-time date-time-hour c@ two-digits. ." :"
+        date-time date-time-minute c@ two-digits.
+      else
+        date-time date-time-year @ 5 compat::u.r
+      then
+    ;
+
+    \ Get the size in bytes of the first code points of a UTF-8 string, up to
+    \ a maximum count, and the number of code points this is
+    : utf8-prefix { addr bytes count -- bytes' count' }
+      0 0 { index points }
+      begin index bytes < points count < and while
+        1 +to index
         begin
-          2dup read-dir if
-            12 [:
-              date-time-size [: { file-name-buf date-time }
-                file-name-buf 12 3 pick file-name@ { file-name-len } drop
-                cr file-name-buf file-name-len type
-                over entry-dir? if ." /" 1 +to file-name-len then
-                13 file-name-len - spaces
-                date-time 2 pick create-date-time@
-                date-time date-time. space
-                date-time 2 pick modify-date-time@
-                date-time date-time. space
-                over entry-file? if
-                  over entry-file-size @ 10 compat::u.r
-                then
-                false
-              ;] with-aligned-allot
-            ;] with-allot
-          else
-            2drop true
-          then
-        until
-      ;] with-aligned-allot
+          index bytes < if addr index + c@ $C0 and $80 = else false then
+        while
+          1 +to index
+        repeat
+        1 +to points
+      repeat
+      index points
+    ;
+
+    \ Type a name padded or truncated to the name column, counting code points
+    : list-name. { addr bytes dir? -- }
+      list-name-width dir? if 1- then { width }
+      addr bytes width utf8-prefix { shown points }
+      addr shown type
+      dir? if ." /" then
+      width points - spaces
+    ;
+
+    \ Type a number of dashes
+    : dashes. ( count -- ) 0 ?do [char] - emit loop ;
+
+    \ Type the header of a directory listing
+    : list-header. ( -- )
+      cr ." filename" [ list-name-width 8 - ] literal spaces
+      ."   file size modified"
+      cr list-name-width dashes. space list-size-width dashes.
+      space list-time-width dashes.
+    ;
+
+    \ List a directory entry
+    : list-entry { addr bytes entry date-time now -- }
+      cr addr bytes entry entry-dir? list-name. space
+      entry entry-file? if
+        entry entry-file-size @ list-size-width compat::u.r
+      else
+        list-size-width spaces
+      then
+      space
+      date-time entry modify-date-time@
+      date-time now list-time.
+    ;
+
+    \ List a directory with file sizes and modification times
+    : list-dir ( dir -- )
+      list-header.
+      <fat32-entry> [:
+        max-file-name-size [:
+          date-time-size [:
+            date-time-size [: { dir entry name-buf date-time now }
+              now date-time@
+              begin name-buf max-file-name-size entry dir read-dir-name while
+                entry date-time now list-entry
+              repeat
+              2drop
+            ;] with-aligned-allot
+          ;] with-aligned-allot
+        ;] with-allot
+      ;] with-object
+    ;
+
+    \ Type the short name of a directory entry
+    : short-name. ( entry -- )
+      12 [: 12 rot file-name@ type ;] with-allot
+    ;
+
+    \ List the details of a directory entry in full
+    : list-entry-info { name-addr name-bytes entry date-time -- }
+      cr ." name:       " name-addr name-bytes type
+      cr ." short name: " entry short-name.
+      cr ." type:       " entry entry-dir? if ." directory" else ." file" then
+      entry entry-file? if
+        cr ." size:       " entry entry-file-size @ 0 compat::u.r ."  bytes"
+      then
+      cr ." created:    " date-time entry create-date-time@ date-time date-time.
+      cr ." modified:   " date-time entry modify-date-time@ date-time date-time.
+    ;
+
+    \ Look up a directory entry by name and list its details in full
+    : list-named-entry-info ( c-addr u dir -- )
+      <fat32-entry> [:
+        max-file-name-size [:
+          date-time-size [: { addr bytes dir entry name-buf date-time }
+            addr bytes name-buf max-file-name-size entry dir lookup-dir-entry
+            entry date-time list-entry-info
+          ;] with-aligned-allot
+        ;] with-allot
+      ;] with-object
     ;
 
     \ Convert newlines in a read buffer; note that the original buffer is
@@ -357,6 +471,15 @@ begin-module fat32-tools
     current-fs@ averts x-fs-not-set
     [:
       ['] list-dir current-fs@ with-open-dir-at-root-path
+    ;] fs-lock with-lock
+  ;
+
+  \ List the name, short name, size, creation time and modification time of a
+  \ file or directory in full
+  : show-file-info ( path-addr path-u -- )
+    current-fs@ averts x-fs-not-set
+    [:
+      ['] list-named-entry-info current-fs@ with-root-path
     ;] fs-lock with-lock
   ;
 
@@ -745,6 +868,17 @@ begin-module fat32-tools
     2swap
     [:
       ['] rename current-fs@ with-root-path
+      current-fs@ flush
+    ;] fs-lock with-lock
+  ;
+
+  \ Move a file or directory to a new path
+  : move-entry ( path-addr path-u new-path-addr new-path-u -- )
+    current-fs@ averts x-fs-not-set
+    [:
+      [: { new-dir } ( path-addr path-u new-name-addr new-name-u )
+        2swap new-dir -rot ['] move-entry current-fs@ with-root-path
+      ;] current-fs@ with-root-path
       current-fs@ flush
     ;] fs-lock with-lock
   ;
