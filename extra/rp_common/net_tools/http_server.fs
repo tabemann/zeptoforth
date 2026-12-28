@@ -115,13 +115,13 @@ begin-module net-http
     net-config::max-endpoints 1- 1 max constant http-server-count
 
     \ HTTP task dictionary size
-    1024 constant http-task-dict-size
+    1536 constant http-task-dict-size
 
     \ HTTP task stack size
     512 constant http-task-stack-size
 
     \ HTTP task rstack size
-    1024 constant http-task-rstack-size
+    1536 constant http-task-rstack-size
 
   end-module> import
     
