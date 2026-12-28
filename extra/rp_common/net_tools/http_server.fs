@@ -279,7 +279,10 @@ begin-module net-http
     
     \ The URI matchers
     0 value first-uri-matcher
-          
+
+    \ Timed out after no input received
+    : x-no-rx ( -- ) ." no HTTP input received" cr ;
+    
     \ HTTP server class
     <object> begin-class <http-server>
 
@@ -674,6 +677,8 @@ begin-module net-http
                 self new-http? @ self http-start-set? @ not and if
                   systick-counter self http-start !
                   true self http-start-set? !
+                  self http-start @ close-delay + systick-counter - 0 max
+                  timeout !
                 then
               then
               state TCP_ESTABLISHED = state TCP_CLOSE_WAIT = or if
@@ -682,14 +687,18 @@ begin-module net-http
                 \ An exception raised while handling a request costs that
                 \ connection, not this task.  The task runs under the
                 \ request's deadline here, so a connection the far end has
-                \ abandoned raises x-timed-out from the wait for more of
+                \ abandoned raises x-no-rx from the wait for more of
                 \ the request or from closing, and nothing outside this
                 \ loop would catch it.
                 self [: dup recv-data handle-input ;] try
                 ?dup if
                   nip
-                  [: display-red try drop display-normal bel ;]
-                  with-error-console
+                  dup ['] x-no-rx = if
+                    drop
+                  else
+                    [: display-red try drop display-normal bel ;]
+                    with-error-console
+                  then
                   \ Received data not yet retired leaves the endpoint
                   \ marked pending, and a pending endpoint is never
                   \ queued as ready again
@@ -872,7 +881,9 @@ begin-module net-http
         self http-endpoint @ { endpoint }
         self endpoint-rx-offset @ -1 = if
           endpoint if
-            endpoint self http-interface @ wait-ready-endpoint
+            self new-http? @ not if no-timeout timeout ! then
+            endpoint self http-interface @ ['] wait-ready-endpoint try
+            ?dup if dup ['] x-timed-out = if drop ['] x-no-rx then ?raise then
             endpoint endpoint-tcp-state@ { state }
             state TCP_ESTABLISHED =
             state TCP_CLOSE_WAIT = or if

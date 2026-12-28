@@ -218,6 +218,25 @@ begin-module net-http-files
   \ save rather than misinterpret.
   : content-type-for { addr bytes -- D: content-type }
     addr bytes path-extension { D: ext }
+    ext s" fs"   equal-case-strings? if s" text/plain" exit then
+    ext s" fth"  equal-case-strings? if s" text/plain" exit then
+    ext s" 4th"  equal-case-strings? if s" text/plain" exit then
+    ext s" s"    equal-case-strings? if s" text/plain" exit then
+    ext s" c"    equal-case-strings? if s" text/plain" exit then
+    ext s" h"    equal-case-strings? if s" text/plain" exit then
+    ext s" cc"   equal-case-strings? if s" text/plain" exit then
+    ext s" cpp"  equal-case-strings? if s" text/plain" exit then
+    ext s" hpp"  equal-case-strings? if s" text/plain" exit then
+    ext s" ipp"  equal-case-strings? if s" text/plain" exit then
+    ext s" sh"   equal-case-strings? if s" text/plain" exit then
+    ext s" py"   equal-case-strings? if s" text/plain" exit then
+    ext s" lua"  equal-case-strings? if s" text/plain" exit then
+    ext s" scm"  equal-case-strings? if s" text/plain" exit then
+    ext s" jl"   equal-case-strings? if s" text/plain" exit then
+    ext s" rs"   equal-case-strings? if s" text/plain" exit then
+    ext s" f"    equal-case-strings? if s" text/plain" exit then
+    ext s" m"    equal-case-strings? if s" text/plain" exit then
+    ext s" md"   equal-case-strings? if s" text/markdown" exit then
     ext s" html" equal-case-strings? if s" text/html" exit then
     ext s" htm"  equal-case-strings? if s" text/html" exit then
     ext s" css"  equal-case-strings? if s" text/css" exit then
@@ -228,6 +247,7 @@ begin-module net-http-files
     ext s" svg"  equal-case-strings? if s" image/svg+xml" exit then
     ext s" png"  equal-case-strings? if s" image/png" exit then
     ext s" gif"  equal-case-strings? if s" image/gif" exit then
+    ext s" bmp"  equal-case-strings? if s" image/bmp" exit then
     ext s" jpg"  equal-case-strings? if s" image/jpeg" exit then
     ext s" jpeg" equal-case-strings? if s" image/jpeg" exit then
     ext s" ico"  equal-case-strings? if s" image/vnd.microsoft.icon" exit then
