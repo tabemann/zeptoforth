@@ -1156,7 +1156,7 @@ begin-module usb-class-ncm
     0 ncm-mailbox !
     0 ncm-rx-event !
     0 ncm-tx-event !
-    0 ['] ncm-handler 1024 256 512 spawn ncm-task !
+    0 ['] ncm-handler 1024 256 1024 spawn ncm-task !
     c" ncm-handler" ncm-task @ task-name!
     ncm-mailbox 1 ncm-task @ config-notify
     ncm-task @ run

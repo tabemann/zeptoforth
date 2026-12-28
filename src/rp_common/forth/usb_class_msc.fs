@@ -1102,10 +1102,10 @@ begin-module usb-class-msc
     0 EP4-mailbox !
     0 EP4-to-Pico-event !
     0 EP4-to-Host-event !
-    0 ['] EP4-handler 1024 256 512 spawn EP4-task !
+    0 ['] EP4-handler 1024 256 1024 spawn EP4-task !
     c" EP4-handler" EP4-task @ task-name!
     EP4-mailbox 1 EP4-task @ config-notify
-    msc-task-priority EP4-task @ task-priority!
+\    msc-task-priority EP4-task @ task-priority!
     EP4-task @ run
   ;
 
