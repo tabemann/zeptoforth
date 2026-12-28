@@ -1339,9 +1339,9 @@ begin-module usb-core
       USB_BUFFER_STATUS @ dup 0= if drop unloop exit then
       i c@ dup { ep-number }
       1 lshift rshift 3 and { pending' }
+      pending' ep-number 1 lshift lshift USB_BUFFER_STATUS !
       pending' 1 and if ep-number dispatch-ep-to-host then
       pending' 2 and if ep-number dispatch-ep-to-pico then
-      pending' ep-number 1 lshift lshift USB_BUFFER_STATUS !
     loop
   ;
 
