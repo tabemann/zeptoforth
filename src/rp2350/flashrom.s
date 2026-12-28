@@ -289,14 +289,14 @@ _init_flash:
         push_tos
 	movs tos, r0
 
-	@ calculate start of partition offset in flash
+	@ The UF2 coda holds a byte count. Only flash_dict_end is an XIP address.
 	push { r0 }
 	ldr r0, =(XIP_QMI_BASE + XIP_QMI_ATRANS0_OFFSET)
 	ldr r0, [r0]
 	ubfx r0, r0, #0, #12
 	lsls r0, #12
+	adds tos, tos, r0
 	rsb r0, r0, #flash_start
-	subs tos, tos, r0
         push_tos
 
 @        push_tos
@@ -820,6 +820,10 @@ _erase_range:
 	ldr r2, =0xFFFF
 	tst r1, r2
 	bne 3f
+	@ Alignment alone does not guarantee that the whole erase fits.
+	subs r2, r0, r1
+	cmp r2, #65536
+	blo 3f
 
 	@ calculate start of partition offset in flash
 	push { r0 }
@@ -848,6 +852,9 @@ _erase_range:
 3:	ldr r2, =0x7FFF
 	tst r1, r2
 	bne 4f
+	subs r2, r0, r1
+	cmp r2, #32768
+	blo 4f
 	push_tos
 	movs tos, r1
 	push_tos
