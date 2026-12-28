@@ -34,7 +34,11 @@ begin-module qspi
     $100000 constant QUADSPI_Hidden_Size
 
     \ Total QSPI size
-    $200000 constant QUADSPI_Size
+    defined? qspi-limit [if]
+      qspi-limit QUADSPI_Map_Base - constant QUADSPI_Size
+    [else]
+      $200000 constant QUADSPI_Size
+    [then]
 
   end-module> import
     

@@ -93,6 +93,33 @@
 
 	.text
 
+	.ifdef XIP_ENTRY
+	@ Alternate vectors in the otherwise unused page at flash + 0x100.
+	@ Leave the reserved vectors (including +0x110..+0x12b) untouched.
+	.equ ENTRY_BASE, 0x10000100
+xip_vectors:
+	.word 0x20041F00
+	.word ENTRY_BASE + (xip_start - xip_vectors) + 1
+	.word ENTRY_BASE + (xip_fault - xip_vectors) + 1
+	.word ENTRY_BASE + (xip_fault - xip_vectors) + 1
+	.org 256
+xip_start:
+	@ XIP is already enabled. Quiesce interrupts inherited from the loader.
+	cpsid i
+	movs r0, #0
+	ldr r1, =0xE000E010	@ SysTick CTRL
+	str r0, [r1]
+	mvns r0, r0
+	ldr r1, =0xE000E180	@ NVIC ICER
+	str r0, [r1]
+	ldr r1, =0xE000E280	@ NVIC ICPR
+	str r0, [r1]
+	ldr r0, =0x0A000000	@ PENDSVCLR | PENDSTCLR
+	ldr r1, =0xE000ED04
+	str r0, [r1]
+	dsb
+	isb
+	.else
 	@ Set stack pointer to the end of SRAM5 temporarily
 	ldr r3, =0x20041F00
 	mov sp, r3
@@ -198,6 +225,8 @@
 	@@ Enable SSI
 	str r5, [r0, #SSI_SSIENR_OFFSET]
 
+	.endif
+
 	@@ Copy the image from flash into RAM
 	ldr r0, =RAM_BASE
 	ldr r1, =FLASH_IMAGE_BASE
@@ -211,6 +240,10 @@
 	ldr r1, =VTOR
 	str r0, [r1]
 
+	.ifdef XIP_ENTRY
+	dsb
+	isb
+	.endif
 	@ Set up the return stack
 	ldr r1, [r0]
 	mov sp, r1
@@ -219,6 +252,10 @@
 	ldr r1, [r0, #4]
 	bx r1
 
+	.ifdef XIP_ENTRY
+xip_fault:
+	b xip_fault
+	.else
 	@ Wait for SSI to become ready
 _wait_ssi_busy:
 	push {r0, r1, r2, r3, lr}
@@ -230,3 +267,5 @@ _wait_ssi_busy:
 	tst r3, r5 @ BUSY
 	bne 1b
 	pop {r0, r1, r2, r3, pc}
+
+	.endif

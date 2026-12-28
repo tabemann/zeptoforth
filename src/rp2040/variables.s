@@ -32,3 +32,7 @@
 	allot hold_core, 4 * cpu_count
 
 	allot pico_uuid, 12
+
+	.ifdef XIP_ENTRY
+	allot qspi_limit, 4
+	.endif
