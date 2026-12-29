@@ -39,18 +39,25 @@ begin-module prepare-blocks-fat32
           true dev write-through!
           4 dev init-fat32-tool::init-partition-and-fat32
         else
-          dev fat32::fat32-internal::sector-size [: { dev scratchpad }
-            \ Fix broken VBR's
-            true dev write-through!
-            scratchpad fat32::fat32-internal::sector-size 1 dev block@
+          \ The first partition need not start at sector one.
+          dev mbr <partition> [: { dev mbr part }
+            part 0 mbr partition@
+            part dev simple-blocks-fat32::simple-blocks-fat32-internal::check-volume-size
+            part partition-first-sector @
+          ;] with-object { first }
+          dev first fat32::fat32-internal::sector-size [: { dev first scratchpad }
+            scratchpad fat32::fat32-internal::sector-size first dev block@
             s\" \xEB\x58\x90MSWIN4.1" scratchpad $000 + over equal-strings? not
             scratchpad $1FE + c@ $55 <> or
-            scratchpad $1FF + c@ $AA <> or if
+            scratchpad $1FF + c@ $AA <> or
+            \ Keep the legacy repair local to the layout initialized here.
+            first 1 = and if
+              true dev write-through!
               \ Magic for Windows
               s\" \xEB\x58\x90MSWIN4.1" scratchpad $000 + swap move
               $55 scratchpad $1FE + c! \ magic 55
               $AA scratchpad $1FF + c! \ magic AA
-              scratchpad fat32::fat32-internal::sector-size 1 dev block!
+              scratchpad fat32::fat32-internal::sector-size first dev block!
             then
           ;] with-aligned-allot
         then         
@@ -78,12 +85,21 @@ defined? setup-blocks-fat32 not [if]
     <simple-blocks-fat32-fs> class-size aligned-buffer: my-fs
     
     \ Setup the blocks FAT32 filesystem
-    : setup ( -- )
+    : mount-blocks ( -- )
       <simple-blocks-fat32-fs> my-fs init-object
       true my-fs write-through!
       my-fs fat32-tools::current-fs!
     ;
     
+    \ Let the user reach the console even if the old volume no longer fits.
+    : setup ( -- )
+      ['] mount-blocks try dup ['] x-invalid-blocks-volume = if
+        execute
+      else
+        ?raise
+      then
+    ;
+
   end-module> import
 
   initializer setup

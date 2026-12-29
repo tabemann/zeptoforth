@@ -48,6 +48,28 @@ begin-module simple-blocks-fat32
     
   end-class
   
+  \ A recognizable partition must fit the current blocks device.
+  : x-invalid-blocks-volume ( -- ) ." Invalid blocks volume" cr ;
+
+  continue-module simple-blocks-fat32-internal
+
+    \ A saved filesystem may be larger than the blocks available this boot.
+    : check-volume-size { partition dev -- }
+      partition partition-first-sector @ { first }
+      partition partition-sectors @ { sectors }
+      dev block-count { count }
+      first 0= sectors 0= or triggers x-invalid-blocks-volume
+      first count u< averts x-invalid-blocks-volume
+      sectors count first - u> triggers x-invalid-blocks-volume
+      \ FAT32 stores its total sector count in BPB_TotSec32.
+      first dev sectors cell [: { first dev sectors scratch }
+        scratch cell $20 first dev block-part@
+        scratch @ dup 0= swap sectors u> or triggers x-invalid-blocks-volume
+      ;] with-aligned-allot
+    ;
+
+  end-module
+
   \ Simple blocks FAT32 filesystem class implementation
   <simple-blocks-fat32-fs> begin-implement
   
@@ -57,6 +79,7 @@ begin-module simple-blocks-fat32
       self self simple-blocks-fat32-dev <mbr> [:
         <partition> [: { self mbr partition }
           partition 0 mbr partition@
+          partition self simple-blocks-fat32-dev check-volume-size
           partition self simple-blocks-fat32-dev
           <fat32-fs> self simple-blocks-fat32-fs init-object
         ;] with-object
