@@ -110,7 +110,10 @@ begin-module block
     \ clear bit for one that is would lose it.  So a bit is set before the
     \ block is written and cleared after it is deleted.  Ids of block-count
     \ and above are not tracked and are always searched for.
-    block-count 7 + 3 rshift constant block-present-map-size
+    \ The map is sized for the largest possible sector count, because the image
+    \ may later run on a bigger flash than it was compiled on.
+    sector-block-count max-sector-count * 7 + 3 rshift
+    constant block-present-map-size
     block-present-map-size buffer: block-present-map
 
     \ May this block be written?  True when it is not known to be missing
@@ -561,6 +564,7 @@ begin-module block
   
   \ Initialize blocks
   : init-block ( -- )
+    init-found-sectors
     \ There may be no space for blocks at all, e.g. in a small flash partition
     sector-count 0= if exit then
     discover-free-count discover-old-count find-saved-sector
