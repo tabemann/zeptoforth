@@ -66,6 +66,11 @@ stm32f746:
 rp2040:
 	$(MAKE) -C src/rp2040
 
+# Opt-in dual-entry kernels. Never reuse objects from the normal build.
+.PHONY: rp2040_xip rp2040_big_xip
+rp2040_xip rp2040_big_xip:
+	$(MAKE) -C src/$(@:%_xip=%) -f ../rp2040/xip.mk ODIR="$(CURDIR)/obj/xip" DATE="$(if $(DATE),$(DATE),$(shell date -u +%F))"
+
 rp2040_big:
 	$(MAKE) -C src/rp2040_big
 

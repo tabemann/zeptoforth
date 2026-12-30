@@ -123,10 +123,113 @@
 	@ Command and address are SPI (0 << 0)
 	.equ SPI_CTRLR0_ERASE, ((0 << 11) | (2 << 8) | (6 << 2) | (0 << 0))
 
+	.ifdef XIP_ENTRY
+	@ UF2 Loader publishes the exclusive XIP limit in reserved vectors.
+	@ Do not use partial 64 KiB sectors for the block store, even for 4K
+	@ operations. A bad descriptor must not expose the top of flash.
+	.equ PROGINFO, flash_start + 0x110
+	.equ PROGINFO_MAGIC, 0xe98cc638
+	.equ RESIDENT_START, flash_end - 0x4000
+_init_qspi_limit:
+	ldr r0, =flash_end
+	ldr r1, =PROGINFO
+	ldr r2, [r1]
+	cmp r2, #0		@ Unmodified direct-boot image
+	bne 3f
+	ldr r2, [r1, #4]
+	cmp r2, #0
+	bne 2f
+	b 1f
+3:	ldr r3, =PROGINFO_MAGIC
+	cmp r2, r3
+	bne 2f
+	ldr r0, [r1, #4]
+	ldr r1, =RESIDENT_START
+	cmp r0, r1
+	bhi 2f
+	ldr r1, =flash_main_end + 2 * 65536
+	cmp r0, r1
+	blo 2f
+	ldr r1, =0xFFF
+	tst r0, r1
+	bne 2f
+	lsrs r0, #16
+	lsls r0, #16
+1:	ldr r1, =qspi_limit
+	str r0, [r1]
+	bx lr
+2:	bl _bootsel		@ Refuse ambiguous geometry before any QSPI command
+	b 2b
+
+	define_internal_word "qspi-limit", visible_flag
+_qspi_limit:
+	push_tos
+	ldr tos, =qspi_limit
+	ldr tos, [tos]
+	bx lr
+	end_inlined
+
+	@ Check the entire request before any write, while XIP is still active.
+	@ r0 = absolute address, r1 = size. Subtraction avoids wraparound.
+_check_qspi_span:
+	ldr r2, =flash_dict_start
+	cmp r0, r2
+	blo 1f
+	ldr r2, =qspi_limit
+	ldr r2, [r2]
+	subs r2, r0
+	blo 2f
+	cmp r1, r2
+	bhi 2f
+	bx lr
+1:	ldr tos, =_attempted_to_write_core_flash
+	b 3f
+2:	ldr tos, =_attempted_to_write_past_flash_end
+3:	bl _raise
+	bx lr
+	.endif
+
+	@ The raw Forth interface takes arbitrary command bytes, including
+	@ chip erase. Leave it available for direct boot only. Kernel calls
+	@ follow the checked, fixed-command paths below.
+	.macro direct_boot_only
+	.ifdef XIP_ENTRY
+	ldr r0, =qspi_limit
+	ldr r0, [r0]
+	ldr r1, =flash_end
+	cmp r0, r1
+	beq 1f
+	ldr tos, =_attempted_to_write_past_flash_end
+	bl _raise
+1:
+	.endif
+	.endm
+
+	.macro check_qspi_write size
+	.ifdef XIP_ENTRY
+	movs r0, tos
+	movs r1, #\size
+	bl _check_qspi_span
+	.endif
+	.endm
+
+	.macro check_qspi_erase shift
+	.ifdef XIP_ENTRY
+	lsrs r0, tos, #\shift
+	lsls r0, r0, #\shift
+	movs r1, #1
+	lsls r1, #\shift
+	bl _check_qspi_span
+	.endif
+	.endm
+
 	@ Erase flash up to a specified address if needed
 	define_internal_word "init-flash", visible_flag
 _init_flash:
 	push {lr}
+	.ifdef XIP_ENTRY
+	bl _init_qspi_limit
+	.endif
         bl _reset_flash
 	ldr r0, =FLASH_CODA_ADDR
 	ldr r1, =0xFFFFFFFF
@@ -271,6 +374,7 @@ _enable_flash_cmd:
 
 	@ Write an address to flash ( addr cmd -- )
 	define_word "write-flash-address", visible_flag
+	direct_boot_only
 _write_flash_address:
 	push {lr}
 	bl _force_flash_cs_low
@@ -292,6 +396,7 @@ _write_flash_address:
 
 	@ Erase flash ( addr cmd -- )
 	define_word "erase-flash", visible_flag
+	direct_boot_only
 _erase_flash:
 	push {lr}
 	bl _enable_flash_cmd
@@ -574,6 +679,7 @@ _exit_xip:
 	define_internal_word "erase-qspi-sector", visible_flag
 _erase_qspi_sector:
 	push {lr}
+	check_qspi_erase 16
 	bl _force_core_wait
 	cpsid i
 	dsb
@@ -597,6 +703,7 @@ _erase_qspi_sector:
 	define_internal_word "erase-qspi-4k-sector", visible_flag
 _erase_qspi_4k_sector:
 	push {lr}
+	check_qspi_erase 12
 	bl _force_core_wait
 	cpsid i
 	dsb
@@ -620,6 +727,23 @@ _erase_qspi_4k_sector:
 	define_internal_word "erase-range", visible_flag
 _erase_range:
 	push {lr}
+	.ifdef XIP_ENTRY
+	@ Both bounds here are flash-relative. Require a valid start and
+	@ an end on a 64 KiB boundary before issuing greedy block erases.
+	ldr r0, [dp]
+	ldr r1, =flash_dict_start - flash_start
+	cmp r0, r1
+	blo 5f
+	ldr r1, =0xFFFF
+	tst tos, r1
+	bne 5f
+	ldr r1, =flash_main_end - flash_start
+	cmp tos, r1
+	bls 6f
+5:	ldr tos, =_attempted_to_write_core_flash
+	bl _raise
+6:
+	.endif
 	bl _force_core_wait
 	cpsid i
 	dsb
@@ -786,6 +910,7 @@ _find_last_flash_word:
 	define_word "init-flash-write", visible_flag
 _init_flash_write:
 	push {lr}
+	check_qspi_write 1
 	cpsid i
 	bl _force_core_wait
 	bl _exit_xip
@@ -843,6 +968,11 @@ _actually_store_mass_qspi:
 	define_internal_word "mass-qspi!", visible_flag
 _store_mass_qspi:
 	push {lr}
+	.ifdef XIP_ENTRY
+	movs r0, tos
+	ldr r1, [dp]
+	bl _check_qspi_span
+	.endif
 	ldr r0, =flash_dict_start
 	cmp tos, r0
 	blo 1f
@@ -911,6 +1041,7 @@ _store_mass_qspi:
 	define_internal_word "cqspi!", visible_flag
 _store_qspi_1:	
 	push {lr}
+	check_qspi_write 1
 	ldrb r0, [tos]
 	movs r1, 0xFF
 	cmp r0, r1
@@ -948,6 +1079,7 @@ _store_qspi_1:
 	define_internal_word "hqspi!", visible_flag
 _store_qspi_2:
 	push {lr}
+	check_qspi_write 2
 	movs r1, #0xFF
 	movs r2, tos
 	ands r2, r1
@@ -1013,6 +1145,7 @@ _store_qspi_2:
 	define_internal_word "qspi!", visible_flag
 _store_qspi_4:
 	push {lr}
+	check_qspi_write 4
 	movs r1, #0xFF
 	movs r2, tos
 	ands r2, r1
@@ -1086,6 +1219,7 @@ _store_qspi_4:
 	define_internal_word "2qspi!", visible_flag
 _store_qspi_8:
 	push {lr}
+	check_qspi_write 8
 	push {tos}
 	bl _store_qspi_4
 	push_tos
@@ -1135,6 +1269,7 @@ _store_flash_4:
 	define_word "2flash!", visible_flag
 _store_flash_8:
 	push {lr}
+	check_qspi_write 8
 	push {tos}
 	bl _store_flash_4
 	push_tos
