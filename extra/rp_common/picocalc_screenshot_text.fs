@@ -197,7 +197,7 @@ begin-module picocalc-screenshot
     : x-path-too-long ( -- ) ." path is too long" cr ;
 
     \ Maximum path length
-    256 constant max-path-len
+    765 constant max-path-len
     
     \ Screenshot opener helper
     <object> begin-class <screenshot-opener-helper>
@@ -227,7 +227,7 @@ begin-module picocalc-screenshot
         <screenshot-opener-helper> [:
           { path-addr path-bytes writer fs helper }
           path-addr path-bytes strip-path to path-bytes
-          path-bytes 14 - max-path-len <= averts x-path-too-long
+          path-bytes 13 + max-path-len <= averts x-path-too-long
           path-addr path-bytes fs root-path-exists? not if
             path-addr path-bytes ['] drop fs with-create-dir-at-root-path
           then
@@ -235,19 +235,27 @@ begin-module picocalc-screenshot
           ['] clone-dir fs with-open-dir-at-root-path
           -1 { index }
           <fat32-entry> helper helper-entry init-object
-          begin helper helper-entry helper helper-dir read-dir while
-            helper helper-path-buf 13 helper helper-entry file-name@
-            { name-buffer name-bytes }
-            name-bytes 7 > if
-              name-buffer 3 s" SCR" equal-strings? if
-                name-buffer 3 + name-bytes 7 - parse-unsigned if
-                  index max to index
-                else
-                  drop
+          begin
+            helper helper-path-buf max-path-len
+            helper helper-entry helper helper-dir read-dir-name
+            { name-buffer name-bytes read? }
+            read? if
+              name-bytes 12 = if
+                name-buffer 3 s" SCR" equal-case-strings? if
+                  name-buffer 8 + 4 s" .BMP" equal-case-strings? if
+                    name-buffer 3 + name-bytes 7 - parse-unsigned if
+                      index max to index
+                    else
+                      drop
+                    then
+                  then
                 then
               then
+              false
+            else
+              true
             then
-          repeat
+          until
           helper helper-entry destroy
           helper helper-dir close-dir
           helper helper-dir destroy
@@ -489,7 +497,10 @@ begin-module picocalc-screenshot
     variable screenshot-fs
 
     \ The pathname to use for screenshots
-    256 buffer: screenshot-path
+    max-path-len 13 - buffer: screenshot-path
+
+    \ The pathname length to use for screenshots
+    variable screenshot-path-len
 
   end-module
 
@@ -504,14 +515,16 @@ begin-module picocalc-screenshot
 
   \ Set the screenshot path
   : screenshot-path! { path-addr path-bytes -- }
-    path-bytes 256 u< averts x-path-too-long
-    path-bytes screenshot-path c!
-    path-addr screenshot-path 1+ path-bytes move
+    path-bytes max-path-len 13 - u<= averts x-path-too-long
+    path-bytes screenshot-path-len !
+    path-addr screenshot-path path-bytes move
   ;
   
   \ Get the screenshot path
-  : screenshot-path@ ( -- path-addr path-bytes ) screenshot-path count ;
-  
+  : screenshot-path@ ( -- path-addr path-bytes )
+    screenshot-path screenshot-path-len @
+  ;
+    
   continue-module picocalc-screenshot-internal
     
     \ Initialize taking screenshot

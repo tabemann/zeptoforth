@@ -849,7 +849,7 @@ begin-module picocalc-term-common
       self output-task !
       c" term-output" self output-task @ task-name!
       self output-task @ run
-      self 1 ['] run-screenshot 1536 256 1536 picocalc-tasks-core spawn-on-core
+      self 1 ['] run-screenshot 2048 256 1536 picocalc-tasks-core spawn-on-core
       self screenshot-task !
       c" term-screenshot" self screenshot-task @ task-name!
       self screenshot-mailbox 1 self screenshot-task @ config-notify
