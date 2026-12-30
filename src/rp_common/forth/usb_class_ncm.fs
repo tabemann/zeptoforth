@@ -76,6 +76,13 @@ begin-module usb-class-ncm
   task import
 
   \ ------------------------------------------------------------------
+  \ Configuration
+  \ ------------------------------------------------------------------
+
+  \ NCM task priority
+  1 constant ncm-priority
+  
+  \ ------------------------------------------------------------------
   \ Endpoint and interface allocation
   \ ------------------------------------------------------------------
 
@@ -1159,6 +1166,7 @@ begin-module usb-class-ncm
     0 ['] ncm-handler 1024 256 1024 spawn ncm-task !
     c" ncm-handler" ncm-task @ task-name!
     ncm-mailbox 1 ncm-task @ config-notify
+    ncm-priority ncm-task @ task-priority!
     ncm-task @ run
   ;
 
