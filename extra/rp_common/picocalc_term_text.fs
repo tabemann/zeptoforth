@@ -212,7 +212,10 @@ begin-module picocalc-term
             $20 fg' bk' false i j self display-intf whole-char!
           loop
         loop
-      else
+        exit
+      then
+
+      begin
         self bottom-margin @ 1+ self top-margin @ - { total-lines }
         lines total-lines min to lines
         lines term-width * { chars }
@@ -275,7 +278,7 @@ begin-module picocalc-term
             $20 fg' bk' false i j self display-intf whole-char!
           loop
         loop
-      then
+      end
     ; define scroll-up
 
     \ Scroll down by a number of lines
@@ -293,21 +296,19 @@ begin-module picocalc-term
         
         self chars-buf self chars-buf chars +
         [ term-width term-height * ] literal chars - move
-        self chars-buf [ term-width term-height * ] literal chars - $20 fill
+        self chars-buf chars $20 fill
         
         self attrs-buf self attrs-buf chars +
         [ term-width term-height * ] literal chars - move
-        self attrs-buf [ term-width term-height * ] literal chars - 0 fill
+        self attrs-buf chars 0 fill
         
         self fg-colors-buf self fg-colors-buf chars +
         [ term-width term-height * ] literal chars - move
-        self fg-colors-buf [ term-width term-height * ] literal chars -
-        self fg-color @ fill
+        self fg-colors-buf chars self fg-color @ fill
         
         self bk-colors-buf self bk-colors-buf chars +
         [ term-width term-height * ] literal chars - move
-        self bk-colors-buf [ term-width term-height * ] literal chars -
-        self bk-color @ fill
+        self bk-colors-buf chars self bk-color @ fill
         
         lines 0 ?do
           term-width 0 ?do
@@ -327,34 +328,32 @@ begin-module picocalc-term
         self max-left-right-margins? if
           self chars-buf top-offset + dup chars +
           term-width total-lines * chars - move
-          self chars-buf top-offset + term-width total-lines * chars - $20 fill
+          self chars-buf top-offset + chars $20 fill
 
-          self attrs-buf self attrs-buf chars +
+          self attrs-buf top-offset + dup chars +
           term-width total-lines * chars - move
-          self attrs-buf top-offset + term-width total-lines * chars - 0 fill
+          self attrs-buf top-offset + chars 0 fill
 
           self fg-colors-buf top-offset + dup chars +
           term-width total-lines * chars - move
-          self fg-colors-buf top-offset + term-width total-lines * chars -
-          self fg-color @ fill
+          self fg-colors-buf top-offset + chars self fg-color @ fill
 
           self bk-colors-buf top-offset + dup chars +
           term-width total-lines * chars - move
-          self bk-colors-buf top-offset + term-width total-lines * chars -
-          self bk-color @ fill
+          self bk-colors-buf top-offset + chars self bk-color @ fill
         else
           self right-margin @ 1+ self left-margin @ - { line-chars }
           self left-margin @ self bottom-margin @ lines - term-width * + { src }
           self left-margin @ self bottom-margin @ term-width * + { dest }
           
-          self top-margin @ self bottom-margin @ lines - ?do
+          total-lines lines - 0 ?do
             self chars-buf src + self chars-buf dest + line-chars move
             self attrs-buf src + self attrs-buf dest + line-chars move
             self fg-colors-buf src + self fg-colors-buf dest + line-chars move
             self bk-colors-buf src + self bk-colors-buf dest + line-chars move
             [ term-width negate ] literal +to src
             [ term-width negate ] literal +to dest
-          -1 +loop
+          loop
 
           self left-margin @ self top-margin @ term-width * + to dest
 
