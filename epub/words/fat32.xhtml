@@ -16,9 +16,16 @@
             
   <section id="fat32-support">
 <h1>FAT32 Support</h1>
-<p>zeptoforth includes FAT32 filesystem support combined with MBR partition table support on devices implementing the <code class="docutils literal notranslate"><span class="pre">&lt;block-dev&gt;</span></code> class defined in the module <code class="docutils literal notranslate"><span class="pre">block-dev</span></code> (currently only the <code class="docutils literal notranslate"><span class="pre">&lt;sd&gt;</span></code> class defined in the module <code class="docutils literal notranslate"><span class="pre">sd</span></code>). It supports creating files and directories, reading files and directories, writing files and (indirectly) directories, seeking in files, removing files and (empty) directories, and renaming (but currently not moving) files and directories. It also supports parsing paths within filesystems. It supports reading partition table entries from the MBR, and uses these when initializing FAT32 filesystems.</p>
+<p>zeptoforth includes FAT32 filesystem support combined with MBR partition table support on devices implementing the <code class="docutils literal notranslate"><span class="pre">&lt;block-dev&gt;</span></code> class defined in the module <code class="docutils literal notranslate"><span class="pre">block-dev</span></code> (currently only the <code class="docutils literal notranslate"><span class="pre">&lt;sd&gt;</span></code> class defined in the module <code class="docutils literal notranslate"><span class="pre">sd</span></code>). It supports creating files and directories, reading files and directories, writing files and (indirectly) directories, seeking in files, removing files and (empty) directories, and renaming and moving files and directories. It also supports parsing paths within filesystems. It supports reading partition table entries from the MBR, and uses these when initializing FAT32 filesystems.</p>
 <p>Note that, prior to zeptoforth 1.7.0, files and directories did not need closing; it was merely up to the user to not carry out operations such as removing them and then carrying out other operations on them afterwards. This has changed; now files need to be closed with <code class="docutils literal notranslate"><span class="pre">close-file</span></code> and directories need to be closed with <code class="docutils literal notranslate"><span class="pre">close-dir</span></code>, followed by being destroyed with <code class="docutils literal notranslate"><span class="pre">destroy</span></code>, once one is done with them. Not doing so may result in undefined behavior, particularly if the space they occupied in RAM is reused afterwards.</p>
 <p>There is a concept of a current directory for a given task. By default all tasks share the same current directory, and if the current directory is changed for one of them it is changed for all of them. However, if <code class="docutils literal notranslate"><span class="pre">with-current-dir</span></code> is called the current directory is only changed within the called xt, temporarily disconnecting it from the shared current directory. (Note that if a new task is started from within that xt, it will then share a current directory with the task in which it was set until the original xt exits.) Note that for filesystems other than that for which the current directory is set or if no current directory is set the current directory is treated as being identical as the root directory</p>
+<section id="file-and-directory-names">
+<h2>File and directory names</h2>
+<p>Long file names are supported. Names are passed and returned as UTF-8 and are converted automatically to and from the UTF-16 in which they are stored. A file or directory name may be up to 255 UTF-16 units long, which is at most 765 bytes of UTF-8; a character outside the Basic Multilingual Plane takes two units. The characters <code class="docutils literal notranslate"><span class="pre">&quot;*/:&lt;&gt;?\|</span></code> and control characters are not permitted, and a name may not end in a space or a <code class="docutils literal notranslate"><span class="pre">.</span></code>. Files need not have an extension and directory names may contain <code class="docutils literal notranslate"><span class="pre">.</span></code>.</p>
+<p>Names are matched case-insensitively for ASCII characters only; other characters must match exactly. An entry may also be referred to by its 8.3 short name.</p>
+<p>A name in 8.3 form which is entirely in upper case, or whose base and extension are each entirely in lower case, is stored as a short entry alone, with the NT case flags recording lower case. Any other name is stored as long file name entries followed by a short entry. The short name is the name in upper case if the name has 8.3 form, and otherwise an alias with a numeric tail, e.g. <code class="docutils literal notranslate"><span class="pre">LONGFI~1.TXT</span></code>, which is unique in its directory.</p>
+<p>The FAT32 layer keeps no name buffers of its own. Lookup and creation work on the name passed in, and names are read into a buffer supplied by the caller with <code class="docutils literal notranslate"><span class="pre">read-dir-name</span></code>.</p>
+</section>
 <section id="fat32">
 <h2><code class="docutils literal notranslate"><span class="pre">fat32</span></code></h2>
 <p>The <code class="docutils literal notranslate"><span class="pre">fat32</span></code> module contains the following words:</p>
@@ -45,7 +52,7 @@
 <section id="x-file-name-format">
 <h3><code class="docutils literal notranslate"><span class="pre">x-file-name-format</span></code></h3>
 <p>( – )</p>
-<p>Unsupported file name format exception.</p>
+<p>Unsupported file name format exception. This is raised for names which are empty, are longer than 255 UTF-16 units, contain forbidden characters, end in a space or a <code class="docutils literal notranslate"><span class="pre">.</span></code>, or are not valid UTF-8.</p>
 </section>
 <section id="x-out-of-range-entry">
 <h3><code class="docutils literal notranslate"><span class="pre">x-out-of-range-entry</span></code></h3>
@@ -95,7 +102,7 @@
 <section id="x-invalid-path">
 <h3><code class="docutils literal notranslate"><span class="pre">x-invalid-path</span></code></h3>
 <p>( – )</p>
-<p>Invalid path exception.</p>
+<p>Invalid path exception. This is no longer raised, as the elements of a path are validated individually as file or directory names.</p>
 </section>
 <section id="x-not-open">
 <h3><code class="docutils literal notranslate"><span class="pre">x-not-open</span></code></h3>
@@ -110,7 +117,22 @@
 <section id="x-open">
 <h3><code class="docutils literal notranslate"><span class="pre">x-open</span></code></h3>
 <p>( – )</p>
-<p>Attempted to carry out an operation on a file or directory that is open (i.e. remove a file or directory).</p>
+<p>Attempted to carry out an operation on a file or directory that is open (i.e. remove, rename, or move a file or directory).</p>
+</section>
+<section id="x-different-fs">
+<h3><code class="docutils literal notranslate"><span class="pre">x-different-fs</span></code></h3>
+<p>( – )</p>
+<p>Attempted to move a file or directory to a directory in a different filesystem.</p>
+</section>
+<section id="x-move-into-self">
+<h3><code class="docutils literal notranslate"><span class="pre">x-move-into-self</span></code></h3>
+<p>( – )</p>
+<p>Attempted to move a directory into itself or into a directory it contains.</p>
+</section>
+<section id="max-file-name-size">
+<h3><code class="docutils literal notranslate"><span class="pre">max-file-name-size</span></code></h3>
+<p>( – bytes )</p>
+<p>The size of a buffer which holds any file or directory name as UTF-8, 765 bytes.</p>
 </section>
 <section id="seek-set">
 <h3><code class="docutils literal notranslate"><span class="pre">seek-set</span></code></h3>
@@ -422,10 +444,25 @@
 <p>( c-addr u dir – )</p>
 <p>Remove a directory.</p>
 </section>
+<section id="read-dir-name">
+<h3><code class="docutils literal notranslate"><span class="pre">read-dir-name</span></code></h3>
+<p>( c-addr u entry dir – c-addr u’ entry-read? )</p>
+<p>Read an entry from a directory as <code class="docutils literal notranslate"><span class="pre">read-dir</span></code> does, and also read its name into the buffer <em>c-addr</em> <em>u</em>. The name is the long file name if the entry has one and it fits in the buffer as UTF-8. Otherwise it is the short name, with the NT case flags applied, provided that the buffer is at least 12 bytes in size. If neither fits, or no entry was read, a length of zero is returned. A buffer of <code class="docutils literal notranslate"><span class="pre">max-file-name-size</span></code> bytes holds any long file name.</p>
+</section>
+<section id="lookup-dir-entry">
+<h3><code class="docutils literal notranslate"><span class="pre">lookup-dir-entry</span></code></h3>
+<p>( c-addr u name-addr name-u entry dir – name-addr name-u’ )</p>
+<p>Look up the entry named <em>c-addr</em> <em>u</em> in a directory and read it into <em>entry</em>, along with its name as stored into the buffer <em>name-addr</em> <em>name-u</em>. The name is returned as by <code class="docutils literal notranslate"><span class="pre">read-dir-name</span></code>. <code class="docutils literal notranslate"><span class="pre">x-entry-not-found</span></code> is raised if there is no such entry.</p>
+</section>
 <section id="rename">
 <h3><code class="docutils literal notranslate"><span class="pre">rename</span></code></h3>
 <p>( new-c-addr new-u c-addr u dir – )</p>
-<p>Rename a file or directory.</p>
+<p>Rename a file or directory. <code class="docutils literal notranslate"><span class="pre">x-entry-already-exists</span></code> is raised if the new name is in use by another entry, and <code class="docutils literal notranslate"><span class="pre">x-open</span></code> is raised if the file or directory is open. The new directory entries are written before the old ones are removed, so the location of the entry in its directory may change.</p>
+</section>
+<section id="move-entry">
+<h3><code class="docutils literal notranslate"><span class="pre">move-entry</span></code></h3>
+<p>( new-c-addr new-u new-dir c-addr u dir – )</p>
+<p>Move the file or directory named <em>c-addr</em> <em>u</em> in <em>dir</em> to the directory <em>new-dir</em> under the name <em>new-c-addr</em> <em>new-u</em>. Both directories must be open and in the same filesystem. If they are the same directory this is equivalent to <code class="docutils literal notranslate"><span class="pre">rename</span></code>. <code class="docutils literal notranslate"><span class="pre">x-entry-already-exists</span></code> is raised if the new name is in use in <em>new-dir</em>, <code class="docutils literal notranslate"><span class="pre">x-open</span></code> is raised if the file or directory being moved is open, and <code class="docutils literal notranslate"><span class="pre">x-move-into-self</span></code> is raised if a directory would be moved into itself or a directory it contains. A moved directory’s <code class="docutils literal notranslate"><span class="pre">..</span></code> entry is updated to refer to <em>new-dir</em>. The contents of a file or directory are not copied.</p>
 </section>
 <section id="dir-empty">
 <h3><code class="docutils literal notranslate"><span class="pre">dir-empty?</span></code></h3>
@@ -614,17 +651,17 @@ bits 4-0: day (1-31)</p>
 <section id="file-name">
 <h3><code class="docutils literal notranslate"><span class="pre">file-name!</span></code></h3>
 <p>( c-addr u entry – )</p>
-<p>Set the file name of a directory entry, converted from a normal string.</p>
+<p>Set the short file name of a directory entry, converted from a normal string in 8.3 format. This does not create long file name entries.</p>
 </section>
 <section id="dir-name">
 <h3><code class="docutils literal notranslate"><span class="pre">dir-name!</span></code></h3>
 <p>( c-addr u entry – )</p>
-<p>Set the directory name of a directory entry, converted from a normal string.</p>
+<p>Set the short directory name of a directory entry, converted from a normal string of up to eight characters. This does not create long file name entries.</p>
 </section>
 <section id="id8">
 <h3><code class="docutils literal notranslate"><span class="pre">file-name&#64;</span></code></h3>
 <p>( c-addr u entry – c-addr u’ )</p>
-<p>Get the file name of a directory entry, converted to a normal string.</p>
+<p>Get the short file name of a directory entry, converted to a normal string in upper case. A buffer of 12 bytes is sufficient. Use <code class="docutils literal notranslate"><span class="pre">read-dir-name</span></code> to get the long file name.</p>
 </section>
 <section id="create-date-time">
 <h3><code class="docutils literal notranslate"><span class="pre">create-date-time!</span></code></h3>

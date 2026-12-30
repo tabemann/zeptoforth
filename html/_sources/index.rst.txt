@@ -25,6 +25,8 @@ Zeptoforth Documentation
    words/pio
    words/pio_pool
    words/uart
+   words/usb_device
+   words/usb_ncm
    words/adc
    words/spi
    words/i2c
@@ -83,6 +85,7 @@ Zeptoforth Documentation
    extra/complex_float32
    extra/inter_fs_copy
    extra/glob
+   extra/list_dir_examples
    extra/profile
    extra/zeptoed
    extra/picocalc

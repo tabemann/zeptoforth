@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>list-dir Output Examples</title>
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/epub.css" /> 
+  </head><body>
+
+    <div class="document">
+      <div class="documentwrapper">
+          <div class="body" role="main">
+            
+  <section id="list-dir-output-examples">
+<h1><code class="docutils literal notranslate"><span class="pre">list-dir</span></code> Output Examples</h1>
+<p>Output of <code class="docutils literal notranslate"><span class="pre">fat32-tools::list-dir</span></code> for a range of entries. It is produced by the listing words of <code class="docutils literal notranslate"><span class="pre">src/common/forth/fat32_tools.fs</span></code> run under gforth by <code class="docutils literal notranslate"><span class="pre">test/host/fat32_lfn/run.sh</span></code>, with the current date/time taken as 20 December 2026 12:00. The first line is a column ruler and is not part of the output.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>12345678901234567890123456789012345678901234567890123456789012345678901234567890
+filename                                                  file size modified
+-------------------------------------------------------- ---------- ------------
+README.TXT                                                     1234 Dec 20 09:05
+lower.txt                                                         0 Dec 20 09:05
+no extension                                                    512 Dec 20 09:05
+SUBDIR/                                                             Dec 20 09:05
+Directory with a long name.d/                                       Dec 20 09:05
+Long file name with spaces.text                               98765 Nov  3 18:47
+archive.tar.gz                                           4294967295 Nov  3 18:47
+under six months old shows the time of day.txt                  100 Jul  1 23:30
+six months old or more shows the year.txt                       100 Jun 30  2026
+earliest FAT date.txt                                           100 Jan  1  1980
+dated in the future shows the year.txt                          100 Jan  3  2027
+a name of exactly fifty-six code points is not truncated         56 Dec 12 14:15
+a name of fifty-seven code points loses its last one, &#39;X         57 Dec 12 14:15
+a very long file name that goes on and on past the end o         42 Dec 12 14:15
+a directory name of exactly fifty-five code points fits/            Dec 12 14:15
+a directory name longer than fifty-five code points is /            Dec 12 14:15
+naïve café.txt                                                    7 Dec 12 14:15
+ünïcödé nämé thät ïs löng énoügh to nééd trüncätïon by c          7 Dec 12 14:15
+emoji 😀 outside the BMP.txt                                       7 Dec 12 14:15
+</pre></div>
+</div>
+<p>Each line is 80 code points wide: a name column of 56, the file size in 10, and the modification time in 12, separated by single spaces.</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Entries</p></th>
+<th class="head"><p>Shows</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">README.TXT</span></code>, <code class="docutils literal notranslate"><span class="pre">lower.txt</span></code>, <code class="docutils literal notranslate"><span class="pre">no</span> <span class="pre">extension</span></code></p></td>
+<td><p>Short names, with case as stored; a file of zero length; a name without an extension</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SUBDIR/</span></code>, <code class="docutils literal notranslate"><span class="pre">Directory</span> <span class="pre">with</span> <span class="pre">a</span> <span class="pre">long</span> <span class="pre">name.d/</span></code></p></td>
+<td><p>Directories end in <code class="docutils literal notranslate"><span class="pre">/</span></code> and have no size</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">archive.tar.gz</span></code></p></td>
+<td><p>The largest file size, 4294967295 bytes, fills the size column</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">under</span> <span class="pre">six</span> <span class="pre">months</span> <span class="pre">old</span> <span class="pre">...</span></code>, <code class="docutils literal notranslate"><span class="pre">six</span> <span class="pre">months</span> <span class="pre">old</span> <span class="pre">or</span> <span class="pre">more</span> <span class="pre">...</span></code></p></td>
+<td><p>The time of day is shown for a modification time less than six months before the current date, and the year otherwise</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">earliest</span> <span class="pre">FAT</span> <span class="pre">date.txt</span></code>, <code class="docutils literal notranslate"><span class="pre">dated</span> <span class="pre">in</span> <span class="pre">the</span> <span class="pre">future</span> <span class="pre">...</span></code></p></td>
+<td><p>The year is shown for old and for future modification times</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">a</span> <span class="pre">name</span> <span class="pre">of</span> <span class="pre">exactly</span> <span class="pre">fifty-six</span> <span class="pre">...</span></code>, <code class="docutils literal notranslate"><span class="pre">a</span> <span class="pre">name</span> <span class="pre">of</span> <span class="pre">fifty-seven</span> <span class="pre">...</span></code>, <code class="docutils literal notranslate"><span class="pre">a</span> <span class="pre">very</span> <span class="pre">long</span> <span class="pre">file</span> <span class="pre">name</span> <span class="pre">...</span></code></p></td>
+<td><p>A name of 56 code points fits; longer names are truncated to 56</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">a</span> <span class="pre">directory</span> <span class="pre">name</span> <span class="pre">of</span> <span class="pre">exactly</span> <span class="pre">fifty-five</span> <span class="pre">...</span></code>, <code class="docutils literal notranslate"><span class="pre">a</span> <span class="pre">directory</span> <span class="pre">name</span> <span class="pre">longer</span> <span class="pre">...</span></code></p></td>
+<td><p>A directory name is truncated to 55 code points so that its <code class="docutils literal notranslate"><span class="pre">/</span></code> is kept</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">naïve</span> <span class="pre">café.txt</span></code>, <code class="docutils literal notranslate"><span class="pre">ünïcödé</span> <span class="pre">nämé</span> <span class="pre">...</span></code></p></td>
+<td><p>Padding and truncation count code points, not bytes</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">emoji</span> <span class="pre">😀</span> <span class="pre">outside</span> <span class="pre">the</span> <span class="pre">BMP.txt</span></code></p></td>
+<td><p>A character outside the Basic Multilingual Plane counts as one code point; it is two cells wide on most terminals, so the following columns shift by one</p></td>
+</tr>
+</tbody>
+</table>
+<p><code class="docutils literal notranslate"><span class="pre">fat32-tools::show-file-info</span></code> lists the full name and both date/times of a single entry.</p>
+</section>
+
+
+            <div class="clearer"></div>
+          </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+  </body>
+</html>

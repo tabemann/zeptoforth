@@ -135,6 +135,27 @@ begin-module ansi-term
     csi (dec.) [char] S emit
   ;
 
+  \ Scroll down screen by a number of lines
+  : scroll-down ( lines -- )
+    csi (dec.) [char] T emit
+  ;
+
+  \ Enable set left-right margins
+  : enable-set-left-right-margins ( -- ) csi ." ?69h" ;
+
+  \ Disable set left-right margins
+  : disable-set-left-right-margins ( -- ) csi ." ?69l" ;
+
+  \ Set top and bottom margin values
+  : set-top-bottom-margins ( top bottom -- )
+    csi swap 1+ (dec.) [char] ; emit 1+ (dec.) [char] r emit
+  ;
+
+  \ Set left and right margin values
+  : set-left-right-margins ( left right -- )
+    csi swap 1+ (dec.) [char] ; emit 1+ (dec.) [char] s emit
+  ;
+
   \ Move the cursor to specified row and column coordinates
   : go-to-coord ( row column -- )
     swap csi 1+ (dec.) [char] ; emit 1+ (dec.) [char] f emit

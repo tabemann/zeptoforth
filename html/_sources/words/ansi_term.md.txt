@@ -65,6 +65,31 @@ Restore the cursor position. Note that `save-cursor` / `restore-cursor` pairs *c
 
 Scroll up the screen by a given number of lines.
 
+##### `scroll-down`
+( lines -- )
+
+Scroll down the screen by a given number of lines.
+
+##### `enable-set-left-right-margins`
+( -- )
+
+Enable setting left-right margins.
+
+##### `disable-set-left-right-margins`
+( -- )
+
+Disable setting left-right margins, restoring left and right margins to the full width of the terminal.
+
+##### `set-top-bottom-margins`
+( top bottom -- )
+
+Set top and bottom margin values, inclusive, and move the cursor to the upper lefthand corner of the terminal.
+
+##### `set-left-right-margins`
+( left right -- )
+
+Set left and right margin values, inclusive, and move the cursor to the upper lefthand corner of the terminal. Note that this requires setting left-right margins to be enabled for the terminal.
+
 ##### `go-to-coord`
 ( row column -- )
 

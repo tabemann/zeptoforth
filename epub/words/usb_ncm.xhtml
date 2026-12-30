@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>USB NCM Words</title>
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css" />
+    <link rel="stylesheet" type="text/css" href="../_static/epub.css" /> 
+  </head><body>
+
+    <div class="document">
+      <div class="documentwrapper">
+          <div class="body" role="main">
+            
+  <section id="usb-ncm-words">
+<h1>USB NCM Words</h1>
+<p>The NCM class driver gives the RP2350 and RP2040 a network interface
+over USB, in a build with the class-based USB stack (see USB Device
+Words): the device appears to the host as a CDC-NCM Ethernet adapter,
+which Linux, macOS and Windows 10 or later drive with their own in-box
+drivers. The class driver carries whole Ethernet frames in both
+directions and knows nothing of IP; a network stack attaches to it
+through the frame interface below, and frame-level tools can use it
+directly with no network stack at all.</p>
+<p>Frames are carried packed into NCM transfer blocks (NTBs), several to a
+block when several are waiting, and the driver runs on a task of its
+own: received frames are handed to the frame handler on that task, and
+transmission is likewise driven from it, so the endpoints have a single
+owner. Whether the class is offered at all is decided at boot; see
+<code class="docutils literal notranslate"><span class="pre">usb_device</span></code>, which also documents the orderly detach and its NCM
+timing variables.</p>
+<p>These words are in <code class="docutils literal notranslate"><span class="pre">usb-class-ncm</span></code>.</p>
+<section id="usb-class-ncm">
+<h2><code class="docutils literal notranslate"><span class="pre">usb-class-ncm</span></code></h2>
+</section>
+<section id="receiving">
+<h2>Receiving</h2>
+<section id="ncm-frame-handler">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-frame-handler!</span></code></h3>
+<p>( xt – )</p>
+<p>Install the handler called with each received Ethernet frame, as
+( addr bytes – ). It runs on the class driver’s task; the frame is
+read-only and valid only for the duration of the call. The handler may
+block — decoding and handing frames onward can take time — and while it
+does, further receive traffic is held off by NAK, which is the natural
+back pressure. With no handler installed (the state at boot), received
+frames are counted and dropped.</p>
+</section>
+</section>
+<section id="transmitting">
+<h2>Transmitting</h2>
+<section id="ncm-send-frame">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-send-frame</span></code></h3>
+<p>( addr bytes – sent? )</p>
+<p>Send one Ethernet frame to the host in a block of its own, reporting
+whether it was taken. For callers with a single frame to send, such as
+a frame handler answering what it just received; a network stack with a
+queue registers a transmit handler instead, which packs as many waiting
+frames as fit into each block.</p>
+</section>
+<section id="ncm-tx-ready">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-tx-ready?</span></code></h3>
+<p>( – ready? )</p>
+<p>Whether the transmit path can take a block now. One block is in flight
+at a time; readiness returns from the USB interrupt when the block
+completes.</p>
+</section>
+<section id="ncm-tx-handler">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-tx-handler!</span></code></h3>
+<p>( xt – )</p>
+<p>Install the handler called, as ( – ), on the class driver’s task when
+the transmitter wants work: after a block completes, and when kicked.
+The handler offers waiting frames with the block-building words below.</p>
+</section>
+<section id="ncm-kick-tx">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-kick-tx</span></code></h3>
+<p>( – )</p>
+<p>Ask for the transmit handler to be run, because a frame may now be
+waiting for it. Callers outside the driver use this rather than sending
+themselves, so every frame is handed over from the driver’s own task.</p>
+</section>
+<section id="ncm-begin-tx-ntb">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-begin-tx-ntb</span></code></h3>
+<p>( – )</p>
+<p>Start building a transfer block.</p>
+</section>
+<section id="ncm-add-tx-datagram">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-add-tx-datagram</span></code></h3>
+<p>( addr bytes – consumed? )</p>
+<p>Add a frame to the block being built, reporting whether it was taken
+off the caller’s hands. False means only that it does not fit in this
+block and should be offered to the next one. A frame that is empty or
+longer than <code class="docutils literal notranslate"><span class="pre">ncm-max-segment-size</span></code> is counted, discarded, and reported
+taken, because leaving it queued would block the frames behind it.</p>
+</section>
+<section id="ncm-send-tx-ntb">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-send-tx-ntb</span></code></h3>
+<p>( – sent? )</p>
+<p>Send the block being built. A block that is a whole number of USB
+packets long is followed by a zero-length packet, which is how the host
+knows where it ends.</p>
+</section>
+</section>
+<section id="link-and-status">
+<h2>Link and status</h2>
+<section id="ncm-link-up">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-link-up?</span></code></h3>
+<p>( – up? )</p>
+<p>Whether the host has selected the data interface and been told the link
+is up. Frames move only while this holds.</p>
+</section>
+<section id="ncm-status">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-status</span></code></h3>
+<p>( – )</p>
+<p>Print the driver’s state and counters: interface numbers, link state,
+block and frame counts in each direction, errors, and whether transmit
+is ready and double buffered.</p>
+</section>
+<section id="ncm-mac-addr">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-mac-addr</span></code></h3>
+<p>( – addr )</p>
+<p>The six-byte MAC address advertised to the host, derived from the
+board’s unique identifier; this is the address the host’s interface
+takes. The device sends frames from an address differing in the last
+octet, so the two ends of the link are distinct.</p>
+</section>
+<section id="ncm-max-segment-size">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-max-segment-size</span></code></h3>
+<p>( – bytes )</p>
+<p>The largest Ethernet frame carried, 1514 bytes.</p>
+</section>
+</section>
+<section id="tuning">
+<h2>Tuning</h2>
+<section id="ncm-tx-double-buffered">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-tx-double-buffered?</span></code></h3>
+<p>( – addr )</p>
+<p>Whether the next link up runs the transmit endpoint double buffered,
+true at boot. Read when the host selects the data interface, so a
+change takes effect at the next unplug and replug, never mid flight.
+Setting it false falls back to one packet per interrupt, the path that
+shipped first, kept as a recovery lever.</p>
+</section>
+</section>
+<section id="instrumentation">
+<h2>Instrumentation</h2>
+<section id="ncm-stage-on">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-stage-on?</span></code></h3>
+<p>( – addr )</p>
+<p>Whether the per-stage timing instrumentation accumulates, true at
+boot. It prices the stages of the frame path in systick ticks for
+performance work.</p>
+</section>
+<section id="ncm-stage-report">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-stage-report.</span></code></h3>
+<p>( – )</p>
+<p>Print the accumulated stage timings.</p>
+</section>
+<section id="ncm-stage-clear">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-stage-clear</span></code></h3>
+<p>( – )</p>
+<p>Clear them.</p>
+</section>
+</section>
+</section>
+
+
+            <div class="clearer"></div>
+          </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+  </body>
+</html>

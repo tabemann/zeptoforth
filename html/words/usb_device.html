@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>USB Device Words &#8212; zeptoforth  documentation</title>
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="../_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="../_static/alabaster.css?v=27fed22d" />
+    <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="USB NCM Words" href="usb_ncm.html" />
+    <link rel="prev" title="UART Words" href="uart.html" />
+   
+  <link rel="stylesheet" href="../_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="usb-device-words">
+<h1>USB Device Words<a class="headerlink" href="#usb-device-words" title="Link to this heading">¶</a></h1>
+<p>This page describes the class-based USB stack, built on the RP2350 and
+on the <code class="docutils literal notranslate"><span class="pre">rp2040_big</span></code> platforms by two setup files:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Setup file</p></th>
+<th class="head"><p>Console</p></th>
+<th class="head"><p>Classes enabled as built</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">setup_full_usb_device.fs</span></code></p></td>
+<td><p>UART</p></td>
+<td><p>none</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">setup_full_usb_console.fs</span></code></p></td>
+<td><p>USB CDC</p></td>
+<td><p>CDC</p></td>
+</tr>
+</tbody>
+</table>
+<p><code class="docutils literal notranslate"><span class="pre">setup_full_usb.fs</span></code> and <code class="docutils literal notranslate"><span class="pre">setup_full_msc_only.fs</span></code> build the earlier stack
+in <code class="docutils literal notranslate"><span class="pre">usb_core_and_cdc.fs</span></code>, to which this page does not apply.</p>
+<p>The class-based stack defines too many words for the flash dictionary
+index of the <code class="docutils literal notranslate"><span class="pre">rp2040</span></code> and <code class="docutils literal notranslate"><span class="pre">rp2040_1core</span></code> platforms, so there are no
+setup files for those. On the RP2040 it has had a functional test only,
+on <code class="docutils literal notranslate"><span class="pre">rp2040_big</span></code>.</p>
+<p>The stack is a composite device assembled from class drivers: CDC (a
+serial port, and the console where the build puts it there), MSC (a mass
+storage drive backed by a block device) and NCM (a network interface).
+Every class is compiled into both builds. Which of them a boot offers is
+decided at every boot, each class on its own, so the class mix is changed
+from the console without rebuilding.</p>
+<section id="building">
+<h2>Building<a class="headerlink" href="#building" title="Link to this heading">¶</a></h2>
+<p>Both are loaded like <code class="docutils literal notranslate"><span class="pre">setup_full_usb.fs</span></code>. <code class="docutils literal notranslate"><span class="pre">&lt;platform&gt;</span></code> is one of the
+<code class="docutils literal notranslate"><span class="pre">rp2350</span></code> platforms or one of the <code class="docutils literal notranslate"><span class="pre">rp2040</span></code> platforms with <code class="docutils literal notranslate"><span class="pre">big</span></code> in its
+name. Onto a board running the kernel, with the console on the UART:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">utils</span><span class="o">/</span><span class="n">codeload3</span><span class="o">.</span><span class="n">sh</span> <span class="o">-</span><span class="n">B</span> <span class="mi">115200</span> <span class="o">-</span><span class="n">p</span> <span class="o">&lt;</span><span class="n">tty</span> <span class="n">device</span><span class="o">&gt;</span> <span class="n">serial</span> <span class="n">src</span><span class="o">/&lt;</span><span class="n">platform</span><span class="o">&gt;/</span><span class="n">forth</span><span class="o">/</span><span class="n">setup_full_usb_device</span><span class="o">.</span><span class="n">fs</span>
+</pre></div>
+</div>
+<p>or, for a complete image:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">utils</span><span class="o">/</span><span class="n">make_uf2_image</span><span class="o">.</span><span class="n">sh</span> <span class="o">&lt;</span><span class="n">version</span><span class="o">&gt;</span> <span class="o">&lt;</span><span class="n">platform</span><span class="o">&gt;</span> <span class="o">&lt;</span><span class="n">tty</span> <span class="n">device</span><span class="o">&gt;</span> <span class="n">full_usb_device</span>
+</pre></div>
+</div>
+<p>and likewise <code class="docutils literal notranslate"><span class="pre">setup_full_usb_console.fs</span></code> and <code class="docutils literal notranslate"><span class="pre">full_usb_console</span></code>. The
+release image scripts do not build either.</p>
+<p>After a reboot, <code class="docutils literal notranslate"><span class="pre">setup_full_usb_device.fs</span></code> leaves the console on the
+UART and the board off the USB bus until a class is selected.
+<code class="docutils literal notranslate"><span class="pre">setup_full_usb_console.fs</span></code> moves the console to the USB serial port, as
+<code class="docutils literal notranslate"><span class="pre">setup_full_usb.fs</span></code> does.</p>
+</section>
+<section id="what-each-class-needs">
+<h2>What each class needs<a class="headerlink" href="#what-each-class-needs" title="Link to this heading">¶</a></h2>
+<p>Selecting a class makes it enumerate. Two of the three need something
+more before they are of use:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Class</p></th>
+<th class="head"><p>Host sees</p></th>
+<th class="head"><p>Also needed</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>CDC</p></td>
+<td><p>a serial port</p></td>
+<td><p>nothing</p></td>
+</tr>
+<tr class="row-odd"><td><p>Mass storage</p></td>
+<td><p>a drive with no medium</p></td>
+<td><p>a block device</p></td>
+</tr>
+<tr class="row-even"><td><p>NCM</p></td>
+<td><p>a network interface</p></td>
+<td><p>a network stack on the board</p></td>
+</tr>
+</tbody>
+</table>
+<p>Mass storage presents the block device given to <code class="docutils literal notranslate"><span class="pre">usb::set-usb-blocks</span></code>.
+Until one is given the host is told there is no medium, and a desktop
+shows no drive. <em>Exposing Filesystems with USB Mass Storage Device Class</em>
+in the README has the lines to compile for each kind of block device;
+they apply to these builds as to <code class="docutils literal notranslate"><span class="pre">full_usb</span></code>.</p>
+<p>NCM carries Ethernet frames and nothing else; see USB NCM Words for the
+frame interface a network stack attaches to.</p>
+</section>
+<section id="selecting-classes-at-boot">
+<h2>Selecting classes at boot<a class="headerlink" href="#selecting-classes-at-boot" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">usb-cdc!</span></code>, <code class="docutils literal notranslate"><span class="pre">usb-msc!</span></code> and <code class="docutils literal notranslate"><span class="pre">usb-ncm!</span></code> take a flag and select or deselect
+a class from the next boot on. To turn NCM on:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>true usb-device::usb-ncm!
+reboot
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">false</span></code> turns a class off again. The selection can be changed any number
+of times.</p>
+<p>Each word compiles a constant to flash, <code class="docutils literal notranslate"><span class="pre">use-usb-cdc?</span></code>, <code class="docutils literal notranslate"><span class="pre">use-usb-msc?</span></code> or
+<code class="docutils literal notranslate"><span class="pre">use-usb-ncm?</span></code>, and commits it. At boot the flash dictionary is searched
+for those names: one that is found decides its class, and one that is not
+takes the build’s default. The search is a linear walk of the flash
+dictionary, so the most recently compiled definition wins. Defining the
+constant by hand does the same, provided <code class="docutils literal notranslate"><span class="pre">commit-flash</span></code> follows it: flash
+writes are buffered, and a reboot before the flush loses the definition.</p>
+<p>A build whose console is on USB keeps CDC whatever the flags say, since
+losing it would take the console too. With no class selected the device
+is not attached to the bus and the host sees nothing.</p>
+<p>Enabling CDC on the UART build gives the host a serial port but leaves
+the console on the UART. <code class="docutils literal notranslate"><span class="pre">usb::usb-console</span></code> moves the console to that
+port until the next boot, and raises <code class="docutils literal notranslate"><span class="pre">x-usb-cdc-not-enabled</span></code> if CDC is
+off.</p>
+<p>Interface numbers are assigned at boot, in order, to the classes that
+are present, and the configuration descriptor is written at boot to
+match, so leaving a class out renumbers those after it rather than
+leaving a gap.</p>
+</section>
+<section id="detaching-tidily">
+<h2>Detaching tidily<a class="headerlink" href="#detaching-tidily" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">reboot</span></code> already detaches tidily: every class driver’s detach hook runs
+before the device is removed. The words below expose the same sequence
+for use without a reset, or with a settle wait before one, which gives a
+hub time to see the device go and the host a clean re-enumeration. The
+NCM class’s detach hook tells the host the link is down and gives it the
+chance to take the data interface down itself before the data endpoints
+stop; its waits are bounded, so a host that does not cooperate cannot
+hang the caller.</p>
+<section id="usb-device">
+<h3><code class="docutils literal notranslate"><span class="pre">usb-device</span></code><a class="headerlink" href="#usb-device" title="Link to this heading">¶</a></h3>
+<p>These words are in <code class="docutils literal notranslate"><span class="pre">usb-device</span></code>.</p>
+<section id="usb-classes">
+<h4><code class="docutils literal notranslate"><span class="pre">usb-classes</span></code><a class="headerlink" href="#usb-classes" title="Link to this heading">¶</a></h4>
+<p>( – )</p>
+<p>Print which classes this boot selected, e.g.
+<code class="docutils literal notranslate"><span class="pre">cdc:</span> <span class="pre">yes</span>&#160;&#160; <span class="pre">msc:</span> <span class="pre">yes</span>&#160;&#160; <span class="pre">ncm:</span> <span class="pre">no</span></code>. This is what <code class="docutils literal notranslate"><span class="pre">init-usb</span></code> read at boot,
+so it can differ from the flag constants where a USB console kept CDC or
+a flag was changed since the boot.</p>
+</section>
+<section id="usb-cdc">
+<h4><code class="docutils literal notranslate"><span class="pre">usb-cdc!</span></code><a class="headerlink" href="#usb-cdc" title="Link to this heading">¶</a></h4>
+<p>( flag – )</p>
+</section>
+<section id="usb-msc">
+<h4><code class="docutils literal notranslate"><span class="pre">usb-msc!</span></code><a class="headerlink" href="#usb-msc" title="Link to this heading">¶</a></h4>
+<p>( flag – )</p>
+</section>
+<section id="usb-ncm">
+<h4><code class="docutils literal notranslate"><span class="pre">usb-ncm!</span></code><a class="headerlink" href="#usb-ncm" title="Link to this heading">¶</a></h4>
+<p>( flag – )</p>
+<p>Select (true) or deselect (false) the class from the next boot on. Takes
+effect at the next boot; <code class="docutils literal notranslate"><span class="pre">usb-core::usb-detach-reboot</span></code> leaves the bus
+tidily first.</p>
+</section>
+<section id="usb-any-class">
+<h4><code class="docutils literal notranslate"><span class="pre">usb-any-class?</span></code><a class="headerlink" href="#usb-any-class" title="Link to this heading">¶</a></h4>
+<p>( – flag )</p>
+<p>Whether this boot selected any class. Where it did not, the device is
+not attached to the bus.</p>
+</section>
+</section>
+<section id="usb-core">
+<h3><code class="docutils literal notranslate"><span class="pre">usb-core</span></code><a class="headerlink" href="#usb-core" title="Link to this heading">¶</a></h3>
+<p>These words are in <code class="docutils literal notranslate"><span class="pre">usb-core</span></code>.</p>
+<section id="usb-orderly-detach">
+<h4><code class="docutils literal notranslate"><span class="pre">usb-orderly-detach</span></code><a class="headerlink" href="#usb-orderly-detach" title="Link to this heading">¶</a></h4>
+<p>( – )</p>
+<p>Take the device off the bus tidily: run every class driver’s detach
+hook, remove the device, and wait out <code class="docutils literal notranslate"><span class="pre">usb-detach-settle-ms</span></code>. For use
+from a UART console, where the board should stay up to be watched.</p>
+</section>
+<section id="usb-detach-reboot">
+<h4><code class="docutils literal notranslate"><span class="pre">usb-detach-reboot</span></code><a class="headerlink" href="#usb-detach-reboot" title="Link to this heading">¶</a></h4>
+<p>( – )</p>
+<p><code class="docutils literal notranslate"><span class="pre">usb-orderly-detach</span></code>, then <code class="docutils literal notranslate"><span class="pre">reboot</span></code>. The way to apply a class selection
+change.</p>
+</section>
+<section id="usb-irq-priority">
+<h4><code class="docutils literal notranslate"><span class="pre">usb-irq-priority</span></code><a class="headerlink" href="#usb-irq-priority" title="Link to this heading">¶</a></h4>
+<p>( – priority )</p>
+<p>The priority the USB interrupt is given when the hardware is started,
+<code class="docutils literal notranslate"><span class="pre">$80</span></code>. Lower values are higher priorities. SysTick and the other
+peripheral drivers are at <code class="docutils literal notranslate"><span class="pre">$00</span></code> and PendSV, the context switch, is at
+<code class="docutils literal notranslate"><span class="pre">$FF</span></code>, so the USB handler can be interrupted by the system tick and
+itself interrupts task code. The handler drains every completed
+transfer before returning and can outlast the 100 microsecond tick; at
+SysTick’s own priority it would hold the tick off for that long.</p>
+<p>To try another level without rebuilding, set it from the console on
+core 0; it lasts until reboot:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$40 usb-constants::usbctrl-irq interrupt::NVIC_IPR_IP!
+usb-constants::usbctrl-irq interrupt::NVIC_IPR_IP@ .
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">$40</span></code>, <code class="docutils literal notranslate"><span class="pre">$80</span></code> and <code class="docutils literal notranslate"><span class="pre">$C0</span></code> are levels both the RP2040 and the RP2350
+implement.</p>
+</section>
+<section id="usb-detach-settle-ms">
+<h4><code class="docutils literal notranslate"><span class="pre">usb-detach-settle-ms</span></code><a class="headerlink" href="#usb-detach-settle-ms" title="Link to this heading">¶</a></h4>
+<p>( – addr )</p>
+<p>How long to stay detached before anything else happens, in
+milliseconds; 333 at boot. The host needs only milliseconds to see a
+disconnect; the generosity is for hubs that are slow to notice.</p>
+</section>
+</section>
+<section id="usb-class-msc">
+<h3><code class="docutils literal notranslate"><span class="pre">usb-class-msc</span></code><a class="headerlink" href="#usb-class-msc" title="Link to this heading">¶</a></h3>
+<p>These words are in <code class="docutils literal notranslate"><span class="pre">usb-class-msc</span></code>.</p>
+<section id="msc-write-protect">
+<h4><code class="docutils literal notranslate"><span class="pre">msc-write-protect!</span></code><a class="headerlink" href="#msc-write-protect" title="Link to this heading">¶</a></h4>
+<p>( protected? – )</p>
+<p>Write protect the medium, or release it. Enforced on the device — a
+write while protected is refused with write-protected sense — and
+reported in the mode sense data, so a well behaved host mounts the drive
+read-only. Raises a unit attention, so the host revalidates and sees the
+change; expect its mount to go stale until remounted, as with a real
+card’s write tab. It takes effect at the next command, so a write
+already in its data phase completes. When to protect is the
+application’s affair: anything reading the medium from the board’s side,
+a file server included, is only coherent while the host cannot write
+under it, so protect while serving and release to let the host edit —
+and rebuild any filesystem view afterwards, since the host will have
+changed the medium.</p>
+</section>
+<section id="msc-eject">
+<h4><code class="docutils literal notranslate"><span class="pre">msc-eject</span></code><a class="headerlink" href="#msc-eject" title="Link to this heading">¶</a></h4>
+<p>( – ejected? )</p>
+<p>Eject from the board’s side: write the block cache back, then show the
+host no medium until <code class="docutils literal notranslate"><span class="pre">msc-insert</span></code>. The class task does it between
+commands, so a transfer in progress finishes first; this waits for that,
+up to <code class="docutils literal notranslate"><span class="pre">msc-eject-timeout</span></code> ticks, and returns whether the medium is gone.
+Unmount the filesystem on the host first. The block device itself is
+untouched, so a filesystem the board has mounted over it stays usable.</p>
+</section>
+<section id="msc-insert">
+<h4><code class="docutils literal notranslate"><span class="pre">msc-insert</span></code><a class="headerlink" href="#msc-insert" title="Link to this heading">¶</a></h4>
+<p>( – )</p>
+<p>Insert again the medium an eject withdrew, whether the board or the host
+ejected it. The host’s next command other than INQUIRY and REQUEST SENSE
+fails once with a unit attention (medium may have changed), so the host
+reads the capacity and the write protection again and a desktop offers
+the drive as newly inserted.</p>
+</section>
+<section id="msc-medium-present">
+<h4><code class="docutils literal notranslate"><span class="pre">msc-medium-present?</span></code><a class="headerlink" href="#msc-medium-present" title="Link to this heading">¶</a></h4>
+<p>( – present? )</p>
+<p>Whether the host is being shown a medium.</p>
+</section>
+<section id="msc-task-priority">
+<h4><code class="docutils literal notranslate"><span class="pre">msc-task-priority</span></code><a class="headerlink" href="#msc-task-priority" title="Link to this heading">¶</a></h4>
+<p>( – priority )</p>
+<p>Priority of the class task, 1. A build constant: the task is above the
+default priority of 0 so that a completion is acted on ahead of the
+console and network tasks. It blocks between completions; a write-back
+to flash holds the other tasks on its core off while it lasts.</p>
+</section>
+<section id="msc-read-timing">
+<h4><code class="docutils literal notranslate"><span class="pre">msc-read-timing.</span></code><a class="headerlink" href="#msc-read-timing" title="Link to this heading">¶</a></h4>
+<p>( – )</p>
+<p>Display where the time of the READs since its last use went, a block at
+a time and in microseconds: fetching the block from the block device,
+sending it, and the wait before the class task acted on its completion,
+with the longest such wait; then the interrupts taken per 100 blocks and
+the time of each interrupt of the latest block. Fetch and send overlap,
+so they do not add up to the time a block takes. A fetch far above a
+millisecond points at the block device, not at USB.</p>
+</section>
+<section id="msc-faults">
+<h4><code class="docutils literal notranslate"><span class="pre">msc-faults</span></code><a class="headerlink" href="#msc-faults" title="Link to this heading">¶</a></h4>
+<p>( – addr )</p>
+<p>Commands that failed with an exception from the block device; the
+command in hand is answered with medium-error sense rather than the
+exception killing the transport. <code class="docutils literal notranslate"><span class="pre">msc-last-fault</span></code> holds the last
+exception, and <code class="docutils literal notranslate"><span class="pre">msc-last-fault</span> <span class="pre">&#64;</span> <span class="pre">?execute</span></code> replays it so it prints its
+own message.</p>
+</section>
+<section id="msc-syncs">
+<h4><code class="docutils literal notranslate"><span class="pre">msc-syncs</span></code><a class="headerlink" href="#msc-syncs" title="Link to this heading">¶</a></h4>
+<p>( – addr )</p>
+<p>SYNCHRONIZE CACHE commands received, each of which flushed the block
+cache. Measured on the bench: Ubuntu’s eject sends none, which is why
+the flush also rides START STOP UNIT and the class detach hook.</p>
+</section>
+<section id="msc-stops">
+<h4><code class="docutils literal notranslate"><span class="pre">msc-stops</span></code><a class="headerlink" href="#msc-stops" title="Link to this heading">¶</a></h4>
+<p>( – addr )</p>
+<p>START STOP UNIT commands received — a host’s eject, typically. Each
+flushes the block cache before its status returns, so an eject means the
+data is in flash whatever the host did or did not send first; the class
+detach hook flushes too, so an orderly detach or reboot cannot race the
+write-back.</p>
+<p>A host’s eject (LoEj set, Start clear) also withdraws the medium: the
+host sees an empty drive until <code class="docutils literal notranslate"><span class="pre">msc-insert</span></code>, a load from the host (LoEj
+and Start), or the next enumeration. It is refused with “medium removal
+prevented” while the host has removal prevented.</p>
+</section>
+</section>
+<section id="usb-class-ncm">
+<h3><code class="docutils literal notranslate"><span class="pre">usb-class-ncm</span></code><a class="headerlink" href="#usb-class-ncm" title="Link to this heading">¶</a></h3>
+<p>These words are in <code class="docutils literal notranslate"><span class="pre">usb-class-ncm</span></code>.</p>
+<section id="ncm-detach-notify-ms">
+<h4><code class="docutils literal notranslate"><span class="pre">ncm-detach-notify-ms</span></code><a class="headerlink" href="#ncm-detach-notify-ms" title="Link to this heading">¶</a></h4>
+<p>( – addr )</p>
+<p>How long to wait for the notification endpoint to come free, in
+milliseconds, before and after telling the host the link is down; 100
+at boot.</p>
+</section>
+<section id="ncm-detach-link-ms">
+<h4><code class="docutils literal notranslate"><span class="pre">ncm-detach-link-ms</span></code><a class="headerlink" href="#ncm-detach-link-ms" title="Link to this heading">¶</a></h4>
+<p>( – addr )</p>
+<p>How long to give the host to take the data interface down itself once
+told the link is down, in milliseconds; 500 at boot.</p>
+</section>
+</section>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="../index.html">zeptoforth</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="basic.html">Basic Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../other/literals.html">Literals</a></li>
+<li class="toctree-l1"><a class="reference internal" href="module.html">Module Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lambda.html">Lambda Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic.html">Dynamically-Scoped Variable Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="compat.html">ANS Forth / Forth 2012 Compatibility Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="wordlist.html">Wordlist Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="console.html">Console Redirection Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="task.html">Multitasking Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="double.html">Double-Cell Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="float32.html">Single-Precision Floating-Point Support Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="alarm.html">Software Alarm Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="action.html">Action Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pin.html">Pin Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="led.html">LED Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="gpio.html">GPIO Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="exti.html">EXTI Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pio.html">Programmable Input/Output Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pio_pool.html">PIO/state machine pools</a></li>
+<li class="toctree-l1"><a class="reference internal" href="uart.html">UART Words</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">USB Device Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="usb_ncm.html">USB NCM Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adc.html">Analog-Digital Converter Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="spi.html">SPI Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="i2c.html">I2C Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pwm.html">Pulse Width Modulation Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rtc.html">Realtime Clock (RTC) Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="timer.html">Hardware Timers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cycles.html">Cycle Counting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dma.html">DMA support</a></li>
+<li class="toctree-l1"><a class="reference internal" href="psram.html">PSRAM words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="aon_timer.html">Always-On Timer words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="block_dev.html">SDHC/SDXC Card and Blocks Block Device Support</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fat32.html">FAT32 Support</a></li>
+<li class="toctree-l1"><a class="reference internal" href="simple_fat32.html">Simple FAT32 Support</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fat32_tools.html">FAT32 Tools</a></li>
+<li class="toctree-l1"><a class="reference internal" href="interrupt.html">Interrupt Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="int_overload.html">Interrupt Overloading Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="multicore.html">Multicore Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="watchdog.html">Watchdog Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dev_tools.html">Development Tools Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="armv6m.html">ARMv6-M Assembler Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="line.html">Line Editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="value.html">Value and Local Variable Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="closure.html">Closures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="temp.html">Temporary Buffer Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="task_pool.html">Task Pool words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="action_pool.html">Action Pool words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="heap.html">Heap Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pool.html">Pool Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="map.html">Map Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="oo.html">Object Orientation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lock.html">Lock Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="slock.html">Simple Lock Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="core_lock.html">Core Lock Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="channel.html">Channel Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fchannel.html">Rendezvous Channel Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="schannel.html">Simple channel Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rchannel.html">Bidirectional Channel Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="semaphore.html">Semaphore Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="stream.html">Stream Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="tqueue.html">Task Queue Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="systick.html">SysTick Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="clocks.html">Pico clock control words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="voltage.html">Voltage words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="busctrl.html">Bus Control Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rng.html">Hardware Random Number Generator words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ansi_term.html">ANSI Terminal words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="qspi.html">Quad SPI words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="block.html">Block words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="edit.html">Block Editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="test.html">Testing Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="internal.html">Internal Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="asm.html">Compilation-specific words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="expose.html">Exposed Kernel Variables</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/fixed32.html">S15.16 Fixed Point Numbers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/complex_float32.html">Complex Numbers Based on Single-Precision Floating-Point Values</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/inter_fs_copy.html">Copying Files Between Filesystems</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/glob.html">Glob</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/list_dir_examples.html"><code class="docutils literal notranslate"><span class="pre">list-dir</span></code> Output Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/profile.html">Profiler Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/zeptoed.html">zeptoed</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/picocalc.html">PicoCalc words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/display.html">Bitmaps and Displays</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/text.html">Text display words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/text_display.html">Text Displays</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/font.html">Fonts</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/bitmap_utils.html">Bitmap Utilities</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/pixmap16_utils.html">Pixmap Utilities</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/pixmap8_utils.html">Pixmap Utilities</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/bezier.html">Bezier Curves</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/flood.html">Flood fill words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/sha256.html">SHA-256</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/turtle.html">Turtle graphics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/neopixel.html">Neopixels on the RP2040 and RP2350</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/lcd1602.html">LCD1602 Support</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/net.html">zeptoIP Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/ntp.html">Simple Network Time Protocol Client</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/cyw43.html">CYW43xxx Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/enc28j60.html">ENC28J60 Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/ntc.html">NTC thermistor Support</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="../index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="uart.html" title="previous chapter">UART Words</a></li>
+      <li>Next: <a href="usb_ncm.html" title="next chapter">USB NCM Words</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2020-2026, Travis Bemann.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.2.0</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+      |
+      <a href="../_sources/words/usb_device.md.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>
