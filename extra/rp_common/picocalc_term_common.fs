@@ -1240,11 +1240,6 @@ begin-module picocalc-term-common
 
     \ Parse an escape
     :noname { addr bytes self -- }
-
-      \ DEBUG
-      \      addr bytes [: over + dump flush-console ;] console::with-serial-output
-      \ END DEBUG
-      
       addr bytes s" [?25h" equal-strings? if self handle-show-cursor exit then
       addr bytes s" [?25l" equal-strings? if self handle-hide-cursor exit then
       addr bytes s" [?69h" equal-strings? if
@@ -1452,6 +1447,7 @@ begin-module picocalc-term-common
 
     \ Handle setting left and right margins
     :noname { addr bytes self -- }
+      self left-right-margins-enabled @ not if exit then
       1 addr 1+ bytes 1- self parse-dec { left left-bytes }
       addr 1+ left-bytes + c@ [char] ; = if
         1 addr 2 + left-bytes + bytes 2 - left-bytes - self parse-dec
