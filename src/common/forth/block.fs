@@ -38,14 +38,21 @@ begin-module block
     \ Sector size
     1024 64 * constant sector-size
 
-    \ Sector count
-    qspi-size sector-size / constant sector-count
+    \ Sector count, and the largest possible sector count. On platforms which
+    \ define QSPI-MAX-SIZE the flash size is only known at runtime.
+    defined? qspi-max-size [if]
+      : sector-count ( -- count ) qspi-size sector-size / ;
+      qspi-max-size sector-size / constant max-sector-count
+    [else]
+      qspi-size sector-size / constant sector-count
+      sector-count constant max-sector-count
+    [then]
 
     \ Block count within a sector
     sector-size block-size / 1- constant sector-block-count
 
     \ Block count
-    sector-block-count sector-count * constant block-count
+    : block-count ( -- count ) sector-block-count sector-count * ;
 
     \ Block ID offset
     0 constant sector-block-id-map-offset
@@ -60,10 +67,10 @@ begin-module block
     $FFFFFFFF constant unwritten
     
     \ Allot a buffer storing the count of free blocks in sectors
-    sector-count buffer: sector-free-map
+    max-sector-count buffer: sector-free-map
 
     \ Allot a buffer storing the count of old blocks in sectors
-    sector-count buffer: sector-old-map
+    max-sector-count buffer: sector-old-map
     
     \ Saved sector for relocation
     variable saved-sector
@@ -103,7 +110,10 @@ begin-module block
     \ clear bit for one that is would lose it.  So a bit is set before the
     \ block is written and cleared after it is deleted.  Ids of block-count
     \ and above are not tracked and are always searched for.
-    block-count 7 + 3 rshift constant block-present-map-size
+    \ The map is sized for the largest possible sector count, because the image
+    \ may later run on a bigger flash than it was compiled on.
+    sector-block-count max-sector-count * 7 + 3 rshift
+    constant block-present-map-size
     block-present-map-size buffer: block-present-map
 
     \ May this block be written?  True when it is not known to be missing
@@ -555,6 +565,8 @@ begin-module block
   \ Initialize blocks
   : init-block ( -- )
     init-found-sectors
+    \ There may be no space for blocks at all, e.g. in a small flash partition
+    sector-count 0= if exit then
     discover-free-count discover-old-count find-saved-sector
     discover-present
   ;

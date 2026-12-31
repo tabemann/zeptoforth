@@ -31,7 +31,7 @@
 \ 
 \ Once you have the iHex File process it as below.
 \
-\ " arm-none-eabi-objcopy -I ihex -O binary <your-iHex-logfile> <binaryfile-name.bin> "
+\ " arm-none-eabi-objcopy --gap-fill 0xFF -I ihex -O binary <your-iHex-logfile> <binaryfile-name.bin> "
 \ -----------------------------------------------------------------------------
 \ Notes:
 \ Can produce extended iHex files up to 32 bits, i.e. 4 GB.

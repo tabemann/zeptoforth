@@ -33,5 +33,7 @@
 
 	allot pico_uuid, 12
 
+	allot flash_chip_size, 4
+
         allot psram_size, 4
         

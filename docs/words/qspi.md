@@ -14,7 +14,12 @@ Returns the base address of the Quad SPI memory mapped space.
 ##### `qspi-size`
 ( -- bytes )
 
-Returns the size of the Quad SPI flash space in bytes.
+Returns the size of the Quad SPI flash space in bytes. On the RP2350 this is determined on boot from the size of the flash chip and, if zeptoforth is run from a flash partition, the end of that partition; it may be zero if there is no space left after the first 2 MiB.
+
+##### `qspi-max-size`
+( -- bytes )
+
+Returns the largest value that `qspi-size` may return on any supported board. This is only defined on the RP2350, where `qspi-size` is not known at compile time.
 
 ##### `qspi-inited?`
 ( -- flag )
