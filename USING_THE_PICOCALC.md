@@ -16,6 +16,30 @@ The first is that the screen on the PicoCalc is very fragile, and if it becomes 
 
 The second is that the zeptoforth BIOS driver assumes that you have upgraded the firmware on the STM32 in your PicoCalc to the latest (i.e. 1.2 or newer) firmware. There is no good way of checking the version of the firmware, so it is recommended that you update the firmware first thing when assembling your PicoCalc. Directions to do so can be found [here](https://github.com/clockworkpi/PicoCalc/blob/master/wiki/Setting-Up-Arduino-Development-for-PicoCalc-keyboard.md).
 
+## Optional RP2040 kernel for UF2 Loader
+
+On a 2 MiB Pico, run `make -j1 rp2040_big_xip` to build
+`obj/xip/zeptoforth.rp2040_big.uf2`. For the smaller dictionary, use
+`make -j1 rp2040_xip` and `obj/xip/zeptoforth.rp2040.uf2`.
+
+For a Pico running [UF2 Loader](https://github.com/pelrun/uf2loader), install
+this kernel from its SD menu. For a standalone Pico you can use the same
+kernel via BOOTSEL. Writing it via BOOTSEL replaces an installed loader's
+boot block. Back up your files before installing or changing layouts.
+
+This is a kernel build. Continue with the matching `rp2040_big` or `rp2040`
+source setup below. The kernel leaves the normal boot block intact in the
+UF2 file and adds vectors at flash offset `0x100` for the loader. Both paths
+copy the kernel into SRAM.
+
+The loader supplies an exclusive flash limit at `0x10000114`. Block storage
+ends at the preceding 64 KiB boundary. With a 16 KiB resident loader,
+`qspi::qspi-size .` reports 458752 bytes on `rp2040_big` and 983040 bytes on
+`rp2040`. Standalone builds have another 65536 bytes. Rebuild the Forth
+layers and initialize storage for the chosen layout before use. The kernel
+does not migrate existing files. Under the loader it also rejects the raw
+`erase-flash` and `write-flash-address` commands.
+
 ## Automated zeptoforth installation from source
 
 The instructions in this section pertain to if you are using the script `utils/build_picocalc.sh` to install zeptoforth on your PicoCalc.

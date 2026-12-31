@@ -98,6 +98,31 @@
 <p>( lines – )</p>
 <p>Scroll up the screen by a given number of lines.</p>
 </section>
+<section id="scroll-down">
+<h3><code class="docutils literal notranslate"><span class="pre">scroll-down</span></code><a class="headerlink" href="#scroll-down" title="Link to this heading">¶</a></h3>
+<p>( lines – )</p>
+<p>Scroll down the screen by a given number of lines.</p>
+</section>
+<section id="enable-set-left-right-margins">
+<h3><code class="docutils literal notranslate"><span class="pre">enable-set-left-right-margins</span></code><a class="headerlink" href="#enable-set-left-right-margins" title="Link to this heading">¶</a></h3>
+<p>( – )</p>
+<p>Enable setting left-right margins.</p>
+</section>
+<section id="disable-set-left-right-margins">
+<h3><code class="docutils literal notranslate"><span class="pre">disable-set-left-right-margins</span></code><a class="headerlink" href="#disable-set-left-right-margins" title="Link to this heading">¶</a></h3>
+<p>( – )</p>
+<p>Disable setting left-right margins, restoring left and right margins to the full width of the terminal.</p>
+</section>
+<section id="set-top-bottom-margins">
+<h3><code class="docutils literal notranslate"><span class="pre">set-top-bottom-margins</span></code><a class="headerlink" href="#set-top-bottom-margins" title="Link to this heading">¶</a></h3>
+<p>( top bottom – )</p>
+<p>Set top and bottom margin values, inclusive, and move the cursor to the upper lefthand corner of the terminal.</p>
+</section>
+<section id="set-left-right-margins">
+<h3><code class="docutils literal notranslate"><span class="pre">set-left-right-margins</span></code><a class="headerlink" href="#set-left-right-margins" title="Link to this heading">¶</a></h3>
+<p>( left right – )</p>
+<p>Set left and right margin values, inclusive, and move the cursor to the upper lefthand corner of the terminal. Note that this requires setting left-right margins to be enabled for the terminal.</p>
+</section>
 <section id="go-to-coord">
 <h3><code class="docutils literal notranslate"><span class="pre">go-to-coord</span></code><a class="headerlink" href="#go-to-coord" title="Link to this heading">¶</a></h3>
 <p>( row column – )</p>
@@ -314,6 +339,7 @@
 <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
 <ul class="current">
 <li class="toctree-l1"><a class="reference internal" href="basic.html">Basic Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../other/literals.html">Literals</a></li>
 <li class="toctree-l1"><a class="reference internal" href="module.html">Module Words</a></li>
 <li class="toctree-l1"><a class="reference internal" href="lambda.html">Lambda Words</a></li>
 <li class="toctree-l1"><a class="reference internal" href="dynamic.html">Dynamically-Scoped Variable Words</a></li>
@@ -332,6 +358,8 @@
 <li class="toctree-l1"><a class="reference internal" href="pio.html">Programmable Input/Output Words</a></li>
 <li class="toctree-l1"><a class="reference internal" href="pio_pool.html">PIO/state machine pools</a></li>
 <li class="toctree-l1"><a class="reference internal" href="uart.html">UART Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="usb_device.html">USB Device Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="usb_ncm.html">USB NCM Words</a></li>
 <li class="toctree-l1"><a class="reference internal" href="adc.html">Analog-Digital Converter Words</a></li>
 <li class="toctree-l1"><a class="reference internal" href="spi.html">SPI Words</a></li>
 <li class="toctree-l1"><a class="reference internal" href="i2c.html">I2C Words</a></li>
@@ -389,6 +417,7 @@
 <li class="toctree-l1"><a class="reference internal" href="../extra/complex_float32.html">Complex Numbers Based on Single-Precision Floating-Point Values</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../extra/inter_fs_copy.html">Copying Files Between Filesystems</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../extra/glob.html">Glob</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/list_dir_examples.html"><code class="docutils literal notranslate"><span class="pre">list-dir</span></code> Output Examples</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../extra/profile.html">Profiler Words</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../extra/zeptoed.html">zeptoed</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../extra/picocalc.html">PicoCalc words</a></li>
@@ -399,6 +428,8 @@
 <li class="toctree-l1"><a class="reference internal" href="../extra/bitmap_utils.html">Bitmap Utilities</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../extra/pixmap16_utils.html">Pixmap Utilities</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../extra/pixmap8_utils.html">Pixmap Utilities</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/bezier.html">Bezier Curves</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/flood.html">Flood fill words</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../extra/sha256.html">SHA-256</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../extra/turtle.html">Turtle graphics</a></li>
 <li class="toctree-l1"><a class="reference internal" href="../extra/neopixel.html">Neopixels on the RP2040 and RP2350</a></li>
@@ -435,7 +466,7 @@
       &#169;2020-2026, Travis Bemann.
       
       |
-      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.1.0</a>
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.2.0</a>
       &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
       
       |

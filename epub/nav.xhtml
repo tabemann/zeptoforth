@@ -313,6 +313,9 @@
                   <a href="words/basic.xhtml#accept">accept</a>
                 </li>
                 <li>
+                  <a href="words/basic.xhtml#accept-raw">accept-raw</a>
+                </li>
+                <li>
                   <a href="words/basic.xhtml#enable-int">enable-int</a>
                 </li>
                 <li>
@@ -1234,6 +1237,12 @@
                   <a href="words/basic.xhtml#nak">nak</a>
                 </li>
                 <li>
+                  <a href="words/basic.xhtml#do-type">do-type</a>
+                </li>
+                <li>
+                  <a href="words/basic.xhtml#do-accept-raw">do-accept-raw</a>
+                </li>
+                <li>
                   <a href="words/basic.xhtml#emit-hook">emit-hook</a>
                 </li>
                 <li>
@@ -1246,10 +1255,19 @@
                   <a href="words/basic.xhtml#id117">key?-hook</a>
                 </li>
                 <li>
+                  <a href="words/basic.xhtml#type-hook">type-hook</a>
+                </li>
+                <li>
+                  <a href="words/basic.xhtml#accept-raw-hook">accept-raw-hook</a>
+                </li>
+                <li>
                   <a href="words/basic.xhtml#error-emit-hook">error-emit-hook</a>
                 </li>
                 <li>
                   <a href="words/basic.xhtml#id118">error-emit?-hook</a>
+                </li>
+                <li>
+                  <a href="words/basic.xhtml#error-type-hook">error-type-hook</a>
                 </li>
                 <li>
                   <a href="words/basic.xhtml#flush-console-hook">flush-console-hook</a>
@@ -1284,6 +1302,9 @@
               </ol>
             </li>
           </ol>
+        </li>
+        <li>
+          <a href="other/literals.xhtml">Literals</a>
         </li>
         <li>
           <a href="words/module.xhtml">Module Words</a>
@@ -1729,10 +1750,28 @@
                   <a href="words/console.xhtml#with-input">with-input</a>
                 </li>
                 <li>
+                  <a href="words/console.xhtml#with-input-and-accept-raw">with-input-and-accept-raw</a>
+                </li>
+                <li>
                   <a href="words/console.xhtml#with-output">with-output</a>
                 </li>
                 <li>
+                  <a href="words/console.xhtml#with-output-and-type">with-output-and-type</a>
+                </li>
+                <li>
                   <a href="words/console.xhtml#with-error-output">with-error-output</a>
+                </li>
+                <li>
+                  <a href="words/console.xhtml#with-error-output-and-type">with-error-output-and-type</a>
+                </li>
+                <li>
+                  <a href="words/console.xhtml#with-accept-raw">with-accept-raw</a>
+                </li>
+                <li>
+                  <a href="words/console.xhtml#with-type">with-type</a>
+                </li>
+                <li>
+                  <a href="words/console.xhtml#with-error-type">with-error-type</a>
                 </li>
                 <li>
                   <a href="words/console.xhtml#with-null-input">with-null-input</a>
@@ -1827,7 +1866,7 @@
                   <a href="words/console.xhtml#with-usb-error-output">with-usb-error-output</a>
                 </li>
                 <li>
-                  <a href="words/console.xhtml#usb-special-enabled">usb-special-enabled</a>
+                  <a href="words/console.xhtml#usb-special-enabled">usb-special-enabled?</a>
                 </li>
               </ol>
             </li>
@@ -1872,7 +1911,7 @@
                   <a href="words/console.xhtml#enable-serial-int-io">enable-serial-int-io</a>
                 </li>
                 <li>
-                  <a href="words/console.xhtml#disable-serail-int-io">disable-serail-int-io</a>
+                  <a href="words/console.xhtml#disable-serial-int-io">disable-serial-int-io</a>
                 </li>
                 <li>
                   <a href="words/console.xhtml#enable-int-io">enable-int-io</a>
@@ -3088,6 +3127,118 @@
           </ol>
         </li>
         <li>
+          <a href="words/usb_device.xhtml">USB Device Words</a>
+          <ol>
+            <li>
+              <a href="words/usb_device.xhtml#building">Building</a>
+            </li>
+            <li>
+              <a href="words/usb_device.xhtml#what-each-class-needs">What each class needs</a>
+            </li>
+            <li>
+              <a href="words/usb_device.xhtml#selecting-classes-at-boot">Selecting classes at boot</a>
+            </li>
+            <li>
+              <a href="words/usb_device.xhtml#detaching-tidily">Detaching tidily</a>
+              <ol>
+                <li>
+                  <a href="words/usb_device.xhtml#usb-device">usb-device</a>
+                </li>
+                <li>
+                  <a href="words/usb_device.xhtml#usb-core">usb-core</a>
+                </li>
+                <li>
+                  <a href="words/usb_device.xhtml#usb-class-msc">usb-class-msc</a>
+                </li>
+                <li>
+                  <a href="words/usb_device.xhtml#usb-class-ncm">usb-class-ncm</a>
+                </li>
+              </ol>
+            </li>
+          </ol>
+        </li>
+        <li>
+          <a href="words/usb_ncm.xhtml">USB NCM Words</a>
+          <ol>
+            <li>
+              <a href="words/usb_ncm.xhtml#usb-class-ncm">usb-class-ncm</a>
+            </li>
+            <li>
+              <a href="words/usb_ncm.xhtml#receiving">Receiving</a>
+              <ol>
+                <li>
+                  <a href="words/usb_ncm.xhtml#ncm-frame-handler">ncm-frame-handler!</a>
+                </li>
+              </ol>
+            </li>
+            <li>
+              <a href="words/usb_ncm.xhtml#transmitting">Transmitting</a>
+              <ol>
+                <li>
+                  <a href="words/usb_ncm.xhtml#ncm-send-frame">ncm-send-frame</a>
+                </li>
+                <li>
+                  <a href="words/usb_ncm.xhtml#ncm-tx-ready">ncm-tx-ready?</a>
+                </li>
+                <li>
+                  <a href="words/usb_ncm.xhtml#ncm-tx-handler">ncm-tx-handler!</a>
+                </li>
+                <li>
+                  <a href="words/usb_ncm.xhtml#ncm-kick-tx">ncm-kick-tx</a>
+                </li>
+                <li>
+                  <a href="words/usb_ncm.xhtml#ncm-begin-tx-ntb">ncm-begin-tx-ntb</a>
+                </li>
+                <li>
+                  <a href="words/usb_ncm.xhtml#ncm-add-tx-datagram">ncm-add-tx-datagram</a>
+                </li>
+                <li>
+                  <a href="words/usb_ncm.xhtml#ncm-send-tx-ntb">ncm-send-tx-ntb</a>
+                </li>
+              </ol>
+            </li>
+            <li>
+              <a href="words/usb_ncm.xhtml#link-and-status">Link and status</a>
+              <ol>
+                <li>
+                  <a href="words/usb_ncm.xhtml#ncm-link-up">ncm-link-up?</a>
+                </li>
+                <li>
+                  <a href="words/usb_ncm.xhtml#ncm-status">ncm-status</a>
+                </li>
+                <li>
+                  <a href="words/usb_ncm.xhtml#ncm-mac-addr">ncm-mac-addr</a>
+                </li>
+                <li>
+                  <a href="words/usb_ncm.xhtml#ncm-max-segment-size">ncm-max-segment-size</a>
+                </li>
+              </ol>
+            </li>
+            <li>
+              <a href="words/usb_ncm.xhtml#tuning">Tuning</a>
+              <ol>
+                <li>
+                  <a href="words/usb_ncm.xhtml#ncm-tx-double-buffered">ncm-tx-double-buffered?</a>
+                </li>
+              </ol>
+            </li>
+            <li>
+              <a href="words/usb_ncm.xhtml#instrumentation">Instrumentation</a>
+              <ol>
+                <li>
+                  <a href="words/usb_ncm.xhtml#ncm-stage-on">ncm-stage-on?</a>
+                </li>
+                <li>
+                  <a href="words/usb_ncm.xhtml#ncm-stage-report">ncm-stage-report.</a>
+                </li>
+                <li>
+                  <a href="words/usb_ncm.xhtml#ncm-stage-clear">ncm-stage-clear</a>
+                </li>
+              </ol>
+            </li>
+          </ol>
+        </li>
+        <li>
           <a href="words/adc.xhtml">Analog-Digital Converter Words</a>
           <ol>
             <li>
@@ -4031,6 +4182,9 @@
           <a href="words/fat32.xhtml">FAT32 Support</a>
           <ol>
             <li>
+              <a href="words/fat32.xhtml#file-and-directory-names">File and directory names</a>
+            </li>
+            <li>
               <a href="words/fat32.xhtml#fat32">fat32</a>
               <ol>
                 <li>
@@ -4086,6 +4240,15 @@
                 </li>
                 <li>
                   <a href="words/fat32.xhtml#x-open">x-open</a>
+                </li>
+                <li>
+                  <a href="words/fat32.xhtml#x-different-fs">x-different-fs</a>
+                </li>
+                <li>
+                  <a href="words/fat32.xhtml#x-move-into-self">x-move-into-self</a>
+                </li>
+                <li>
+                  <a href="words/fat32.xhtml#max-file-name-size">max-file-name-size</a>
                 </li>
                 <li>
                   <a href="words/fat32.xhtml#seek-set">seek-set</a>
@@ -4271,7 +4434,16 @@
                   <a href="words/fat32.xhtml#remove-dir">remove-dir</a>
                 </li>
                 <li>
+                  <a href="words/fat32.xhtml#read-dir-name">read-dir-name</a>
+                </li>
+                <li>
+                  <a href="words/fat32.xhtml#lookup-dir-entry">lookup-dir-entry</a>
+                </li>
+                <li>
                   <a href="words/fat32.xhtml#rename">rename</a>
+                </li>
+                <li>
+                  <a href="words/fat32.xhtml#move-entry">move-entry</a>
                 </li>
                 <li>
                   <a href="words/fat32.xhtml#dir-empty">dir-empty?</a>
@@ -4484,6 +4656,9 @@
                   <a href="words/fat32_tools.xhtml#list-dir">list-dir</a>
                 </li>
                 <li>
+                  <a href="words/fat32_tools.xhtml#show-file-info">show-file-info</a>
+                </li>
+                <li>
                   <a href="words/fat32_tools.xhtml#create-file">create-file</a>
                 </li>
                 <li>
@@ -4554,6 +4729,9 @@
                 </li>
                 <li>
                   <a href="words/fat32_tools.xhtml#rename">rename</a>
+                </li>
+                <li>
+                  <a href="words/fat32_tools.xhtml#move-entry">move-entry</a>
                 </li>
                 <li>
                   <a href="words/fat32_tools.xhtml#file">file?</a>
@@ -5892,6 +6070,9 @@
                   <a href="words/stream.xhtml#recv-stream-no-block">recv-stream-no-block</a>
                 </li>
                 <li>
+                  <a href="words/stream.xhtml#recv-stream-delimit-no-block">recv-stream-delimit-no-block</a>
+                </li>
+                <li>
                   <a href="words/stream.xhtml#recv-stream-min-no-block">recv-stream-min-no-block</a>
                 </li>
                 <li>
@@ -6143,6 +6324,21 @@
                 </li>
                 <li>
                   <a href="words/ansi_term.xhtml#scroll-up">scroll-up</a>
+                </li>
+                <li>
+                  <a href="words/ansi_term.xhtml#scroll-down">scroll-down</a>
+                </li>
+                <li>
+                  <a href="words/ansi_term.xhtml#enable-set-left-right-margins">enable-set-left-right-margins</a>
+                </li>
+                <li>
+                  <a href="words/ansi_term.xhtml#disable-set-left-right-margins">disable-set-left-right-margins</a>
+                </li>
+                <li>
+                  <a href="words/ansi_term.xhtml#set-top-bottom-margins">set-top-bottom-margins</a>
+                </li>
+                <li>
+                  <a href="words/ansi_term.xhtml#set-left-right-margins">set-left-right-margins</a>
                 </li>
                 <li>
                   <a href="words/ansi_term.xhtml#go-to-coord">go-to-coord</a>
@@ -7391,6 +7587,9 @@
           </ol>
         </li>
         <li>
+          <a href="extra/list_dir_examples.xhtml">list-dir Output Examples</a>
+        </li>
+        <li>
           <a href="extra/profile.xhtml">Profiler Words</a>
           <ol>
             <li>
@@ -8379,6 +8578,47 @@
                 </li>
                 <li>
                   <a href="extra/pixmap8_utils.xhtml#draw-filled-circle">draw-filled-circle</a>
+                </li>
+              </ol>
+            </li>
+          </ol>
+        </li>
+        <li>
+          <a href="extra/bezier.xhtml">Bezier Curves</a>
+          <ol>
+            <li>
+              <a href="extra/bezier.xhtml#bezier">bezier</a>
+              <ol>
+                <li>
+                  <a href="extra/bezier.xhtml#draw-bezier">draw-bezier</a>
+                </li>
+              </ol>
+            </li>
+          </ol>
+        </li>
+        <li>
+          <a href="extra/flood.xhtml">Flood fill words</a>
+          <ol>
+            <li>
+              <a href="extra/flood.xhtml#flood">flood</a>
+              <ol>
+                <li>
+                  <a href="extra/flood.xhtml#draw-flood">draw-flood</a>
+                </li>
+                <li>
+                  <a href="extra/flood.xhtml#draw-bitmap-flood">draw-bitmap-flood</a>
+                </li>
+                <li>
+                  <a href="extra/flood.xhtml#draw-pixmap8-flood">draw-pixmap8-flood</a>
+                </li>
+                <li>
+                  <a href="extra/flood.xhtml#draw-pixmap8-flood-inside">draw-pixmap8-flood-inside</a>
+                </li>
+                <li>
+                  <a href="extra/flood.xhtml#draw-pixmap16-flood">draw-pixmap16-flood</a>
+                </li>
+                <li>
+                  <a href="extra/flood.xhtml#draw-pixmap16-flood-inside">draw-pixmap16-flood-inside</a>
                 </li>
               </ol>
             </li>

@@ -28,6 +28,9 @@ begin-module mini-dict
 
   variable flash-mini-dict-free
 
+  \ The last flash word in the mini-dictionary
+  variable last-in-mini-dict
+
   \ Flash mini-dictionary is out of space exception
   : x-flash-mini-dict-out-of-space ( -- )
     ." flash mini-dictionary is out of space" cr
@@ -226,11 +229,17 @@ begin-module mini-dict
     0 dp r4 str_,[_,#_]
     r5 tos movs_,_
     ]code
-    equal-words?
+    tuck equal-words? if last-in-mini-dict @ u<= true else drop false then
     code[
     0 tos cmp_,#_
     eq bc>
+    r5 1 dp ldm
     tos r4 r3 r2 r1 r0 6 pop
+    0 r5 cmp_,#_
+    eq bc>
+    0 r0 r3 str_,[_,#_]
+    4 r0 r4 str_,[_,#_]
+    >mark
     tos 1 dp ldm
     pc r5 r4 3 pop
     >mark
@@ -275,12 +284,22 @@ begin-module mini-dict
     b<
     ]code
   ;
-  
+
+  \ Scan the flash dictionary for the last word that already has a
+  \ mini-dictionary entry
+  : last-mini-dict ( -- word )
+    flash-latest
+    begin ?dup while
+      dup word-flags 1+ c@ if next-word @ else exit then
+    repeat
+  ;
+
   \ Initialize the flash mini-dictionary
   : init-flash-mini-dict ( -- )
     flash-end flash-mini-dict flash-mini-dict-size move
     flash-mini-dict cell+ @ -1 = if
       clear-flash-mini-dict
+      0 last-in-mini-dict !
       flash-latest
       begin ?dup while
         dup add-flash-mini-dict-start
@@ -288,6 +307,7 @@ begin-module mini-dict
       repeat
     else
       compute-flash-mini-dict-free
+      last-mini-dict last-in-mini-dict !
       flash-latest
       begin ?dup while
         dup word-flags 1+ c@ if
@@ -492,31 +512,12 @@ begin-module mini-dict
     ]code
   ;
     
-  \ Find a word in the flash dictionary by execution token
-  \ : find-mini-by-xt ( xt dict -- word|0 )
-  \   drop
-  \   flash-mini-dict begin
-  \     dup [ flash-mini-dict flash-mini-dict-size + ] literal < if
-  \       dup cell+ @ dup 0<> over -1 <> and if
-  \         word-name dup c@ + 1+ 2 align 2 pick = if
-  \           nip cell+ @ true
-  \         else
-  \           2 cells + false
-  \         then
-  \       else
-  \         drop 2 cells + false
-  \       then
-  \     else
-  \       2drop 0 true
-  \     then
-  \   until
-  \ ;
-
 end-module> import
 
 \ Initialize the minidictionary
 : init ( -- )
   init
+  flash-latest last-in-mini-dict !
   init-flash-mini-dict
   ['] add-flash-mini-dict finalize-hook !
   ['] find-optimized find-raw-hook !

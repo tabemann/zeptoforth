@@ -765,11 +765,17 @@ begin-module picocalc-term-common
     \ Enqueue a byte to the output stream
     method >term ( c self -- )
 
+    \ Type to the output stream
+    method type-term ( addr bytes self -- )
+
     \ Test the input stream for availability of a byte
     method term>? ( self -- available? )
 
     \ Dequeue a byte from the input stream
     method term> ( self -- c )
+
+    \ Dequeue a string into a buffer into the input stream
+    method accept-raw-term ( addr bytes delimiter self -- )
 
     \ Flush the output stream
     method flush-term ( self -- )
@@ -843,7 +849,7 @@ begin-module picocalc-term-common
       self output-task !
       c" term-output" self output-task @ task-name!
       self output-task @ run
-      self 1 ['] run-screenshot 1536 256 1536 picocalc-tasks-core spawn-on-core
+      self 1 ['] run-screenshot 2048 256 1536 picocalc-tasks-core spawn-on-core
       self screenshot-task !
       c" term-screenshot" self screenshot-task @ task-name!
       self screenshot-mailbox 1 self screenshot-task @ config-notify
@@ -1234,11 +1240,6 @@ begin-module picocalc-term-common
 
     \ Parse an escape
     :noname { addr bytes self -- }
-
-      \ DEBUG
-      \      addr bytes [: over + dump flush-console ;] console::with-serial-output
-      \ END DEBUG
-      
       addr bytes s" [?25h" equal-strings? if self handle-show-cursor exit then
       addr bytes s" [?25l" equal-strings? if self handle-hide-cursor exit then
       addr bytes s" [?69h" equal-strings? if
@@ -1446,6 +1447,7 @@ begin-module picocalc-term-common
 
     \ Handle setting left and right margins
     :noname { addr bytes self -- }
+      self left-right-margins-enabled @ not if exit then
       1 addr 1+ bytes 1- self parse-dec { left left-bytes }
       addr 1+ left-bytes + c@ [char] ; = if
         1 addr 2 + left-bytes + bytes 2 - left-bytes - self parse-dec
@@ -1899,6 +1901,11 @@ begin-module picocalc-term-common
       c 1 self output-stream send-stream
     ; define >term
 
+    \ Type to the output stream
+    :noname ( addr bytes self -- )
+      output-stream send-stream-parts
+    ; define type-term
+    
     \ Test the input stream for availability of a byte
     :noname ( self -- available? )
       input-stream stream-empty? not
@@ -1911,6 +1918,11 @@ begin-module picocalc-term-common
       buf c@
     ; define term>
 
+    \ Dequeue a string into a buffer into the input stream
+    :noname ( addr bytes delimiter self -- bytes' )
+      input-stream recv-stream-delimit-no-block
+    ; define accept-raw-term
+    
     \ Flush terminal output
     :noname { self -- }
       begin self output-stream stream-empty? not while

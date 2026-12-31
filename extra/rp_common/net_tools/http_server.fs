@@ -1,4 +1,5 @@
 \ Copyright (c) 2023-2026 Travis Bemann
+\ Copyright (c) 2026 Serialcomms (GitHub)
 \
 \ Permission is hereby granted, free of charge, to any person obtaining a copy
 \ of this software and associated documentation files (the "Software"), to deal
@@ -32,6 +33,10 @@
 \ Then execute from the base directory of zeptoforth:
 \ 
 \ utils/codeload3.sh -B 115200 -p <tty device> serial extra/rp_common/pico_w_net_ipv4_all.fs
+\
+\ or:
+\
+\ utils/codeload3.sh -B 115200 -p <tty device> serial extra/rp_common/pico_w_net_ipv6_all.fs
 \ 
 \ Afterwards, if you had not already installed the CYW43439 firmware, driver,
 \ and zeptoIP, make sure to reboot zeptoforth, either by executing:
@@ -199,7 +204,7 @@ begin-module net-http
         addr 1+ 2 [: hex parse-unsigned ;] try
         saved-base base !
         ?raise
-        not if addr bytes + 0 0 false false exit then
+        not if drop addr bytes + 0 0 false false exit then
         addr 3 + bytes 3 - rot true true
       else
         addr 1+ bytes 1- addr c@ dup [char] + = if drop bl then false true
@@ -274,7 +279,10 @@ begin-module net-http
     
     \ The URI matchers
     0 value first-uri-matcher
-          
+
+    \ Timed out after no input received
+    : x-no-rx ( -- ) ." no HTTP input received" cr ;
+    
     \ HTTP server class
     <object> begin-class <http-server>
 
@@ -295,6 +303,9 @@ begin-module net-http
 
       \ The HTTP buffer offset
       cell member http-buffer-offset
+
+      \ The HTTP buffer fill size
+      cell member http-buffer-fill-size
 
       \ The endpoint RX offset
       cell member endpoint-rx-offset
@@ -335,11 +346,17 @@ begin-module net-http
       \ EMIT closure
       closure-size cell align member http-emit
 
+      \ TYPE closure
+      closure-size cell align member http-type
+
       \ KEY closure
       closure-size cell align member http-key
 
       \ KEY? closure
       closure-size cell align member http-key?
+
+      \ ACCEPT-RAW closure
+      closure-size cell align member http-accept-raw
 
       \ Main server loop
       method http-main ( self -- )
@@ -350,12 +367,18 @@ begin-module net-http
       \ Carry out EMIT
       method do-http-emit ( c self -- )
 
+      \ Carry out TYPE
+      method do-http-type ( addr bytes self -- )
+
       \ Carry out KEY
       method do-http-key ( self -- c )
 
       \ Carry out KEY?
       method do-http-key? ( self -- flag )
       
+      \ Carry out ACCEPT-RAW
+      method do-http-accept-raw ( addr bytes delimiter self -- bytes' )
+
       \ Find HTTP header newline
       method find-http-newline ( self -- offset | -1 ) 
 
@@ -419,6 +442,9 @@ begin-module net-http
       \ Close a connection
       method close-http ( self -- )
 
+      \ Test HTTP closing
+      method test-http-closing ( self -- )
+
     end-class
 
     <http-server> begin-implement
@@ -435,6 +461,7 @@ begin-module net-http
         protocol-unsupported self http-protocol !
         -1 self uri-len !
         0 self http-buffer-offset !
+        0 self http-buffer-fill-size !
         -1 self endpoint-rx-offset !
         0 self out-buffer-offset !
         0 self http-endpoint !
@@ -442,8 +469,10 @@ begin-module net-http
         false self http-start-set? !
         true self new-http? !
         self self http-emit ['] do-http-emit bind
+        self self http-type ['] do-http-type bind
         self self http-key ['] do-http-key bind
         self self http-key? ['] do-http-key? bind
+        self self http-accept-raw ['] do-http-accept-raw bind
       ; define new
 
       \ Carry out EMIT
@@ -451,17 +480,23 @@ begin-module net-http
         c 1 self add-output
       ; define do-http-emit
 
+      \ Carry out TYPE
+      :noname ( addr bytes self -- )
+        add-output
+      ; define do-http-type
+
       \ Carry out KEY
       :noname { self -- c }
         begin
-          self http-buffer-offset @ 0> if
-            self http-buffer c@
-            self http-buffer 1+ self http-buffer
-            self http-buffer-offset @ 1- move
-            -1 self http-buffer-offset +!
+          self http-buffer-offset @ { offset }
+          self http-buffer-fill-size @ offset - 0> if
+            self http-buffer offset + c@
+            1 self http-buffer-offset +!
             true
           else
-            self closing? @ not if
+            0 self http-buffer-offset !
+            0 self http-buffer-fill-size !
+            self closing? @ not self do-http-key? or if
               self recv-data false
             else
               0 true
@@ -472,17 +507,40 @@ begin-module net-http
 
       \ Carry out KEY?
       :noname { self -- flag }
-        self http-buffer-offset @ 0>
+        self http-buffer-fill-size @ self http-buffer-offset @ - 0>
         self http-endpoint @ endpoint-rx-data@ nip
         self endpoint-rx-offset @ 0 max - 0> or
         self http-endpoint @ waiting-rx-data? or
       ; define do-http-key?
       
+      \ Carry out ACCEPT-RAW
+      :noname { addr bytes delimiter self -- bytes' }
+        self http-buffer-fill-size @ self http-buffer-offset @ = if
+          self do-http-key? if self recv-data then
+        then
+        self http-buffer-offset @ { offset }
+        self http-buffer-fill-size @ { fill-size }
+        fill-size offset - bytes min to bytes
+        self http-buffer offset + { buf }
+        delimiter if
+          bytes 0 ?do
+            buf i + c@ delimiter execute if i 1+ to bytes leave then
+          loop
+        then
+        buf addr bytes move
+        bytes self http-buffer-offset +!
+        fill-size self http-buffer-offset @ = if
+          0 self http-buffer-offset !
+          0 self http-buffer-fill-size !
+        then
+        bytes
+      ; define do-http-accept-raw
+
       \ Find HTTP header newline
       :noname { self -- offset | -1 }
-        self http-buffer-offset @ 0 ?do
+        self http-buffer-fill-size @ 0 ?do
           self http-buffer i + c@ $0D = if
-            i 1+ self http-buffer-offset @ < if
+            i 1+ self http-buffer-fill-size @ < if
               self http-buffer i 1+ + c@ $0A = if
                 i unloop exit
               then
@@ -580,6 +638,7 @@ begin-module net-http
         method-other self http-method !
         protocol-unsupported self http-protocol !
         -1 self uri-len !
+        0 self http-buffer-fill-size !
         0 self http-buffer-offset !
         -1 self endpoint-rx-offset !
         0 self out-buffer-offset !
@@ -613,15 +672,45 @@ begin-module net-http
             dup 0= if
               drop
               endpoint endpoint-tcp-state@ { state }
-              state TCP_ESTABLISHED = state TCP_CLOSE_WAIT = or if
+              state TCP_SYN_RECEIVED = state TCP_ESTABLISHED = or
+              state TCP_CLOSE_WAIT = or if
                 self new-http? @ self http-start-set? @ not and if
                   systick-counter self http-start !
                   true self http-start-set? !
+                  self http-start @ close-delay + systick-counter - 0 max
+                  timeout !
                 then
+              then
+              state TCP_ESTABLISHED = state TCP_CLOSE_WAIT = or if
                 state TCP_CLOSE_WAIT = if true self closing? ! then
                 0 self endpoint-rx-offset !
-                self recv-data
-                self handle-input
+                \ An exception raised while handling a request costs that
+                \ connection, not this task.  The task runs under the
+                \ request's deadline here, so a connection the far end has
+                \ abandoned raises x-no-rx from the wait for more of
+                \ the request or from closing, and nothing outside this
+                \ loop would catch it.
+                self [: dup recv-data handle-input ;] try
+                ?dup if
+                  nip
+                  dup ['] x-no-rx = if
+                    drop
+                  else
+                    [: display-red try drop display-normal bel ;]
+                    with-error-console
+                  then
+                  \ Received data not yet retired leaves the endpoint
+                  \ marked pending, and a pending endpoint is never
+                  \ queued as ready again
+                  self endpoint-rx-offset @ -1 <> if
+                    endpoint self http-interface @ ['] endpoint-done try
+                    if 2drop then
+                  then
+                  timed-out-close-delay timeout !
+                  endpoint self http-interface @ ['] close-tcp-endpoint try
+                  if 2drop then
+                  self init-http-state
+                then
               else
                 endpoint self http-interface @ endpoint-done
                 state TCP_CLOSED = if self close-http then
@@ -631,7 +720,7 @@ begin-module net-http
                 2drop drop
                 timed-out-close-delay timeout !
                 endpoint self http-interface @ ['] close-tcp-endpoint try
-                dup ['] x-timed-out = if 2drop 0 then
+                dup ['] x-timed-out = if 2drop drop 0 then
                 ?raise
                 self init-http-state
               else
@@ -639,7 +728,7 @@ begin-module net-http
               then
             then
           else
-            self init-http-state
+            pause self init-http-state
           then
         again
       ; define http-main
@@ -676,9 +765,10 @@ begin-module net-http
         self find-http-newline dup -1 <> if { offset }
           self first-http-header? @ if
             offset self http-first-header
-            offset 2 + negate self http-buffer-offset +!
+            offset 2 + negate self http-buffer-fill-size +!
             self http-buffer offset 2 + +
-            self http-buffer self http-buffer-offset @ move
+            self http-buffer self http-buffer-fill-size @ move
+            0 self http-buffer-offset !
           then
           true
         else
@@ -761,8 +851,8 @@ begin-module net-http
 
       \ Attempt to serve a page
       :noname { self -- }
-        self self http-key self http-key? [:
-          dup http-emit ['] true [: ;] [: { self }
+        self self http-key self http-key? self http-accept-raw [: { self }
+          self self http-emit ['] true [: ;] self http-type [: { self }
             self uri-len @ -1 = if
               self serve-invalid
             then
@@ -776,14 +866,14 @@ begin-module net-http
               then
             repeat
             self serve-invalid
-          ;] with-output
-        ;] with-input
+          ;] with-output-and-type
+        ;] with-input-and-accept-raw
       ; define serve-page
       
       \ Add data to the HTTP buffer
       :noname { in-buffer in-size self -- }
-        in-buffer self http-buffer self http-buffer-offset @ + in-size move
-        in-size self http-buffer-offset +!
+        in-buffer self http-buffer self http-buffer-fill-size @ + in-size move
+        in-size self http-buffer-fill-size +!
       ; define add-http-buffer
 
       \ Receive HTTP data
@@ -791,7 +881,9 @@ begin-module net-http
         self http-endpoint @ { endpoint }
         self endpoint-rx-offset @ -1 = if
           endpoint if
-            endpoint self http-interface @ wait-ready-endpoint
+            self new-http? @ not if no-timeout timeout ! then
+            endpoint self http-interface @ ['] wait-ready-endpoint try
+            ?dup if dup ['] x-timed-out = if drop ['] x-no-rx then ?raise then
             endpoint endpoint-tcp-state@ { state }
             state TCP_ESTABLISHED =
             state TCP_CLOSE_WAIT = or if
@@ -820,7 +912,7 @@ begin-module net-http
           endpoint endpoint-rx-data@ { addr bytes }
           bytes 0> if false self new-http? ! false self http-start-set? ! then
           bytes self endpoint-rx-offset @ -
-          http-buffer-size self http-buffer-offset @ - min { accept-bytes }
+          http-buffer-size self http-buffer-fill-size @ - min { accept-bytes }
           addr self endpoint-rx-offset @ + accept-bytes self add-http-buffer
           accept-bytes self endpoint-rx-offset +!
           self endpoint-rx-offset @ bytes = if
@@ -852,8 +944,17 @@ begin-module net-http
           self http-endpoint @ self http-interface @ close-tcp-endpoint
           self init-http-state
         then
-      ; define close-http
+      ; define close-http   
 
+      \ Test HTTP closing
+      :noname { self -- }
+        self http-endpoint @ ?dup if
+          endpoint-tcp-state@ TCP_CLOSE_WAIT = if
+            true self closing? !
+          then
+        then
+      ; define test-http-closing
+      
     end-implement
 
     \ Our HTTP servers
@@ -883,7 +984,11 @@ begin-module net-http
   end-module> import
 
   \ Get whether a connection is closing
-  : http-closing? ( -- closing? ) current-http-server dyn@ closing? @ ;
+  : http-closing? ( -- closing? )
+    current-http-server dyn@ { server }
+    server test-http-closing
+    server closing? @
+  ;
 
   \ Get the current method
   : http-method@ ( -- method ) current-http-server dyn@ http-method @ ;
@@ -900,6 +1005,31 @@ begin-module net-http
   \ Get the current interface
   : http-interface@ ( -- interface ) current-http-server dyn@ http-interface @ ;
 
+  defined? net-ipv4 [if]
+
+    net-ipv4 import
+
+    \ Get the current HTTP connection's remote IPv4 address and port
+    : http-ipv4-remote@ ( -- ipv4-addr port )
+      http-endpoint@ endpoint-ipv4-remote@
+    ;
+
+    net-ipv4 unimport
+    
+  [then]
+
+  defined? net-ipv6 [if]
+
+    net-ipv6 import
+
+    \ Get the current HTTP connection's remote IPv6 address and port
+    : http-ipv6-remote@ ( -- addr-0 addr-1 addr-2 addr-3 port )
+      http-endpoint@ endpoint-ipv6-remote@
+    ;
+
+    net-ipv6 unimport
+    
+  [then]
   \ Serve protocol
   : http-protocol. ( -- ) current-http-server dyn@ serve-protocol ;
 

@@ -85,8 +85,7 @@ begin-module simple-net-ipv6
   <simple-net-ipv6> begin-implement
 
     \ Constructor.  
-    :noname
-      { self -- )
+    :noname { self -- }
       self <object>->new
 
       false self endpoint-process-started? !

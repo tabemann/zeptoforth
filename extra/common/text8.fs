@@ -374,12 +374,12 @@ begin-module text8
           line-chars move
 
           right-margin 1+ left-margin ?do
-            i 7 and dup { bit }
+            i 7 and bit dup { bits }
             self text-underline-buf @ j underline-row-size * + i 3 rshift +
             dup { addr } cbit@ if
-              bit addr underline-off + cbis!
+              bits addr underline-off + cbis!
             else
-              bit addr underline-off + cbic!
+              bits addr underline-off + cbic!
             then
           loop
           cols +to src
@@ -428,7 +428,8 @@ begin-module text8
         left-margin bottom-margin cols * + { dest }
         lines underline-row-size * { underline-off }
 
-        top-margin bottom-margin lines - ?do
+        lines total-lines = if exit then
+        top-margin bottom-margin lines - do
           self text-char-buf @ src + self text-char-buf @ dest +
           line-chars move
           self text-fg-color-buf @ src + self text-fg-color-buf @ dest +
@@ -437,12 +438,12 @@ begin-module text8
           line-chars move
 
           right-margin 1+ left-margin ?do
-            i 7 and dup { bit }
+            i 7 and bit dup { bits }
             self text-underline-buf @ j underline-row-size * + i 3 rshift +
             dup { addr } cbit@ if
-              bit addr underline-off + cbis!
+              bits addr underline-off + cbis!
             else
-              bit addr underline-off + cbic!
+              bits addr underline-off + cbic!
             then
           loop
           cols negate +to src

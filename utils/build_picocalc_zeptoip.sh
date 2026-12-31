@@ -23,7 +23,7 @@ set -e
 # SOFTWARE.
 
 usage() {
-    echo "Usage: $0 <platform> <port> (ipv4 | ipv6) <fw> <fw_clm> (4x8 | 5x8 | 5x8_v2 | 6x8 | 6x12 | 7x8) [graphical | text] [not_pico_plus | pico_plus] [core_0 | core_1] [no_blocks_fat32 | blocks_fat32]"
+    echo "Usage: $0 <platform> <port> (ipv4 | ipv6) (<fw> | ncm) (<fw_clm> | ncm) (4x8 | 5x8 | 5x8_v2 | 6x8 | 6x12 | 7x8) [graphical | text] [not_pico_plus | pico_plus] [core_0 | core_1] [no_blocks_fat32 | blocks_fat32]"
 }
 
 if [ "$#" -lt 6 ]; then
@@ -42,6 +42,11 @@ else
 fi
 FW="$4"
 FW_CLM="$5"
+if [ ${FW} = 'ncm' ]; then
+    FW_CLM='ncm'
+elif [ ${FW_CLM} = 'ncm' ]; then
+    FW='ncm'
+fi
 if [ "$6" = '4x8' ]; then
     FONT='4x8'
 elif [ "$6" = '5x8' ]; then
@@ -108,15 +113,31 @@ else
 fi
 BAUD=115200
 
-utils/codeload3.sh -B ${BAUD} -p ${PORT} serial src/${PLATFORM}/forth/setup_full_msc_only.fs
-utils/load_cyw43_fw.sh ${PORT} ${FW} ${FW_CLM}
-if [ ${ZEPTOIP} = 'ipv4' ]; then
-    utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/rp_common/pico_w_net_ipv4_all.fs
+if [ ${PLATFORM} = 'rp2040' ]; then
+    echo 'rp2040 platform not supported by build_picocalc_zeptoip.sh'
+    exit 1
+fi
+utils/codeload3.sh -B ${BAUD} -p ${PORT} serial src/${PLATFORM}/forth/setup_full_usb_device.fs
+if [ ${FW} != 'ncm' ]; then
+    utils/load_cyw43_fw.sh ${PORT} ${FW} ${FW_CLM}
+    if [ ${ZEPTOIP} = 'ipv4' ]; then
+        utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/rp_common/pico_w_net_ipv4_all.fs
+    else
+        utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/rp_common/pico_w_net_ipv6_all.fs
+    fi
 else
-    utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/rp_common/pico_w_net_ipv6_all.fs
+    if [ ${ZEPTOIP} = 'ipv4' ]; then
+        utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/rp_common/usb_ncm_net_ipv4_all.fs
+    else
+        utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/rp_common/usb_ncm_net_ipv6_all.fs
+    fi
 fi
 mkdir -p /tmp/picocalc
 echo 'compile-to-flash' > /tmp/picocalc/prefix.fs
+echo 'true usb-device::usb-msc!' >> /tmp/picocalc/prefix.fs
+if [ ${FW} = 'ncm' ]; then
+    echo 'true usb-device::usb-ncm!' >> /tmp/picocalc/prefix.fs
+fi
 echo "${CORE} constant select-picocalc-tasks-core" >> /tmp/picocalc/prefix.fs
 utils/codeload3.sh -B ${BAUD} -p ${PORT} serial /tmp/picocalc/prefix.fs
 if [ ${TEXT_ONLY} = 'text' ]; then
@@ -132,13 +153,11 @@ if [ ${TEXT_ONLY} = 'text' ]; then
 else
     utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/rp_common/picocalc_term.fs
 fi
-if [ ${PLATFORM} != 'rp2040' ]; then
-    utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/rp_common/picocalc_keys.fs
-    utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/common/zeptoed_all.fs
-    utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/common/transfer_all.fs
-    utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/common/inter_fs_copy.fs
-    utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/common/glob.fs
-fi
+utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/rp_common/picocalc_keys.fs
+utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/common/zeptoed_all.fs
+utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/common/transfer_all.fs
+utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/common/inter_fs_copy.fs
+utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/common/glob.fs
 echo 'reboot' > /tmp/picocalc/suffix.fs
 utils/codeload3.sh -B ${BAUD} -p ${PORT} serial /tmp/picocalc/suffix.fs
 if [ ${BLOCKS_FAT32} = 'blocks_fat32' ]; then

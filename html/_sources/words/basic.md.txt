@@ -499,6 +499,11 @@ Flush the current console's transmit buffer. Note that if the current console is
 
 Accept a line of text from the console into a buffer up to a specified number of bytes. The actual number of bytes entered is returned.
 
+##### `accept-raw`
+( c-addr bytes delimiter -- bytes' )
+
+Accept a line of text from the console in a non-blocking fashion into a buffer up to a specified number of bytes or a delimiter defined by *delimiter* ( c -- delimiter? ) is reached (if *delimiter* is not 0), inclusive. No line editing or other console niceities are applied, making this safe for use cases in which these are undesirable (e.g. interaction with things other than the actual user). The actual number of bytes copied is returned.
+
 ##### `enable-int`
 ( -- )
 
@@ -1885,12 +1890,12 @@ Compile a counted-string
 ##### `char`
 ( "char" -- c )
 
-Parse a character and put it on the stack
+Parse a character and put it on the stack; as of release 1.17.2 this supports UTF-8, which is evaluated to a Unicode code point
 
 ##### `[char]`
 ( "char" -- ) ( compiled: -- c )
 
-Parse a character and compile it
+Parse a character and compile it; as of release 1.17.2 this supports UTF-8, which is evaluated to a Unicode code point
 
 ##### `(.)`
 ( n -- )
@@ -1970,7 +1975,7 @@ Forget a named word in the RAM dictionary and everything added to the RAM dictio
 ##### `with-error-console`
 ( xt -- )
 
-Execute *xt* with `emit-hook` and `emit?-hook` replaced with `error-emit-hook` and `error-emit?-hook`, resetting them afterwards even if an exception is raised.
+Execute *xt* with `emit-hook`, `emit?-hook`, `flush-console-hook`, and `type-hook` replaced with `error-emit-hook`, `error-emit?-hook`, `error-flush-console-hook`, and `error-type-hook`, resetting them afterwards even if an exception is raised.
 
 ##### `try-and-display-error`
 ( xt -- exception-xt )
@@ -2017,45 +2022,70 @@ Emit an ACK character.
 
 Emit a NAK character.
 
+##### `do-type`
+( c-addr bytes -- )
+
+The default implementation of `type`, safe to use in all cases but which has no extra optimizations.
+
+##### `do-accept-raw`
+( c-addr bytes delimiter -- bytes' )
+
+The default implementation of `accept-raw`, safe to use in all cases but which has no extra optimizations.
+
 ##### `emit-hook`
 ( -- addr )
 
-The emit hook user variable
+The `emit` hook user variable
 
 ##### `emit?-hook`
 ( -- addr )
 
-The emit? hook user variable
+The `emit?` hook user variable
 
 ##### `key-hook`
 ( -- addr )
 
-The key hook user variable
+The `key` hook user variable
 
 ##### `key?-hook`
 ( -- addr )
 
-The key? hook user variable
+The `key?` hook user variable
+
+##### `type-hook`
+( -- addr )
+
+The `type` hook user variable
+
+##### `accept-raw-hook`
+( -- addr )
+
+The `accept-raw` hook user variable.
 
 ##### `error-emit-hook`
 ( -- addr )
 
-The error emit hook user variable
+The error `emit` hook user variable
 
 ##### `error-emit?-hook`
 ( -- addr )
 
-The error emit? hook user variable
+The error `emit?` hook user variable
+
+##### `error-type-hook`
+( -- addr )
+
+The error `type` hook user variable
 
 ##### `flush-console-hook`
 ( -- addr )
 
-The flush console hook user variable
+The `flush-console` hook user variable
 
 ##### `error-flush-console-hook`
 ( -- addr )
 
-The error flush console hook user variable
+The error `flush-console` hook user variable
 
 ##### `pause-enabled`
 ( -- addr )

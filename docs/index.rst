@@ -6,6 +6,7 @@ Zeptoforth Documentation
    :caption: Contents:
 
    words/basic
+   other/literals
    words/module
    words/lambda
    words/dynamic
@@ -24,6 +25,8 @@ Zeptoforth Documentation
    words/pio
    words/pio_pool
    words/uart
+   words/usb_device
+   words/usb_ncm
    words/adc
    words/spi
    words/i2c
@@ -82,6 +85,7 @@ Zeptoforth Documentation
    extra/complex_float32
    extra/inter_fs_copy
    extra/glob
+   extra/list_dir_examples
    extra/profile
    extra/zeptoed
    extra/picocalc
@@ -92,6 +96,8 @@ Zeptoforth Documentation
    extra/bitmap_utils
    extra/pixmap16_utils
    extra/pixmap8_utils
+   extra/bezier
+   extra/flood
    extra/sha256
    extra/turtle
    extra/neopixel

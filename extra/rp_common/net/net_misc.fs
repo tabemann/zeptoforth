@@ -1049,10 +1049,10 @@ begin-module net-misc
             current-addr hunaligned@ rev16 to mss true to found?
             2 +to current-addr
           endof
-          current-addr 2 + addr bytes + > if 0 false exit then
+          current-addr 2 + addr bytes + > if drop 0 false exit then
           current-addr 1+ c@
-          dup current-addr + addr bytes + > if drop 0 false exit then
-          dup 2 < if drop 0 false exit then
+          dup current-addr + addr bytes + > if 2drop 0 false exit then
+          dup 2 < if 2drop 0 false exit then
           +to current-addr
         endcase
       repeat
@@ -1123,19 +1123,24 @@ begin-module net-misc
           else
             bytes 1 > if
               addr 1+ c@ { len' }
-              bytes len' 2 + < if 0 false true then
-              addr c@ opt = if
-                len len' = if addr 2 + true true else 0 false true then
+              bytes len' 2 + < if
+                0 false true
               else
-                len' 2 + +to addr
-                len' 2 + negate +to bytes
-                false
+                addr c@ opt = if
+                  len len' = if addr 2 + true true else 0 false true then
+                else
+                  len' 2 + +to addr
+                  len' 2 + negate +to bytes
+                  false
+                then
               then
             else
               0 false true
             then
           then
         then
+      else
+        0 false true
       then
     until
   ;
@@ -1156,19 +1161,24 @@ begin-module net-misc
           else
             bytes 1 > if
               addr 1+ c@ { len' }
-              bytes len' 2 + < if 0 0 false true then
-              addr c@ opt = if
-                addr 2 + len' true true
+              bytes len' 2 + < if
+                0 0 false true
               else
-                len' 2 + +to addr
-                len' 2 + negate +to bytes
-                false
+                addr c@ opt = if
+                  addr 2 + len' true true
+                else
+                  len' 2 + +to addr
+                  len' 2 + negate +to bytes
+                  false
+                then
               then
             else
               0 0 false true
             then
           then
         then
+      else
+        0 0 false true
       then
     until
   ;

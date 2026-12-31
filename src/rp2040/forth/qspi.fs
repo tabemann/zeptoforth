@@ -1,4 +1,5 @@
 \ Copyright (c) 2022-2023 Travis Bemann
+\ Copyright (c) 2026 Gabriel Terrien
 \ 
 \ Permission is hereby granted, free of charge, to any person obtaining a copy
 \ of this software and associated documentation files (the "Software"), to deal
@@ -34,7 +35,11 @@ begin-module qspi
     $100000 constant QUADSPI_Hidden_Size
 
     \ Total QSPI size
-    $200000 constant QUADSPI_Size
+    defined? qspi-limit [if]
+      qspi-limit QUADSPI_Map_Base - constant QUADSPI_Size
+    [else]
+      $200000 constant QUADSPI_Size
+    [then]
 
   end-module> import
     

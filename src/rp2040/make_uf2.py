@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 # Copyright (c) 2021-2024 Travis Bemann
+# Copyright (c) 2026 Gabriel Terrien
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -103,10 +104,12 @@ def pack_block(buf, index, total_count, addr, data, data_off, data_len):
                      MAGIC_2);
 
 # Write the bootblock and padding to the output image
-def pack_boot_block(buf, boot_block, total_count):
+def pack_boot_block(buf, boot_block, total_count, entry=b''):
     pack_block(buf, 0, total_count, 0, boot_block, 0, 256)
+    entry = entry.ljust(15 * BLOCK_SIZE, bytes(1))
     for i in range(1, 16):
-        pack_block(buf, i, total_count, i * BLOCK_SIZE, b'', 0, 0)
+        pack_block(buf, i, total_count, i * BLOCK_SIZE, entry,
+                   (i - 1) * BLOCK_SIZE, BLOCK_SIZE)
 
 # Write the image to the output image
 def pack_image(buf, image, total_count, pad_count):
@@ -133,11 +136,22 @@ def pack_coda(buf, total_count, big):
 
 # Display the usage message
 def usage():
-    sys.exit('%s: [boot-block] image mini-dictionary output' % sys.argv[0])
+    sys.exit('%s: [--entry xip.bin] [boot-block] image mini-dictionary output' % sys.argv[0])
 
 # The main body of the code
 def main():
     args = sys.argv[1:]
+    entry = b''
+    if args[:1] == ['--entry']:
+        if len(args) not in (6, 7):
+            usage()
+        with open(args[1], 'rb') as f:
+            entry = f.read()
+        if not BLOCK_SIZE < len(entry) <= 2 * BLOCK_SIZE:
+            sys.exit('Invalid XIP entry size')
+        if any(entry[16:44]):
+            sys.exit('XIP entry overlaps loader metadata')
+        args = args[2:]
     big = False
     if len(args) > 0:
         if args[0] == '-b' or args[0] == '--big':
@@ -145,6 +159,8 @@ def main():
             args = args[1:]
     else:
         usage()    
+    if entry and len(args) != 4:
+        usage()
     if len(args) == 3 or len(args) == 4:
         boot_block = None
         if len(args) == 4:
@@ -184,7 +200,7 @@ def main():
             total_count = block_count(len(image), big)
         output_image = bytearray(total_count * UF2_BLOCK_SIZE)
         if boot_block != None:
-            pack_boot_block(output_image, boot_block, total_count)
+            pack_boot_block(output_image, boot_block, total_count, entry)
         pack_image(output_image, image, total_count, pad_count)
         pack_mini_dict(output_image, mini_dict, total_count, big)
         if CODA_COUNT == 1:

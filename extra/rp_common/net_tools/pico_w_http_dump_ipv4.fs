@@ -46,7 +46,7 @@
 \
 \ Afterwards, to download a file via HTTP, execute:
 \
-\ s" <URL>" pico-w-net-http::download
+\ s" <URL>" pico-w-net-http-dump::download
 
 begin-module pico-w-net-http-dump
 
@@ -364,15 +364,21 @@ begin-module pico-w-net-http-dump
           s\" Accept: */*\r\n" endpoint my-interface @ send-tcp-endpoint
           s\" Connection: close\r\n\r\n" endpoint my-interface @ send-tcp-endpoint
         then
+        endpoint endpoint-tcp-state@ { state }
         endpoint endpoint-rx-data@ add-http-buf-data
+        false { do-close? }
         consume-http-buf-data if
+          true to do-close?
+        then
+        state TCP_CLOSE_WAIT = if
+        then
+        state TCP_LAST_ACK = if
+        then
+        state TCP_CLOSED = if
+          true to do-close?
+        then
+        do-close? if
           endpoint my-interface @ close-tcp-endpoint
-        then
-        endpoint endpoint-tcp-state@ TCP_CLOSE_WAIT = if
-        then
-        endpoint endpoint-tcp-state@ TCP_LAST_ACK = if
-        then
-        endpoint endpoint-tcp-state@ TCP_CLOSED = if
           endpoint unregister-endpoint
         then
         endpoint my-interface @ endpoint-done

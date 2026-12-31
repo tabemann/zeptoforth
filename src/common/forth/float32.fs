@@ -1,4 +1,4 @@
-\ Copyright (c) 2024 Travis Bemann
+\ Copyright (c) 2024-2026 Travis Bemann
 \
 \ Permission is hereby granted, free of charge, to any person obtaining a copy
 \ of this software and associated documentation files (the "Software"), to deal
@@ -72,7 +72,7 @@ begin-module float32
     : v>significand ( f -- significand )
       dup v>denormal? not if hidden-bit else 0 then swap significand-mask and +
       [ 31 physical-significand-size - ] literal lshift
-    ;
+    ; 
 
   end-module> import
 
@@ -156,7 +156,8 @@ begin-module float32
 
     \ Validate the exponent
     : validate-exponent { addr bytes -- success? }
-      bytes 0<= if false exit then
+      bytes 0< if false exit then
+      bytes 0= if true exit then
       addr c@ dup [char] + = swap [char] - = or if
         1 +to addr
         -1 +to bytes
@@ -179,7 +180,8 @@ begin-module float32
     \ Parse the exponent
     : parse-exponent { addr bytes -- exponent success? }
       false { exponent-sign }
-      bytes 0<= if 0 false exit then
+      bytes 0< if 0 false exit then
+      bytes 0= if 0 true exit then
       addr c@ dup [char] + = swap [char] - = or if
         addr c@ [char] - = to exponent-sign
         1 +to addr
@@ -1145,7 +1147,7 @@ begin-module float32
     then
     hidden-bit significand or s>d
     exponent -9 < if
-      9 exponent - 2rshift
+      exponent 9 + negate 2rshift
     else
       exponent 9 + 2lshift
     then
@@ -1415,9 +1417,11 @@ begin-module float32
   \ Pi as a single-precision floating-point value
   pi f64>v constant vpi
 
-  \ Exponentiate a single-precision floating-point value by an integer
-  : vi** ( f exponent -- f' )
-    dup 0> if
+  continue-module float32-internal
+
+    \ Core of exponentiating a single-precision floating-poinst value by an
+    \ unsigned integer
+    : vi**' ( f u -- f' ) 
       v1 begin
         over 1 and if
           2 pick v*
@@ -1428,25 +1432,67 @@ begin-module float32
           rot dup v* swap rot false
         then
       until
+    ;
+    
+  end-module
+  
+  \ Exponentiate a single-precision floating-point value by an integer
+  : vi** ( f exponent -- f' )
+    dup 0> if vi**'
     else
-      0= if
-        drop v1
+      dup 0= if
+        2drop v1
       else
-        drop 0
+        v1 -rot negate vi**' v/
       then
     then
   ;
 
-  \ Get the (e^x)-1 of a single-precision floating-point value
-  : vexpm1 ( f -- f' )
-    >r 0 v1 v1 begin
-      swap r@ v* over v/ dup vabs 0= >r rot over v+ swap rot v1 v+ r>
-    until
-    rdrop 2drop
+  continue-module float32-internal
+
+    $402DF854 constant vexp(1)
+    $3FB8AA3B constant log2(e)
+    $3F317217 constant ln(2)
+    $3E75FDEF constant ln(2)**2/2
+    $3D635846 constant ln(2)**3/6
+    $3C1D955B constant ln(2)**4/24
+    $3AAEC3FF constant ln(2)**5/120
+
+    \ Calculate 2**r for small r
+    : 2** { r -- }
+      v1 ln(2) r v* v+
+      r r v* { r' }
+      ln(2)**2/2 r' v* v+
+      r' r v* to r'
+      ln(2)**3/6 r' v* v+
+      r' r v* to r'
+      ln(2)**4/24 r' v* v+
+      ln(2)**5/120 r' r v* v* v+
+    ;
+    
+  end-module
+  
+  \ Implement single-precision floating-point exp
+  : vexp { f -- f' }
+    f +infinity = if +infinity exit then
+    f -infinity = if 0 exit then
+    f nan = if nan exit then
+    f vfract v0<> f vnfract v>n abs 88 > or if
+      f log2(e) v* { g }
+      g vround-half-even { k } g k v- { r }
+      k v>n exponent-bias + dup [ max-exponent exponent-bias + 1- ] literal > if
+        drop +infinity exit
+      then
+      dup 0<= if drop 0 exit exit then
+      physical-significand-size lshift { 2**k }
+      2**k r 2** v*
+    else
+      vexp(1) f v>n vi**
+    then
   ;
 
-  \ Get the e^x of a single-precision floating-point value
-  : vexp ( f -- f' ) vexpm1 v1 v+ ;
+  \ Implement exp 1-
+  : vexpm1 ( f -- f' ) vexp v1 v- ;
   
   \ Domain error exception
   : x-domain-error ( -- ) ." domain error" cr ;

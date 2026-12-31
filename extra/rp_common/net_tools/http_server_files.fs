@@ -32,6 +32,10 @@
 \ Then execute from the base directory of zeptoforth:
 \ 
 \ utils/codeload3.sh -B 115200 -p <tty device> serial extra/rp_common/pico_w_net_ipv4_all.fs
+\
+\ or:
+\
+\ utils/codeload3.sh -B 115200 -p <tty device> serial extra/rp_common/pico_w_net_ipv6_all.fs
 \ 
 \ Afterwards, if you had not already installed the CYW43439 firmware, driver,
 \ and zeptoIP, make sure to reboot zeptoforth, either by executing:
@@ -96,7 +100,7 @@ begin-module net-http-files
   path-buf-size buffer: path-buf
   0 value path-buf-bytes
 
-  12 constant max-file-name-len
+  765 constant max-file-name-len
   max-file-name-len buffer: file-name-buf
 
   <fat32-dir> class-size buffer: parent-dir
@@ -104,7 +108,9 @@ begin-module net-http-files
   <fat32-dir> class-size buffer: leaf-dir
   <fat32-entry> class-size buffer: dir-entry
 
-  512 constant file-buf-size
+  \ One read from the filesystem per this many bytes; net-http flushes
+  \ its own output buffer (out-buffer-size) to the endpoint as it fills
+  4096 constant file-buf-size
   file-buf-size buffer: file-buf
 
   : init-dir-entry ( -- ) <fat32-entry> dir-entry init-object ;
@@ -151,7 +157,7 @@ begin-module net-http-files
       ." 301 Moved Permanently" cr
       ." Location: " http-uri@ type ." /" cr
       ." Connection: close" cr cr
-      exit
+      drop exit
     then
     s" text/html" http-ok.
     http-method@ method-head = if drop exit then
@@ -162,27 +168,118 @@ begin-module net-http-files
     ." <h1>" path type ." </h1>" cr
     ." <ul>" cr
     [: { dir }
-      begin dir-entry dir read-dir while
-        dir-entry entry-file? if
-          file-name-buf max-file-name-len dir-entry file-name@ { D: file-name }
-          .\" <li><a href=\"" file-name type .\" \">" file-name type ." </li>"
-          cr
-        else
-          dir-entry entry-dir? if
-            file-name-buf max-file-name-len dir-entry file-name@ { D: dir-name }
-            .\" <li><a href=\"" dir-name type .\" /\">" dir-name type ." /</li>"
+      begin
+        file-name-buf max-file-name-len dir-entry dir read-dir-name
+        { D: name read? }
+        read? if
+          dir-entry entry-file? if
+            .\" <li><a href=\"" name type .\" \">" name type ." </li>"
             cr
+          else
+            dir-entry entry-dir? if
+              .\" <li><a href=\"" name type .\" /\">" name type ." /</li>"
+              cr
+            then
           then
+          false
+        else
+          true
         then
-      repeat
+      until
     ;] try if drop then
     ." </ul>" cr
     ." </body>" cr
     ." </html>" cr
   ;
 
+  \ The offset just past the last dot in a path, or zero where the path has
+  \ no extension.  A dot in a directory name does not count, so the scan
+  \ forgets what it has seen at each separator.
+  : extension-offset { addr bytes -- offset }
+    0 { offset }
+    bytes 0 ?do
+      addr i + c@ { char }
+      char [char] . = if i 1+ to offset then
+      char [char] / = if 0 to offset then
+    loop
+    offset
+  ;
+
+  \ The extension of a path without its dot, or zero bytes where it has none
+  : path-extension { addr bytes -- ext-addr ext-bytes }
+    addr bytes extension-offset { offset }
+    offset if addr offset + bytes offset - else addr 0 then
+  ;
+
+  \ The content type to serve a path as, by its extension.  A browser will
+  \ refuse a stylesheet or a script served as anything else, so a file
+  \ server that does not do this can only serve plain documents.  Anything
+  \ unrecognised is application/octet-stream, which a browser offers to
+  \ save rather than misinterpret.
+  : content-type-for { addr bytes -- D: content-type }
+    addr bytes path-extension { D: ext }
+    ext s" fs"   equal-case-strings? if s" text/plain" exit then
+    ext s" fth"  equal-case-strings? if s" text/plain" exit then
+    ext s" 4th"  equal-case-strings? if s" text/plain" exit then
+    ext s" s"    equal-case-strings? if s" text/plain" exit then
+    ext s" c"    equal-case-strings? if s" text/plain" exit then
+    ext s" h"    equal-case-strings? if s" text/plain" exit then
+    ext s" cc"   equal-case-strings? if s" text/plain" exit then
+    ext s" cpp"  equal-case-strings? if s" text/plain" exit then
+    ext s" hpp"  equal-case-strings? if s" text/plain" exit then
+    ext s" ipp"  equal-case-strings? if s" text/plain" exit then
+    ext s" sh"   equal-case-strings? if s" text/plain" exit then
+    ext s" py"   equal-case-strings? if s" text/plain" exit then
+    ext s" lua"  equal-case-strings? if s" text/plain" exit then
+    ext s" scm"  equal-case-strings? if s" text/plain" exit then
+    ext s" jl"   equal-case-strings? if s" text/plain" exit then
+    ext s" rs"   equal-case-strings? if s" text/plain" exit then
+    ext s" f"    equal-case-strings? if s" text/plain" exit then
+    ext s" m"    equal-case-strings? if s" text/plain" exit then
+    ext s" md"   equal-case-strings? if s" text/markdown" exit then
+    ext s" html" equal-case-strings? if s" text/html" exit then
+    ext s" htm"  equal-case-strings? if s" text/html" exit then
+    ext s" css"  equal-case-strings? if s" text/css" exit then
+    ext s" js"   equal-case-strings? if s" text/javascript" exit then
+    ext s" json" equal-case-strings? if s" application/json" exit then
+    ext s" txt"  equal-case-strings? if s" text/plain" exit then
+    ext s" xml"  equal-case-strings? if s" text/xml" exit then
+    ext s" svg"  equal-case-strings? if s" image/svg+xml" exit then
+    ext s" png"  equal-case-strings? if s" image/png" exit then
+    ext s" gif"  equal-case-strings? if s" image/gif" exit then
+    ext s" bmp"  equal-case-strings? if s" image/bmp" exit then
+    ext s" jpg"  equal-case-strings? if s" image/jpeg" exit then
+    ext s" jpeg" equal-case-strings? if s" image/jpeg" exit then
+    ext s" ico"  equal-case-strings? if s" image/vnd.microsoft.icon" exit then
+    ext s" pdf"  equal-case-strings? if s" application/pdf" exit then
+    s" application/octet-stream"
+  ;
+
+  \ How long, in seconds, a browser may reuse a served file without
+  \ fetching it again; zero sends no caching header.  A site's pages share
+  \ their stylesheets and scripts, so without this every page fetches all
+  \ of them again.  Nothing here lets a browser ask whether a file has
+  \ changed, so a replaced file is not seen until this time has passed or
+  \ the browser is made to reload: keep it short while a site is being
+  \ edited.
+  600 value file-cache-seconds
+
+  \ Where the digits of file-cache-seconds are formatted.  Shared, as the
+  \ rest of this module's buffers are, under files-lock.
+  12 buffer: cache-seconds-buf
+
+  \ Write the status line and header fields for a served file
+  : serve-file-header ( D: content-type -- )
+    http-protocol. ." 200 OK" cr
+    file-cache-seconds if
+      ." Cache-Control: max-age="
+      cache-seconds-buf file-cache-seconds format-unsigned type cr
+    then
+    http-header-fields.
+  ;
+
   : serve-file ( file -- )
-    s" text/text" http-ok.
+    path-buf path-buf-bytes content-type-for serve-file-header
     http-method@ method-head = if drop exit then
     [: { file }
       begin
@@ -191,6 +288,40 @@ begin-module net-http-files
         bytes 0=
       until
     ;] try if drop then
+  ;
+
+  \ The file served for a directory that has one
+  : index-name ( -- addr bytes ) s" index.html" ;
+
+  \ Where the directory the path in path-buf names holds an index file,
+  \ append that file's name to the path and report having done so.  The
+  \ lookup runs under try because a directory without one must fall back
+  \ to its listing whatever the lookup raises.
+  : use-index? { dir -- used? }
+    path-buf-bytes index-name nip + path-buf-size > if false exit then
+    dir [: { dir } index-name dir file? ;] try
+    if drop false exit then
+    not if false exit then
+    index-name path-buf path-buf-bytes + swap move
+    index-name nip +to path-buf-bytes
+    true
+  ;
+
+  \ Serve a directory: its index file where it has one and the request
+  \ named the directory with its trailing slash, otherwise its listing or
+  \ the redirect that adds the slash
+  : serve-dir-or-index { dir -- }
+    path-buf path-buf-bytes + 1- c@ [char] / = if
+      dir use-index? if
+        index-name leaf-file dir open-file
+        leaf-file ['] serve-file try
+        leaf-file close-file
+        leaf-file destroy
+        ?raise
+        exit
+      then
+    then
+    dir serve-dir
   ;
 
   : strip-? { addr bytes -- addr bytes' }
@@ -219,7 +350,7 @@ begin-module net-http-files
             [:
               path-buf path-buf-bytes find-parent-dir 2nip { D: leaf-name }
               leaf-name nip 0= if
-                parent-dir serve-dir
+                parent-dir serve-dir-or-index
               else
                 leaf-name parent-dir file? if
                   leaf-name leaf-file parent-dir open-file
@@ -230,7 +361,7 @@ begin-module net-http-files
                 else
                   leaf-name parent-dir dir? if
                     leaf-name leaf-dir parent-dir open-dir
-                    leaf-dir ['] serve-dir try
+                    leaf-dir ['] serve-dir-or-index try
                     leaf-dir close-dir
                     leaf-dir destroy
                     ?raise

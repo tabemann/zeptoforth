@@ -108,6 +108,11 @@ Send data with a buffer to a stream. Only as much data as there is space for int
 
 Receive data into a buffer from a stream. If no data is available, return a byte count of zero. Note that only as much data is available is copied, and the returned byte count may be lower than the byte count passed in. This is not safe to call within an interrupt service routine or a critical section.
 
+##### `recv-stream-delimit-no-block`
+( addr bytes delimiter stream -- recv-bytes )
+
+Receive data into a buffer from a stream until the buffer is full, all available data is exhausted, or a delimiter as definited by *delimiter* ( c -- delimiter? ) is reached (if *delimiter* is not 0), inclusive. Note that only as much data is available may be copied, and the returned byte count may be lower than the byte count passed in. This is not safe to call within an interrupt service routine or a critical section.
+
 ##### `recv-stream-min-no-block`
 ( addr bytes min-bytes stream -- recv-bytes )
 

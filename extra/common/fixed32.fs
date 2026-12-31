@@ -1,4 +1,4 @@
-\ Copyright (c) 2024 Travis Bemann
+\ Copyright (c) 2024-2026 Travis Bemann
 \
 \ Permission is hereby granted, free of charge, to any person obtaining a copy
 \ of this software and associated documentation files (the "Software"), to deal
@@ -206,10 +206,12 @@ begin-module fixed32
       then
     until
   ;
-  
-  \ Exponentiate an S15.16 fixed-point number by an integer
-  : f32i** ( f32 exponent -- f32' )
-    dup 0> if
+
+  continue-module fixed32-internal
+    
+    \ Core of exponentiation of an S15.16 fixed-point number by an unsigned
+    \ integer
+    : f32i**' ( f32 u -- f32' )
       [ 1 s>f32 ] literal begin
         over 1 and if
           2 pick f32*
@@ -220,26 +222,43 @@ begin-module fixed32
           rot dup f32* swap rot false
         then
       until
+    ;
+
+  end-module
+  
+  \ Exponentiate an S15.16 fixed-point number by an integer
+  : f32i** ( f32 exponent -- f32' )
+    dup 0> if f32i**'
     else
-      0= if
-        drop [ 1 s>f32 ] literal
+      dup 0= if
+        2drop [ 1 s>f32 ] literal
       else
-        drop 0
+        [ 1 s>f32 ] literal -rot negate f32i**' f32/
       then
     then
   ;
 
-  \ Get the (e^x)-1 of an S15.16 fixed-point number
-  : f32expm1 ( f32 -- f32' )
-    >r 0 [ 1 s>f32 ] literal 1 begin
-      swap r@ f32* over / dup abs 2 < >r rot over +
-      swap rot 1 + r>
-    until
-    rdrop 2drop
-  ;
+  continue-module fixed32-internal
+
+    $0002_B7E2 constant exp(1)
+    $0001_7154 constant log2(e)
   
-  \ Get the e^x of an S15.16 fixed-point number
-  : f32exp ( f32 -- f32' ) f32expm1 [ 1 s>f32 ] literal + ;
+  end-module
+
+  \ Implement S15.16 exp
+  : f32exp { f -- f' }
+    f $FFFF and 0<> f f32>s abs 10 > or if
+      f log2(e) f32* { g }
+      g f32round-half-even { k } g k s>f32 - { r }
+      [ 1 s>f32 ] literal k dup 0>= if lshift else negate rshift then { 2**k }
+      2**k r f32>f64 internal::2** f64>f32 f32*
+    else
+      exp(1) f f32>s f32i**
+    then
+  ;
+
+  \ Implement exp 1-
+  : f32expm1 ( f -- f' ) f32exp [ 1 s>f32 ] literal - ;
   
   \ Get the ln(x+1) of an S15.16 fixed-point number
   : f32lnp1 ( f32 -- f32' )
@@ -445,32 +464,36 @@ begin-module fixed32
     : do-handle-number { addr bytes -- flag }
       addr bytes saved-handle-number-hook @ execute not if
         addr bytes
-        parse-base >r
         dup 0<> if
-          over c@ [char] - = if
-            1- swap 1+ swap
-            dup 0<> if
-              r> handle-f32
-            else
-              rdrop 2drop false
-            then
-            dup if
-              state @ if
-                swap negate lit,
+          parse-base >r
+          dup 0<> if
+            over c@ [char] - = if
+              1- swap 1+ swap
+              dup 0<> if
+                r> handle-f32
               else
-                swap negate swap
+                rdrop 2drop false
+              then
+              dup if
+                state @ if
+                  swap negate lit,
+                else
+                  swap negate swap
+                then
+              then
+            else
+              r> handle-f32
+              dup if
+                state @ if
+                  swap lit,
+                then
               then
             then
           else
-            r> handle-f32
-            dup if
-              state @ if
-                swap lit,
-              then
-            then
+            rdrop 2drop false
           then
         else
-          rdrop 2drop false
+          2drop false
         then
       else
         true

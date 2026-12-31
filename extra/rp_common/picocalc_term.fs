@@ -213,7 +213,10 @@ begin-module picocalc-term
         0 fill-y display-width display-height fill-y - self display-intf
         draw-rect-const
         self display-intf set-dirty
-      else
+        exit
+      then
+
+      begin
         self bottom-margin @ 1+ self top-margin @ - { total-lines }
         lines total-lines min to lines
         lines term-width * { chars }
@@ -305,7 +308,7 @@ begin-module picocalc-term
           self display-intf draw-rect-const
           self display-intf set-dirty
         then
-      then
+      end
     ; define scroll-up
 
     \ Scroll down by a number of lines
@@ -316,21 +319,19 @@ begin-module picocalc-term
 
         self chars-buf self chars-buf chars +
         [ term-width term-height * ] literal chars - move
-        self chars-buf [ term-width term-height * ] literal chars - $20 fill
+        self chars-buf chars $20 fill
 
         self attrs-buf self attrs-buf chars +
         [ term-width term-height * ] literal chars - move
-        self attrs-buf [ term-width term-height * ] literal chars - 0 fill
+        self attrs-buf chars 0 fill
 
         self fg-colors-buf self fg-colors-buf chars +
         [ term-width term-height * ] literal chars - move
-        self fg-colors-buf [ term-width term-height * ] literal chars -
-        self fg-color @ fill
+        self fg-colors-buf chars self fg-color @ fill
 
         self bk-colors-buf self bk-colors-buf chars +
         [ term-width term-height * ] literal chars - move
-        self bk-colors-buf [ term-width term-height * ] literal chars -
-        self bk-color @ fill
+        self bk-colors-buf chars self bk-color @ fill
 
         lines [ char-height display-width * ] literal * { pixels }
         self display-buf self display-buf pixels +
@@ -340,7 +341,10 @@ begin-module picocalc-term
         0 0 display-width fill-y self display-intf
         draw-rect-const
         self display-intf set-dirty
-      else
+        exit
+      then
+
+      begin
         self bottom-margin @ 1+ self top-margin @ - { total-lines }
         lines total-lines min to lines
         lines term-width * { chars }
@@ -350,21 +354,19 @@ begin-module picocalc-term
 
           self chars-buf top-offset + dup chars +
           term-width total-lines * chars - move
-          self chars-buf top-offset + term-width total-lines * chars - $20 fill
+          self chars-buf top-offset + chars $20 fill
 
-          self attrs-buf self attrs-buf chars +
+          self attrs-buf top-offset + dup chars +
           term-width total-lines * chars - move
-          self attrs-buf top-offset + term-width total-lines * chars - 0 fill
+          self attrs-buf top-offset + chars 0 fill
 
           self fg-colors-buf top-offset + dup chars +
           term-width total-lines * chars - move
-          self fg-colors-buf top-offset + term-width total-lines * chars -
-          self fg-color @ fill
+          self fg-colors-buf top-offset + chars self fg-color @ fill
 
           self bk-colors-buf top-offset + dup chars +
           term-width total-lines * chars - move
-          self bk-colors-buf top-offset + term-width total-lines * chars -
-          self bk-color @ fill
+          self bk-colors-buf top-offset + chars self bk-color @ fill
 
           self bottom-margin @ 1+ char-height * { total-height }
           lines [ char-height display-width * ] literal * { pixels }
@@ -372,7 +374,7 @@ begin-module picocalc-term
           { top-pixel-offset }
           self display-buf top-pixel-offset + dup pixels +
           total-height display-width * top-pixel-offset - pixels - move
-          total-lines lines - char-height * { fill-y }
+          lines char-height * { fill-y }
           self bk-color @ get-color
           0 self top-margin @ char-height * display-width fill-y
           self display-intf draw-rect-const
@@ -382,14 +384,14 @@ begin-module picocalc-term
           self left-margin @ self bottom-margin @ lines - term-width * + { src }
           self left-margin @ self bottom-margin @ term-width * + { dest }
           
-          self top-margin @ lines + self bottom-margin @ ?do
+          total-lines lines - 0 ?do
             self chars-buf src + self chars-buf dest + line-chars move
             self attrs-buf src + self attrs-buf dest + line-chars move
             self fg-colors-buf src + self fg-colors-buf dest + line-chars move
             self bk-colors-buf src + self bk-colors-buf dest + line-chars move
             [ term-width negate ] literal +to src
             [ term-width negate ] literal +to dest
-          -1 +loop
+          loop
 
           self left-margin @ self top-margin @ term-width * + to dest
           self fg-color @ { fg }
@@ -411,12 +413,11 @@ begin-module picocalc-term
           [ char-height display-width * ] literal * + display-width - + to dest
           line-chars char-width * { line-pixels }
 
-          self top-margin @ lines + char-height *
-          self bottom-margin @ 1+ char-height * 1- do
+          total-lines lines - char-height * 0 ?do
             src dest line-pixels move
             [ display-width negate ] literal +to src
             [ display-width negate ] literal +to dest
-          -1 +loop
+          loop
 
           bk get-color
           self left-margin @ char-width * self top-margin @ char-height *
@@ -424,7 +425,7 @@ begin-module picocalc-term
           self display-intf draw-rect-const
           self display-intf set-dirty
         then
-      then
+      end
     ; define scroll-down
 
     \ Invert the display
@@ -455,22 +456,26 @@ begin-module picocalc-term
 
   \ Set the current input to a PicoCalc terminal within an xt
   : with-term-input ( xt -- )
-    [: shared-term >term ;] [: shared-term >term? ;] rot with-input
+    [: shared-term term> ;] swap
+    [: shared-term term>? ;] swap
+    [: shared-term accept-raw-term ;] swap with-input-and-accept-raw
   ;
 
   \ Set the current output to a PicoCalc terminal within an xt
   : with-term-output ( xt -- )
-    [: shared-term term> ;] swap
-    [: shared-term term>? ;] swap
-    [: shared-term flush-term ;] swap with-output
+    [: shared-term >term ;] swap
+    [: shared-term >term? ;] swap
+    [: shared-term flush-term ;] swap
+    [: shared-term type-term ;] swap with-output-and-type
     shared-term flush-term
   ;
 
   \ Set the current error output to a PicoCalc terminal within an xt
   : with-term-error-output ( xt -- )
-    [: shared-term term> ;] swap
-    [: shared-term term>? ;] swap
-    [: shared-term flush-term ;] swap with-error-output
+    [: shared-term >term ;] swap
+    [: shared-term >term? ;] swap
+    [: shared-term flush-term ;] swap
+    [: shared-term type-term ;] swap with-error-output-and-type
     shared-term flush-term
   ;
 
@@ -480,9 +485,12 @@ begin-module picocalc-term
     [: shared-term term>? ;] key?-hook !
     [: shared-term >term ;] emit-hook !
     [: shared-term >term? ;] emit?-hook !
+    [: shared-term type-term ;] type-hook !
+    [: shared-term accept-raw-term ;] accept-raw-hook !
     [: shared-term flush-term ;] flush-console-hook !
     [: shared-term >term ;] error-emit-hook !
     [: shared-term >term? ;] error-emit?-hook !
+    [: shared-term type-term ;] error-type-hook !
     [: shared-term flush-term ;] error-flush-console-hook !
     picocalc-term-common::term-dim@ drop term-cols !
     picocalc-welcome-displayed not if

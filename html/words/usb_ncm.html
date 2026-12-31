@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+
+<html lang="en" data-content_root="../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>USB NCM Words &#8212; zeptoforth  documentation</title>
+    <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=5ecbeea2" />
+    <link rel="stylesheet" type="text/css" href="../_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="../_static/alabaster.css?v=27fed22d" />
+    <script src="../_static/documentation_options.js?v=5929fcd5"></script>
+    <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+    <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+    <link rel="index" title="Index" href="../genindex.html" />
+    <link rel="search" title="Search" href="../search.html" />
+    <link rel="next" title="Analog-Digital Converter Words" href="adc.html" />
+    <link rel="prev" title="USB Device Words" href="usb_device.html" />
+   
+  <link rel="stylesheet" href="../_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+  </head><body>
+  
+
+    <div class="document">
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="usb-ncm-words">
+<h1>USB NCM Words<a class="headerlink" href="#usb-ncm-words" title="Link to this heading">¶</a></h1>
+<p>The NCM class driver gives the RP2350 and RP2040 a network interface
+over USB, in a build with the class-based USB stack (see USB Device
+Words): the device appears to the host as a CDC-NCM Ethernet adapter,
+which Linux, macOS and Windows 10 or later drive with their own in-box
+drivers. The class driver carries whole Ethernet frames in both
+directions and knows nothing of IP; a network stack attaches to it
+through the frame interface below, and frame-level tools can use it
+directly with no network stack at all.</p>
+<p>Frames are carried packed into NCM transfer blocks (NTBs), several to a
+block when several are waiting, and the driver runs on a task of its
+own: received frames are handed to the frame handler on that task, and
+transmission is likewise driven from it, so the endpoints have a single
+owner. Whether the class is offered at all is decided at boot; see
+<code class="docutils literal notranslate"><span class="pre">usb_device</span></code>, which also documents the orderly detach and its NCM
+timing variables.</p>
+<p>These words are in <code class="docutils literal notranslate"><span class="pre">usb-class-ncm</span></code>.</p>
+<section id="usb-class-ncm">
+<h2><code class="docutils literal notranslate"><span class="pre">usb-class-ncm</span></code><a class="headerlink" href="#usb-class-ncm" title="Link to this heading">¶</a></h2>
+</section>
+<section id="receiving">
+<h2>Receiving<a class="headerlink" href="#receiving" title="Link to this heading">¶</a></h2>
+<section id="ncm-frame-handler">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-frame-handler!</span></code><a class="headerlink" href="#ncm-frame-handler" title="Link to this heading">¶</a></h3>
+<p>( xt – )</p>
+<p>Install the handler called with each received Ethernet frame, as
+( addr bytes – ). It runs on the class driver’s task; the frame is
+read-only and valid only for the duration of the call. The handler may
+block — decoding and handing frames onward can take time — and while it
+does, further receive traffic is held off by NAK, which is the natural
+back pressure. With no handler installed (the state at boot), received
+frames are counted and dropped.</p>
+</section>
+</section>
+<section id="transmitting">
+<h2>Transmitting<a class="headerlink" href="#transmitting" title="Link to this heading">¶</a></h2>
+<section id="ncm-send-frame">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-send-frame</span></code><a class="headerlink" href="#ncm-send-frame" title="Link to this heading">¶</a></h3>
+<p>( addr bytes – sent? )</p>
+<p>Send one Ethernet frame to the host in a block of its own, reporting
+whether it was taken. For callers with a single frame to send, such as
+a frame handler answering what it just received; a network stack with a
+queue registers a transmit handler instead, which packs as many waiting
+frames as fit into each block.</p>
+</section>
+<section id="ncm-tx-ready">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-tx-ready?</span></code><a class="headerlink" href="#ncm-tx-ready" title="Link to this heading">¶</a></h3>
+<p>( – ready? )</p>
+<p>Whether the transmit path can take a block now. One block is in flight
+at a time; readiness returns from the USB interrupt when the block
+completes.</p>
+</section>
+<section id="ncm-tx-handler">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-tx-handler!</span></code><a class="headerlink" href="#ncm-tx-handler" title="Link to this heading">¶</a></h3>
+<p>( xt – )</p>
+<p>Install the handler called, as ( – ), on the class driver’s task when
+the transmitter wants work: after a block completes, and when kicked.
+The handler offers waiting frames with the block-building words below.</p>
+</section>
+<section id="ncm-kick-tx">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-kick-tx</span></code><a class="headerlink" href="#ncm-kick-tx" title="Link to this heading">¶</a></h3>
+<p>( – )</p>
+<p>Ask for the transmit handler to be run, because a frame may now be
+waiting for it. Callers outside the driver use this rather than sending
+themselves, so every frame is handed over from the driver’s own task.</p>
+</section>
+<section id="ncm-begin-tx-ntb">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-begin-tx-ntb</span></code><a class="headerlink" href="#ncm-begin-tx-ntb" title="Link to this heading">¶</a></h3>
+<p>( – )</p>
+<p>Start building a transfer block.</p>
+</section>
+<section id="ncm-add-tx-datagram">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-add-tx-datagram</span></code><a class="headerlink" href="#ncm-add-tx-datagram" title="Link to this heading">¶</a></h3>
+<p>( addr bytes – consumed? )</p>
+<p>Add a frame to the block being built, reporting whether it was taken
+off the caller’s hands. False means only that it does not fit in this
+block and should be offered to the next one. A frame that is empty or
+longer than <code class="docutils literal notranslate"><span class="pre">ncm-max-segment-size</span></code> is counted, discarded, and reported
+taken, because leaving it queued would block the frames behind it.</p>
+</section>
+<section id="ncm-send-tx-ntb">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-send-tx-ntb</span></code><a class="headerlink" href="#ncm-send-tx-ntb" title="Link to this heading">¶</a></h3>
+<p>( – sent? )</p>
+<p>Send the block being built. A block that is a whole number of USB
+packets long is followed by a zero-length packet, which is how the host
+knows where it ends.</p>
+</section>
+</section>
+<section id="link-and-status">
+<h2>Link and status<a class="headerlink" href="#link-and-status" title="Link to this heading">¶</a></h2>
+<section id="ncm-link-up">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-link-up?</span></code><a class="headerlink" href="#ncm-link-up" title="Link to this heading">¶</a></h3>
+<p>( – up? )</p>
+<p>Whether the host has selected the data interface and been told the link
+is up. Frames move only while this holds.</p>
+</section>
+<section id="ncm-status">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-status</span></code><a class="headerlink" href="#ncm-status" title="Link to this heading">¶</a></h3>
+<p>( – )</p>
+<p>Print the driver’s state and counters: interface numbers, link state,
+block and frame counts in each direction, errors, and whether transmit
+is ready and double buffered.</p>
+</section>
+<section id="ncm-mac-addr">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-mac-addr</span></code><a class="headerlink" href="#ncm-mac-addr" title="Link to this heading">¶</a></h3>
+<p>( – addr )</p>
+<p>The six-byte MAC address advertised to the host, derived from the
+board’s unique identifier; this is the address the host’s interface
+takes. The device sends frames from an address differing in the last
+octet, so the two ends of the link are distinct.</p>
+</section>
+<section id="ncm-max-segment-size">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-max-segment-size</span></code><a class="headerlink" href="#ncm-max-segment-size" title="Link to this heading">¶</a></h3>
+<p>( – bytes )</p>
+<p>The largest Ethernet frame carried, 1514 bytes.</p>
+</section>
+</section>
+<section id="tuning">
+<h2>Tuning<a class="headerlink" href="#tuning" title="Link to this heading">¶</a></h2>
+<section id="ncm-tx-double-buffered">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-tx-double-buffered?</span></code><a class="headerlink" href="#ncm-tx-double-buffered" title="Link to this heading">¶</a></h3>
+<p>( – addr )</p>
+<p>Whether the next link up runs the transmit endpoint double buffered,
+true at boot. Read when the host selects the data interface, so a
+change takes effect at the next unplug and replug, never mid flight.
+Setting it false falls back to one packet per interrupt, the path that
+shipped first, kept as a recovery lever.</p>
+</section>
+</section>
+<section id="instrumentation">
+<h2>Instrumentation<a class="headerlink" href="#instrumentation" title="Link to this heading">¶</a></h2>
+<section id="ncm-stage-on">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-stage-on?</span></code><a class="headerlink" href="#ncm-stage-on" title="Link to this heading">¶</a></h3>
+<p>( – addr )</p>
+<p>Whether the per-stage timing instrumentation accumulates, true at
+boot. It prices the stages of the frame path in systick ticks for
+performance work.</p>
+</section>
+<section id="ncm-stage-report">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-stage-report.</span></code><a class="headerlink" href="#ncm-stage-report" title="Link to this heading">¶</a></h3>
+<p>( – )</p>
+<p>Print the accumulated stage timings.</p>
+</section>
+<section id="ncm-stage-clear">
+<h3><code class="docutils literal notranslate"><span class="pre">ncm-stage-clear</span></code><a class="headerlink" href="#ncm-stage-clear" title="Link to this heading">¶</a></h3>
+<p>( – )</p>
+<p>Clear them.</p>
+</section>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+<h1 class="logo"><a href="../index.html">zeptoforth</a></h1>
+
+
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+    <div class="searchformwrapper">
+    <form class="search" action="../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search"/>
+      <input type="submit" value="Go" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script><h3>Navigation</h3>
+<p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="basic.html">Basic Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../other/literals.html">Literals</a></li>
+<li class="toctree-l1"><a class="reference internal" href="module.html">Module Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lambda.html">Lambda Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dynamic.html">Dynamically-Scoped Variable Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="compat.html">ANS Forth / Forth 2012 Compatibility Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="wordlist.html">Wordlist Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="console.html">Console Redirection Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="task.html">Multitasking Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="double.html">Double-Cell Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="float32.html">Single-Precision Floating-Point Support Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="alarm.html">Software Alarm Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="action.html">Action Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pin.html">Pin Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="led.html">LED Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="gpio.html">GPIO Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="exti.html">EXTI Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pio.html">Programmable Input/Output Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pio_pool.html">PIO/state machine pools</a></li>
+<li class="toctree-l1"><a class="reference internal" href="uart.html">UART Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="usb_device.html">USB Device Words</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">USB NCM Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="adc.html">Analog-Digital Converter Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="spi.html">SPI Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="i2c.html">I2C Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pwm.html">Pulse Width Modulation Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rtc.html">Realtime Clock (RTC) Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="timer.html">Hardware Timers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="cycles.html">Cycle Counting</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dma.html">DMA support</a></li>
+<li class="toctree-l1"><a class="reference internal" href="psram.html">PSRAM words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="aon_timer.html">Always-On Timer words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="block_dev.html">SDHC/SDXC Card and Blocks Block Device Support</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fat32.html">FAT32 Support</a></li>
+<li class="toctree-l1"><a class="reference internal" href="simple_fat32.html">Simple FAT32 Support</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fat32_tools.html">FAT32 Tools</a></li>
+<li class="toctree-l1"><a class="reference internal" href="interrupt.html">Interrupt Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="int_overload.html">Interrupt Overloading Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="multicore.html">Multicore Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="watchdog.html">Watchdog Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="dev_tools.html">Development Tools Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="armv6m.html">ARMv6-M Assembler Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="line.html">Line Editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="value.html">Value and Local Variable Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="closure.html">Closures</a></li>
+<li class="toctree-l1"><a class="reference internal" href="temp.html">Temporary Buffer Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="task_pool.html">Task Pool words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="action_pool.html">Action Pool words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="heap.html">Heap Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="pool.html">Pool Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="map.html">Map Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="oo.html">Object Orientation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="lock.html">Lock Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="slock.html">Simple Lock Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="core_lock.html">Core Lock Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="channel.html">Channel Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="fchannel.html">Rendezvous Channel Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="schannel.html">Simple channel Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rchannel.html">Bidirectional Channel Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="semaphore.html">Semaphore Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="stream.html">Stream Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="tqueue.html">Task Queue Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="systick.html">SysTick Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="clocks.html">Pico clock control words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="voltage.html">Voltage words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="busctrl.html">Bus Control Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="rng.html">Hardware Random Number Generator words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="ansi_term.html">ANSI Terminal words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="qspi.html">Quad SPI words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="block.html">Block words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="edit.html">Block Editor</a></li>
+<li class="toctree-l1"><a class="reference internal" href="test.html">Testing Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="internal.html">Internal Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="asm.html">Compilation-specific words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="expose.html">Exposed Kernel Variables</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/fixed32.html">S15.16 Fixed Point Numbers</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/complex_float32.html">Complex Numbers Based on Single-Precision Floating-Point Values</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/inter_fs_copy.html">Copying Files Between Filesystems</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/glob.html">Glob</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/list_dir_examples.html"><code class="docutils literal notranslate"><span class="pre">list-dir</span></code> Output Examples</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/profile.html">Profiler Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/zeptoed.html">zeptoed</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/picocalc.html">PicoCalc words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/display.html">Bitmaps and Displays</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/text.html">Text display words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/text_display.html">Text Displays</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/font.html">Fonts</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/bitmap_utils.html">Bitmap Utilities</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/pixmap16_utils.html">Pixmap Utilities</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/pixmap8_utils.html">Pixmap Utilities</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/bezier.html">Bezier Curves</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/flood.html">Flood fill words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/sha256.html">SHA-256</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/turtle.html">Turtle graphics</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/neopixel.html">Neopixels on the RP2040 and RP2350</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/lcd1602.html">LCD1602 Support</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/net.html">zeptoIP Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/ntp.html">Simple Network Time Protocol Client</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/cyw43.html">CYW43xxx Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/enc28j60.html">ENC28J60 Words</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../extra/ntc.html">NTC thermistor Support</a></li>
+</ul>
+
+<div class="relations">
+<h3>Related Topics</h3>
+<ul>
+  <li><a href="../index.html">Documentation overview</a><ul>
+      <li>Previous: <a href="usb_device.html" title="previous chapter">USB Device Words</a></li>
+      <li>Next: <a href="adc.html" title="next chapter">Analog-Digital Converter Words</a></li>
+  </ul></li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+        </div>
+      </div>
+      <div class="clearer"></div>
+    </div>
+    <div class="footer">
+      &#169;2020-2026, Travis Bemann.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 9.2.0</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+      |
+      <a href="../_sources/words/usb_ncm.md.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>

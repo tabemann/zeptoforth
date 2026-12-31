@@ -72,6 +72,7 @@
 <h3><code class="docutils literal notranslate"><span class="pre">load-file</span></code></h3>
 <p>( file – )</p>
 <p>Load code from a file in the FAT32 filesystem. Note that the file object will be duplicated in the process. The contents of the file will be echoed to the console as it is evaluated if echoing is enabled.</p>
+<p>(Just to clarify, this accepts a <code class="docutils literal notranslate"><span class="pre">fat32::&lt;fat32-file&gt;</span></code> object address as an argument, <em>not</em> a file path, providing which would probably result in a hard fault. If you want to load code from a file by its path, use <code class="docutils literal notranslate"><span class="pre">included</span></code>.)</p>
 </section>
 <section id="included">
 <h3><code class="docutils literal notranslate"><span class="pre">included</span></code></h3>
@@ -86,7 +87,12 @@
 <section id="list-dir">
 <h3><code class="docutils literal notranslate"><span class="pre">list-dir</span></code></h3>
 <p>( path-addr path-u – )</p>
-<p>List a directory at the specified path. Display the file creation date, modification date, and size.</p>
+<p>List a directory at the specified path, with one line of 80 columns per entry. Each line has the name, followed by <code class="docutils literal notranslate"><span class="pre">/</span></code> for a directory, then the file size and the modification time. The name is padded or truncated to 56 columns, counted in UTF-8 code points. The modification time is in the format used by <code class="docutils literal notranslate"><span class="pre">ls</span> <span class="pre">-l</span></code>: <code class="docutils literal notranslate"><span class="pre">Dec</span> <span class="pre">20</span> <span class="pre">09:05</span></code> if it is less than six months before the current date, and <code class="docutils literal notranslate"><span class="pre">Jun</span> <span class="pre">30</span>&#160; <span class="pre">2026</span></code> otherwise. Use <code class="docutils literal notranslate"><span class="pre">show-file-info</span></code> for the full name and times of an entry. Example output is in <code class="docutils literal notranslate"><span class="pre">docs/extra/list_dir_examples.md</span></code>.</p>
+</section>
+<section id="show-file-info">
+<h3><code class="docutils literal notranslate"><span class="pre">show-file-info</span></code></h3>
+<p>( path-addr path-u – )</p>
+<p>List the details of a file or directory at the specified path in full: its name as stored, its short name, whether it is a file or directory, its size in bytes if it is a file, and its creation and modification date/times.</p>
 </section>
 <section id="create-file">
 <h3><code class="docutils literal notranslate"><span class="pre">create-file</span></code></h3>
@@ -206,7 +212,12 @@
 <section id="rename">
 <h3><code class="docutils literal notranslate"><span class="pre">rename</span></code></h3>
 <p>( path-addr path-u new-name-addr new-name-u – )</p>
-<p>Rename a file or directory at the specified path to a new <em>name</em> (not path). Note that files’ and directories’ parent directories cannot be changed with this word.</p>
+<p>Rename a file or directory at the specified path to a new <em>name</em> (not path). Note that files’ and directories’ parent directories cannot be changed with this word. The new name may be a long file name. The file or directory must not be open, and the new name must not be in use.</p>
+</section>
+<section id="move-entry">
+<h3><code class="docutils literal notranslate"><span class="pre">move-entry</span></code></h3>
+<p>( path-addr path-u new-path-addr new-path-u – )</p>
+<p>Move a file or directory at the specified path to a new path in the current filesystem. The new path is the complete path including the new name, not the directory to move into. The file or directory must not be open, the new path must not be in use, and a directory cannot be moved into itself or a directory it contains.</p>
 </section>
 <section id="file">
 <h3><code class="docutils literal notranslate"><span class="pre">file?</span></code></h3>

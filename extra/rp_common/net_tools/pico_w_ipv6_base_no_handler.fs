@@ -157,7 +157,7 @@ begin-module pico-w-net
     then
     cr ." Discovering IPv6 router..."
     my-interface @ discover-ipv6-router
-    cr ." Discovering IPv6 address..."
+    cr ." Discovering IPv6 address... "
     my-interface @ discover-ipv6-addr if
       ." Success"
     else
