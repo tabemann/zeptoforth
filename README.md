@@ -61,11 +61,9 @@ The library of code included along with the zeptoforth kernel, which is present 
 * A line editor
 * LED drivers
 * SDHC/SDXC card support using SPI
-* FAT32 support on SDHC/SDXC cards
+* FAT32 with Long File Name support on SDHC/SDXC cards, on top of block storage in on-board Quad SPI flash (on the RP2040, RP2350, and STM32F746 DISCOVERY boards), and on top of PSRAM (on RP2350 boards with PSRAM)
 * Support for code loading from files in FAT32 filesystems
 * User-level FAT32 tools
-* FAT32 filesystem support on top of block storage in on-board Quad SPI flash (on the RP2040, RP2350, and STM32F746 DISCOVERY boards)
-* FAT32 filesystem support on top of PSRAM (on RP2350 boards with PSRAM)
 * USB Mass Storage Device class support on the RP2040 and RP2350
 * Best-effort fault recovery
 * Quad SPI flash storage support (on the STM32F746 DISCOVERY board, the RP2040, and the RP2350)
@@ -84,9 +82,12 @@ There is also support for loadable extras not included in any builds:
 * Complex numbers built on top of single-precision hardware floating point
 * A profiler
 * An IPv4 stack and an IPv6 stack for the Raspberry Pi Pico W, the Raspberry Pi Pico 2 W, and the ENC28J60 10 Mbit Ethernet interface attached to the RP2040 and RP2350 (aka 'zeptoIPv4` and `zeptoIPv6`); for more info consult `BUILDING_AND_USING_ZEPTOIP.md`.
-* zeptoIPv4 over a USB CDC-NCM link, carrying Ethernet frames on the board's own USB port with no additional hardware; see `QUICK_START_USB_NCM.md` for the steps from a clone to a board serving web pages, *Bringing up the USB NCM link and zeptoIP* in `BUILDING_AND_USING_ZEPTOIP.md`, and `extra/rp_common/diagnostics/README.md` for the diagnostic tools.
+* zeptoIP over a USB CDC-NCM link, carrying Ethernet frames on the board's own USB port with no additional hardware; see `QUICK_START_USB_NCM.md` for the steps from a clone to a board serving web pages, *Bringing up the USB NCM link and zeptoIP* in `BUILDING_AND_USING_ZEPTOIP.md`, and `extra/rp_common/diagnostics/README.md` for the diagnostic tools.
 * A text editor for use with files in FAT32 filesystems (aka 'zeptoed'); for more information consult `docs/extra/zeptoed.md`.
-* An SNTP (Simple Network Time Protocol) implementation for use with zeptoIP
+* An SNTP (Simple Network Time Protocol) client for use with zeptoIP
+* A generic HTTP server for use with zeptoIP
+* A HTTP file server to use with the generic HTTP server
+* Generic TCP server, TCP client, and UDP server layers for use with zeptoIP
 * Bitmaps (in `extra/common/bitmap.fs`)
 * Bitmap literals (in `extra/common/bitmap_lit.fs`)
 * 8-bit pixmaps (in `extra/common/pixmap8.fs`)
