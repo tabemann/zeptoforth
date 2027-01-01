@@ -22,10 +22,10 @@ set -e
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-VERSION=$1
-PORT=$2
-BLOCK_DEVICE=$3
-FILESYSTEM=$4
+VERSION="$1"
+PORT="$2"
+BLOCK_DEVICE="$3"
+FILESYSTEM="$4"
 
 # Get the directory of this script, we need this for the venv setup.
 # See: https://stackoverflow.com/a/20434740
@@ -46,33 +46,33 @@ fi
 RP2040_KERNEL="bin/${VERSION}/rp2040/zeptoforth_kernel-${VERSION}.uf2"
 RP2040_BIG_KERNEL="bin/${VERSION}/rp2040_big/zeptoforth_kernel-${VERSION}.uf2"
 
-flash_rp ${RP2040_KERNEL} ${BLOCK_DEVICE} ${FILESYSTEM}
-${DIR}/make_uf2_image.sh ${VERSION} rp2040 ${PORT} mini
-issue_bootsel ${PORT}
+flash_rp "${RP2040_KERNEL}" "${BLOCK_DEVICE}" "${FILESYSTEM}"
+"${DIR}/make_uf2_image.sh" "${VERSION}" rp2040 "${PORT}" mini
+issue_bootsel "${PORT}"
 
-flash_rp ${RP2040_KERNEL} ${BLOCK_DEVICE} ${FILESYSTEM}
-${DIR}/make_uf2_image.sh ${VERSION} rp2040 ${PORT} full
-issue_bootsel ${PORT}
+flash_rp "${RP2040_KERNEL}" "${BLOCK_DEVICE}" "${FILESYSTEM}"
+"${DIR}/make_uf2_image.sh" "${VERSION}" rp2040 "${PORT}" full
+issue_bootsel "${PORT}"
 
-flash_rp ${RP2040_KERNEL} ${BLOCK_DEVICE} ${FILESYSTEM}
-${DIR}/make_uf2_image.sh ${VERSION} rp2040 ${PORT} full_usb
-issue_bootsel ${PORT}
+flash_rp "${RP2040_KERNEL}" "${BLOCK_DEVICE}" "${FILESYSTEM}"
+"${DIR}/make_uf2_image.sh" "${VERSION}" rp2040 "${PORT}" full_usb
+issue_bootsel "${PORT}"
 
-flash_rp ${RP2040_KERNEL} ${BLOCK_DEVICE} ${FILESYSTEM}
-${DIR}/make_uf2_image.sh ${VERSION} rp2040 ${PORT} full_msc_only
-issue_bootsel ${PORT}
+flash_rp "${RP2040_KERNEL}" "${BLOCK_DEVICE}" "${FILESYSTEM}"
+"${DIR}/make_uf2_image.sh" "${VERSION}" rp2040 "${PORT}" full_msc_only
+issue_bootsel "${PORT}"
 
-flash_rp ${RP2040_BIG_KERNEL} ${BLOCK_DEVICE} ${FILESYSTEM}
-${DIR}/make_uf2_image.sh ${VERSION} rp2040_big ${PORT} full
-issue_bootsel ${PORT}
+flash_rp "${RP2040_BIG_KERNEL}" "${BLOCK_DEVICE}" "${FILESYSTEM}"
+"${DIR}/make_uf2_image.sh" "${VERSION}" rp2040_big "${PORT}" full
+issue_bootsel "${PORT}"
 
-flash_rp ${RP2040_BIG_KERNEL} ${BLOCK_DEVICE} ${FILESYSTEM}
-${DIR}/make_uf2_image.sh ${VERSION} rp2040_big ${PORT} full_usb_console
-issue_bootsel ${PORT}
+flash_rp "${RP2040_BIG_KERNEL}" "${BLOCK_DEVICE}" "${FILESYSTEM}"
+"${DIR}/make_uf2_image.sh" "${VERSION}" rp2040_big "${PORT}" full_usb_console
+issue_bootsel "${PORT}"
 
-flash_rp ${RP2040_BIG_KERNEL} ${BLOCK_DEVICE} ${FILESYSTEM}
-${DIR}/make_uf2_image.sh ${VERSION} rp2040_big ${PORT} full_usb_device
-issue_bootsel ${PORT}
+flash_rp "${RP2040_BIG_KERNEL}" "${BLOCK_DEVICE}" "${FILESYSTEM}"
+"${DIR}/make_uf2_image.sh" "${VERSION}" rp2040_big "${PORT}" full_usb_device
+issue_bootsel "${PORT}"
 
-flash_rp ${RP2040_BIG_KERNEL} ${BLOCK_DEVICE} ${FILESYSTEM}
-${DIR}/make_uf2_image.sh ${VERSION} rp2040_big ${PORT} full_usb_all
+flash_rp "${RP2040_BIG_KERNEL}" "${BLOCK_DEVICE}" "${FILESYSTEM}"
+"${DIR}/make_uf2_image.sh" "${VERSION}" rp2040_big "${PORT}" full_usb_all
