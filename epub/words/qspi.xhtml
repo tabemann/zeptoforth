@@ -28,7 +28,12 @@
 <section id="qspi-size">
 <h3><code class="docutils literal notranslate"><span class="pre">qspi-size</span></code></h3>
 <p>( – bytes )</p>
-<p>Returns the size of the Quad SPI flash space in bytes.</p>
+<p>Returns the size of the Quad SPI flash space in bytes. On the RP2350 this is determined on boot from the size of the flash chip and, if zeptoforth is run from a flash partition, the end of that partition; it may be zero if there is no space left after the first 2 MiB.</p>
+</section>
+<section id="qspi-max-size">
+<h3><code class="docutils literal notranslate"><span class="pre">qspi-max-size</span></code></h3>
+<p>( – bytes )</p>
+<p>Returns the largest value that <code class="docutils literal notranslate"><span class="pre">qspi-size</span></code> may return on any supported board. This is only defined on the RP2350, where <code class="docutils literal notranslate"><span class="pre">qspi-size</span></code> is not known at compile time.</p>
 </section>
 <section id="qspi-inited">
 <h3><code class="docutils literal notranslate"><span class="pre">qspi-inited?</span></code></h3>
