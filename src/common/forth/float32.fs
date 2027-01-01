@@ -156,7 +156,8 @@ begin-module float32
 
     \ Validate the exponent
     : validate-exponent { addr bytes -- success? }
-      bytes 0<= if false exit then
+      bytes 0< if false exit then
+      bytes 0= if true exit then
       addr c@ dup [char] + = swap [char] - = or if
         1 +to addr
         -1 +to bytes
@@ -179,7 +180,8 @@ begin-module float32
     \ Parse the exponent
     : parse-exponent { addr bytes -- exponent success? }
       false { exponent-sign }
-      bytes 0<= if 0 false exit then
+      bytes 0< if 0 false exit then
+      bytes 0= if 0 true exit then
       addr c@ dup [char] + = swap [char] - = or if
         addr c@ [char] - = to exponent-sign
         1 +to addr
