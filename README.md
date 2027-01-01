@@ -150,10 +150,13 @@ Prebuilt binaries are in `bin/<version>/<platform>/` in release tarballs. They a
 
 where \<type> is one of:
 
-* `full` (full functionality compiled in except for USB and swdcom support with a cornerstone* to enable resetting functionality back to "factory" settings)
-* `full_msc_only` (full functionality compiled in including USB Mass Storage Device class support but using the serial console rather than USB CDC console, and without swdcom support, with a cornerstone to enable resetting functionality back to "factory" settings)
-* `full_usb` (full functionality compiled in including both the USB CDC console and USB Mass Storage Device class support, and without swdcom support, with a cornerstone to enable resetting functionality back to "factory" settings)
-* `full_swdcom` (full functionality compiled in including swdcom support with a cornerstone* to enable resetting functionality back to "factory" settings)
+* `full` (full functionality compiled in except for USB and swdcom support with a cornerstone to enable resetting functionality back to "factory" settings)
+* `full_usb_console` (USB CDC, NCM, and MSC classes compiled and USB CDC console enabled initially, with a cornerstone to enable resetting functionality back to "factory" settings)
+* `full_usb_device` (USB CDC, NCM, and MSC classes compiled but not enabled out of the box, with a cornerstone to enable resetting functionality back to "factory" settings)
+* `full_usb_all` (USB CDC, NCM, and MSC classes compiled and enabled by default, with a cornerstone to enable resetting functionality back to "factory" settings)
+* `full_usb` (older USB CDC and MSC functionality compiled and enabled for `rp2040` platform only due to mini-dictionary size restrictions, with a cornerstone to enable resetting functionality back to "factory" settings)
+* `full_msc_only` (older USB functionality compiled and MSC enabled only for `rp2040` platform only due to mini-dictionary size restrictions, with a cornerstone to enable resetting functionality back to "factory" settings)
+* `full_swdcom` (full functionality compiled in including swdcom support with a cornerstone to enable resetting functionality back to "factory" settings)
 * `mini` (i.e. without fixed number, allocator, scheduler, or disassembler support, without swdcom support)
 * `mini_swdcom` (i.e. without fixed number, allocator, scheduler, or disassembler support, including swdcom support)
 
@@ -166,15 +169,16 @@ and where \<platform> is one of
 * `rp2040`
 * `rp2040_big`
 * `rp2350`
-* `rp2350_16mib`
 
-Note that for the `rp2040`, `rp2040_big`, `rp2350`, or `rp2350_16mib` platforms, to load code with the bootloader onto an RP2040-based or RP2350-based board one needs a `.uf2` file rather than a `.bin` file, unlike the other platforms, which will be located in the same location. Note that these files contain a boot block with a CRC32 checksum.
+Note that for the `rp2040`, `rp2040_big`, or `rp2350` platforms, to load code with the bootloader onto an RP2040-based or RP2350-based board one needs a `.uf2` file rather than a `.bin` file, unlike the other platforms, which will be located in the same location. Note that these files contain a boot block with a CRC32 checksum.
 
 The `rp2040` and `rp2040_big` platforms only differ, aside from there are no `mini` builds for `rp2040_big`, in that `rp2040` builds devote 960 KiB of space to the flash dictionary, 48 KiB of space to the flash dictionary index, and 1 MiB of space to block storage (but some of that space is not usable due to being used for metadata) while `rp2040_big` builds devote 1472 KiB of space to the flash dictionary, 60 KB of space to the flash dictionary index, and 512 KiB of space (with overhead) to block storage. `rp2040_big` is intended in particular for zeptoIP, due to the space taken up by the CYW43439 driver and zeptoIP. From this point on, all mentions of `rp2040` shall also encompass `rp2040_big`.
 
 The `rp2040_big_16mib` platform is the same as the `rp2040_big` platform except that block storage fills out a full 16 MiB flash chip, and thus is 14848 KiB in size. Note that this is not contained, excluding the kernel, in release tarballs for lack of hardware to build it with. However, if you have an RP2040 board with 16 MiB of flash you can build this platform if you so choose.
 
-The `rp2350` and `rp2350_16mib` platforms are functionally identical, as the size of the flash is detected on boot, so either can be used with any supported flash size. The lower 2 MiB are used for the zeptoforth kernel and flash dictionary, and the remaining space is used for block/FAT32 storage, i.e. 2 MiB with 4 MiB of flash and 14 MiB with 16 MiB of flash. If zeptoforth is run from a flash partition, e.g. with UF2 Loader, block/FAT32 storage is limited to that partition. If the flash size cannot be detected, 4 MiB is assumed. Note that there are no `mini` builds available for the `rp2350_16mib` platform, as `mini` builds do not support block/FAT32 storage.
+There previously was an `rp2350_16mib` platform independent of the `rp2350` platform. This platform has now been eliminated, as the `rp2350` platform now auto-detects flash size on boot.
+
+For the `rp2350` platform, the lower 2 MiB are used for the zeptoforth kernel and flash dictionary, and the remaining space is used for block/FAT32 storage, i.e. 2 MiB with 4 MiB of flash and 14 MiB with 16 MiB of flash. If zeptoforth is run from a flash partition, e.g. with UF2 Loader, block/FAT32 storage is limited to that partition. If the flash size cannot be detected, 4 MiB is assumed.
 
 For the RP2350 and the `rp2040_big` platforms there are also the setup files `setup_full_usb_device.fs` and `setup_full_usb_console.fs`, which are not built as release images. They build a USB device whose classes (CDC serial, Mass Storage, CDC-NCM networking) are selected at boot; see `docs/words/usb_device.md`.
 
@@ -188,7 +192,6 @@ There exist single-core platforms of zeptoforth for the RP2040 and RP2350, speci
 * `rp2040_1core_big`
 * `rp2040_1core_big_16mib`
 * `rp2350_1core`
-* `rp2350_1core_16mib`
 
 These are functionally equivalent to their counterparts without `1core` in their names except that in these zeptoforth only executes on core 0 and attempting to start a zeptoforth task on core 1 will result in `multicore::x-core-out-of-range` being raised.
 
@@ -308,7 +311,7 @@ to use the default version or:
 
     $ make VERSION=<version>
 
-This build a `obj/zeptoforth.<platform>.bin`, a `obj/zeptoforth.<platform>.ihex`, and a `obj/zeptoforth.<platform>.elf` file for each supported platform. Additionally a `obj/zeptoforth.rp2040.uf2` file will be built for the `rp2040` platform, a `obj/zeptoforth.rp2040_big.uf2` file will be built for the `rp2040_big` platform, a `obj/zeptoforth.rp2350.uf2` file will be built for the `rp2350` platform, and a `obj/zeptoforth.rp2350_16mib.uf2` file will be built for the `rp2350_16mib` platform. The `obj/zeptoforth.<platform>.elf` file is of use if one wishes to do source debugging with gdb of the zeptoforth kernel, otherwise disregard it.
+This build a `obj/zeptoforth.<platform>.bin`, a `obj/zeptoforth.<platform>.ihex`, and a `obj/zeptoforth.<platform>.elf` file for each supported platform. Additionally a `obj/zeptoforth.rp2040.uf2` file will be built for the `rp2040` platform, a `obj/zeptoforth.rp2040_big.uf2` file will be built for the `rp2040_big` platform, and a `obj/zeptoforth.rp2350.uf2` file will be built for the `rp2350` platform. The `obj/zeptoforth.<platform>.elf` file is of use if one wishes to do source debugging with gdb of the zeptoforth kernel, otherwise disregard it.
 
 ## Console Access
 
@@ -356,13 +359,9 @@ or, for an RP2040-based board for a "big" build:
 
     #include src/rp2040_big/forth/setup_<type>.fs
 
-or, for an RP2350-based board for a 4 MiB flash build:
+or, for an RP2350-based board:
 
     #include src/rp2350/forth/setup_<type>.fs
-
-or, for an RP2350-based board for a 16 MiB flash build:
-
-    @include src/rp2350_16mib/forth/setup_<type>.fs
 
 where \<type> is one of the types given above, with the meanings given above.
 
@@ -388,7 +387,7 @@ To build a complete image for zeptoforth, one uses `utils/make_image.sh` or, for
 
 In the case of an RP2040-based board one must then flash one's board with `bin/<version>/rp2040/zeptoforth_kernel-<version>.uf2`, for a normal build, or `bin/<version>/rp2040_big/zeptoforth_kernel-<version>.uf2`, for a big build, using the USB Mass Storage device, for which one either presses the BOOTSEL button while power cycling the board, or, if one already had zeptoforth installed, one enters `bootsel` at the console, after which one mounts the USB Mass Storage device.
 
-In the case of an RP2350-based board one must then flash one's board with `bin/<version>/rp2350/zeptoforth_kernel-<version>.uf2`, for a 4 MiB flash build, or `bin/<version>/rp2350_16mib/zeptoforth_kernel-<version>.uf2`, for a 16 MiB flash build, using the USB Mass Storage device, for which one either presses the BOOTSEL button while power cycling the board, or, if one already had zeptoforth installed, one enters `bootsel` at the console, after which one mounts the USB Mass Storage device.
+In the case of an RP2350-based board one must then flash one's board with `bin/<version>/rp2350/zeptoforth_kernel-<version>.uf2`, for which one either presses the BOOTSEL button while power cycling the board, or, if one already had zeptoforth installed, one enters `bootsel` at the console, after which one mounts the USB Mass Storage device.
 
 For STM based boards one executes:
 

@@ -1,7 +1,7 @@
 #!/bin/sh
 set -e
 
-# Copyright (c) 2023 Travis Bemann
+# Copyright (c) 2023-2027 Travis Bemann
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -21,15 +21,15 @@ set -e
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-VERSION=$1
-PLATFORM=$2
-PORT=$3
+VERSION="$1"
+PLATFORM="$2"
+PORT="$3"
 
 # Get the directory of this script
 # See: https://stackoverflow.com/a/20434740
 DIR="$( cd "$( dirname "$0" )" && pwd )"
 
-${DIR}/make_image.sh ${VERSION} ${PLATFORM} ${PORT} mini
-${DIR}/make_image.sh ${VERSION} ${PLATFORM} ${PORT} mini_swdcom 
-${DIR}/make_image.sh ${VERSION} ${PLATFORM} ${PORT} full
-${DIR}/make_image.sh ${VERSION} ${PLATFORM} ${PORT} full_swdcom
+"${DIR}/make_image.sh" "${VERSION}" "${PLATFORM}" "${PORT}" mini
+"${DIR}/make_image.sh" "${VERSION}" "${PLATFORM}" "${PORT}" mini_swdcom 
+"${DIR}/make_image.sh" "${VERSION}" "${PLATFORM}" "${PORT}" full
+"${DIR}/make_image.sh" "${VERSION}" "${PLATFORM}" "${PORT}" full_swdcom

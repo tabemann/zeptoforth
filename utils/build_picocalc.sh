@@ -98,7 +98,21 @@ else
 fi
 BAUD=115200
 
-if [ ${PLATFORM} = 'rp2040' ]; then
+if [ "${PLATFORM}" = 'rp2350_16mib' ]; then
+    echo *** The rp2350_16mib platform is obsolete!   ***
+    echo *** This is replaced by the rp2350 platform! ***
+    PLATFORM='rp2350'
+    sleep 3
+fi
+
+if [ "${PLATFORM}" = 'rp2350_1core_16mib' ]; then
+    echo *** The rp2350_1core_16mib platform is obsolete!   ***
+    echo *** This is replaced by the rp2350_1core platform! ***
+    PLATFORM='rp2350_1core'
+    sleep 3
+fi
+
+if [ "${PLATFORM}" = 'rp2040' ]; then
     utils/codeload3.sh -B ${BAUD} -p ${PORT} serial src/${PLATFORM}/forth/setup_full_msc_only.fs
 else
     utils/codeload3.sh -B ${BAUD} -p ${PORT} serial src/${PLATFORM}/forth/setup_full_usb_device.fs
@@ -110,7 +124,7 @@ if [ ${PLATFORM} != 'rp2040' ]; then
 fi
 echo "${CORE} constant select-picocalc-tasks-core" >> /tmp/picocalc/prefix.fs
 utils/codeload3.sh -B ${BAUD} -p ${PORT} serial /tmp/picocalc/prefix.fs
-if [ ${TEXT_ONLY} = 'text' ]; then
+if [ "${TEXT_ONLY}" = 'text' ]; then
     utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/common/st7365p_spi_text_${FONT}_font_all.fs
 else
     utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/common/st7365p_spi_8_${FONT}_font_all.fs
@@ -118,7 +132,7 @@ fi
 utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/rp_common/picocalc_bios.fs
 utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/rp_common/picocalc_sound.fs
 utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/rp_common/picocalc_term_common.fs
-if [ ${TEXT_ONLY} = 'text' ]; then
+if [ "${TEXT_ONLY}" = 'text' ]; then
     utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/rp_common/picocalc_term_text.fs
 else
     utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/rp_common/picocalc_term.fs
@@ -132,16 +146,16 @@ if [ ${PLATFORM} != 'rp2040' ]; then
 fi
 echo 'reboot' > /tmp/picocalc/suffix.fs
 utils/codeload3.sh -B ${BAUD} -p ${PORT} serial /tmp/picocalc/suffix.fs
-if [ ${BLOCKS_FAT32} = 'blocks_fat32' ]; then
+if [ "${BLOCKS_FAT32}" = 'blocks_fat32' ]; then
     utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/common/setup_blocks_fat32.fs
 fi
-if [ ${PICO_PLUS} = 'pico_plus' ]; then
+if [ "${PICO_PLUS}" = 'pico_plus' ]; then
     utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/rp2350/setup_pico_plus_2_psram_fat32.fs
 fi
 utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/rp_common/picocalc_fat32.fs
 echo 'compile-to-flash' > /tmp/picocalc/prefix.fs
 utils/codeload3.sh -B ${BAUD} -p ${PORT} serial /tmp/picocalc/prefix.fs
-if [ ${TEXT_ONLY} = 'text' ]; then
+if [ "${TEXT_ONLY}" = 'text' ]; then
     utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/rp_common/picocalc_screenshot_text.fs
 else
     utils/codeload3.sh -B ${BAUD} -p ${PORT} serial extra/rp_common/picocalc_screenshot.fs

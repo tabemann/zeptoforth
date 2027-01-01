@@ -64,7 +64,7 @@ $ utils/build_picocalc.sh <platform> <port> <font> [<graphical?> [<pico-plus?> [
 
 where:
 
-- `<platform>` is one of `rp2040`, `rp2040_big`, `rp2350`, or `rp2350_16mib`, matching the kernel you have installed on your PicoCalc.
+- `<platform>` is one of `rp2040`, `rp2040_big`, or `rp2350`, matching the kernel you have installed on your PicoCalc.
 - `<port>` is the tty device for the USB-C port on your PicoCalc connected internally to UART0 on the board in your PicoCalc.
 - `<font>` is one of '4x8', `5x8`, `5x8_v2`, `6x8`, `6x12`, or `7x8` for the font size in pixels; if you cannot choose `6x8` is recommended for best results unless you want a 64 character-wide display, where then `5x8_v2` is recommended.
 - `<graphical?>` is an optional argument that may have values of `graphical` or `text`, to select the graphical PicoCalc terminal emulator or the text-only PicoCalc terminal emulator, respectively; this defaults to `graphical`. The main purpose of this argument is if you wish to save RAM you may want to select the text-only PicoCalc terminal emulator as the graphical PicoCalc terminal emulator uses large quantities of RAM space for its framebuffer; this is particularly a concern on the RP2040 as the graphical PicoCalc terminal emulator leaves little RAM space for user applications on it.

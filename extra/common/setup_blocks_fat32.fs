@@ -1,4 +1,4 @@
-\ Copyright (c) 2024 Travis Bemann
+\ Copyright (c) 2024-2027 Travis Bemann
 \
 \ Permission is hereby granted, free of charge, to any person obtaining a copy
 \ of this software and associated documentation files (the "Software"), to deal
@@ -68,7 +68,11 @@ begin-module prepare-blocks-fat32
 end-module> import
 
 \ BE AWARE THAT THIS STEP CAN TAKE A LENGTHY AMOUNT OF TIME, ESPECIALLY WITH
-\ THE rp2350_16mib PLATFORM (E.G. WITH THE PIMORONI PICO PLUS 2)
+\ 16 MiB OF FLASH (E.G. WITH THE PIMORONI PICO PLUS 2).
+\
+\ ALSO BE AWARE THAT WHEN EXECUTING THIS STEP USING THE USB CDC CONSOLE THE
+\ CONSOLE MAY DISCONNECT AT THIS POINT WITH 16 MiB OF FLASH, RESULTING IN AN
+\ ERROR. IF THIS HAPPENS PLEASE REBOOT AND RELOAD THIS FILE.
 prepare
 
 compile-to-flash

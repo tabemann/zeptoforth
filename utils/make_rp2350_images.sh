@@ -1,7 +1,7 @@
 #!/bin/sh
 set -e
 
-# Copyright (c) 2024 Travis Bemann
+# Copyright (c) 2024-2027 Travis Bemann
 # Copyright (c) 2026 Yaroslav Salnikov
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -54,8 +54,12 @@ ${DIR}/make_uf2_image.sh ${VERSION} rp2350 ${PORT} full
 issue_bootsel ${PORT}
 
 flash_rp ${RP2350_KERNEL} ${BLOCK_DEVICE} ${FILESYSTEM}
-${DIR}/make_uf2_image.sh ${VERSION} rp2350 ${PORT} full_usb
+${DIR}/make_uf2_image.sh ${VERSION} rp2350 ${PORT} full_usb_console
 issue_bootsel ${PORT}
 
 flash_rp ${RP2350_KERNEL} ${BLOCK_DEVICE} ${FILESYSTEM}
-${DIR}/make_uf2_image.sh ${VERSION} rp2350 ${PORT} full_msc_only
+${DIR}/make_uf2_image.sh ${VERSION} rp2350 ${PORT} full_usb_device
+issue_bootsel ${PORT}
+
+flash_rp ${RP2350_KERNEL} ${BLOCK_DEVICE} ${FILESYSTEM}
+${DIR}/make_uf2_image.sh ${VERSION} rp2350 ${PORT} full_usb_all

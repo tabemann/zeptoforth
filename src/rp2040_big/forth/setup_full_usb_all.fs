@@ -1,4 +1,4 @@
-\ Copyright (c) 2021-2026 Travis Bemann
+\ Copyright (c) 2021-2027 Travis Bemann
 \ Copyright (c) 2024 Paul Koning
 \ Copyright (c) 2026 Yaroslav Salnikov
 \
@@ -68,20 +68,9 @@
 #include src/common/forth/simple_blocks_fat32.fs
 compile-to-flash
 
-\ The one choice that needs a build: the console lives on USB CDC.  The
-\ classes are all compiled and all on by default; which ones a boot
-\ actually offers is decided at boot, so changing the class mix needs no
-\ rebuild and no other setup file.  Compile a flag and reboot:
-\
-\   compile-to-flash
-\   false constant use-usb-ncm?
-\   commit-flash
-\   usb-core::usb-detach-reboot
-\
-\ usb-device::usb-classes reports what a boot selected.  CDC stays on
-\ whatever the flags say, because the console is on it.  See the header
-\ of src/rp_common/forth/usb_device.fs for the whole story.
+\ USB device, console on USB CDC.  CDC, MSC, and NCM are on by default.
 true  constant usb-console?
+true  constant usb-cdc?
 true  constant usb-msc?
 true  constant usb-ncm?
 #include src/rp_common/forth/usb_constants.fs
@@ -91,7 +80,7 @@ true  constant usb-ncm?
 #include src/rp_common/forth/usb_class_msc.fs
 #include src/rp_common/forth/usb_class_ncm.fs
 #include src/rp_common/forth/usb_device.fs
-#include src/rp_common/forth/usb.fs
+#include src/rp_common/forth/usb_classes.fs
 #include src/common/forth/save_minidict.fs
 
 \ Set a cornerstone to enable deleting everything compiled after this code

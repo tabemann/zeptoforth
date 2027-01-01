@@ -1,4 +1,4 @@
-# Copyright (c) 2019-2026 Travis Bemann
+# Copyright (c) 2019-2027 Travis Bemann
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
 # of this software and associated documentation files (the "Software"), to deal
@@ -33,7 +33,7 @@ export VERSION=1.17.3-dev
 
 KERNEL_INFO=src/common/kernel_info.s
 
-all: stm32f407 stm32f411 stm32l476 stm32f746 rp2040 rp2040_big rp2040_big_16mib rp2040_1core rp2040_1core_big rp2040_1core_big_16mib rp2350 rp2350_16mib rp2350_1core rp2350_1core_16mib
+all: stm32f407 stm32f411 stm32l476 stm32f746 rp2040 rp2040_big rp2040_big_16mib rp2040_1core rp2040_1core_big rp2040_1core_big_16mib rp2350 rp2350_1core
 
 install:
 	$(MAKE) -C src/stm32f407 install
@@ -47,9 +47,7 @@ install:
 	$(MAKE) -C src/rp2040_1core_big install
 	$(MAKE) -C src/rp2040_1core_big_16mib install
 	$(MAKE) -C src/rp2350 install
-	$(MAKE) -C src/rp2350_16mib install
 	$(MAKE) -C src/rp2350_1core install
-	$(MAKE) -C src/rp2350_1core_16mib install
 
 stm32f407:
 	$(MAKE) -C src/stm32f407
@@ -67,7 +65,6 @@ rp2040:
 	$(MAKE) -C src/rp2040
 
 # Opt-in dual-entry kernels. Never reuse objects from the normal build.
-.PHONY: rp2040_xip rp2040_big_xip
 rp2040_xip rp2040_big_xip:
 	$(MAKE) -C src/$(@:%_xip=%) -f ../rp2040/xip.mk ODIR="$(CURDIR)/obj/xip" DATE="$(if $(DATE),$(DATE),$(shell date -u +%F))"
 
@@ -89,16 +86,10 @@ rp2040_1core_big_16mib:
 rp2350:
 	$(MAKE) -C src/rp2350
 
-rp2350_16mib:
-	$(MAKE) -C src/rp2350_16mib
-
 rp2350_1core:
 	$(MAKE) -C src/rp2350_1core
 
-rp2350_1core_16mib:
-	$(MAKE) -C src/rp2350_1core_16mib
-
-.PHONY: all install stm32f407 stm32f411 stm32l746 stm32f746 rp2040 rp2040_big rp2040_big_16mib rp2040_1core rp2040_1core_big rp2040_1core_big_16mib rp2350 rp2350_16mib rp2350_1core rp2350_1core_16mib clean html epub
+.PHONY: all install stm32f407 stm32f411 stm32l746 stm32f746 rp2040 rp2040_big rp2040_big_16mib rp2040_1core rp2040_1core_big rp2040_1core_big_16mib rp2350 rp2350_1core rp2040_xip rp2040_big_xip clean html epub
 
 html:
 	cd docs ; sphinx-build -b html . ../html
@@ -118,7 +109,7 @@ clean:
 	$(MAKE) -C src/rp2040_1core_big clean
 	$(MAKE) -C src/rp2040_1core_big_16mib clean
 	$(MAKE) -C src/rp2350 clean
-	$(MAKE) -C src/rp2350_16mib clean
 	$(MAKE) -C src/rp2350_1core clean
-	$(MAKE) -C src/rp2350_1core_16mib clean
 	$(MAKE) -C src/common clean
+	$(MAKE) -C src/rp2040 -f ../rp2040/xip.mk clean ODIR="$(CURDIR)/obj/xip"
+	$(MAKE) -C src/rp2040_big -f ../rp2040/xip.mk clean ODIR="$(CURDIR)/obj/xip"

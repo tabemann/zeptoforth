@@ -67,8 +67,12 @@ ${DIR}/make_uf2_image.sh ${VERSION} rp2040_big ${PORT} full
 issue_bootsel ${PORT}
 
 flash_rp ${RP2040_BIG_KERNEL} ${BLOCK_DEVICE} ${FILESYSTEM}
-${DIR}/make_uf2_image.sh ${VERSION} rp2040_big ${PORT} full_usb
+${DIR}/make_uf2_image.sh ${VERSION} rp2040_big ${PORT} full_usb_console
 issue_bootsel ${PORT}
 
 flash_rp ${RP2040_BIG_KERNEL} ${BLOCK_DEVICE} ${FILESYSTEM}
-${DIR}/make_uf2_image.sh ${VERSION} rp2040_big ${PORT} full_msc_only
+${DIR}/make_uf2_image.sh ${VERSION} rp2040_big ${PORT} full_usb_device
+issue_bootsel ${PORT}
+
+flash_rp ${RP2040_BIG_KERNEL} ${BLOCK_DEVICE} ${FILESYSTEM}
+${DIR}/make_uf2_image.sh ${VERSION} rp2040_big ${PORT} full_usb_all
