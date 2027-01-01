@@ -199,6 +199,35 @@ These platforms specifically exist to enable running non-zeptoforth user applica
 
 Note that as these platforms are not anticipated to be used frequently, only the kernels for them are included with zeptoforth tarballs, and if the user wishes to use a non-kernel-only build for them it is up to them to build them from scratch.
 
+## Enabling CDC, MSC, and NCM USB Classes
+
+On RP2040 and RP2350 builds with USB compiled, with the exception of the `rp2040` platform, CDC, MSC, and NCM USB classes may be selected after the fact (this is the only way to get them with `full_usb_device` builds, where they are disabled by default) by issuing:
+
+```
+true usb-device::usb-console!
+true usb-device::usb-cdc!
+reboot
+```
+
+for USB CDC console support,
+
+```
+true usb-device::usb-msc!
+reboot
+```
+
+for USB Mass Storage Device support.
+
+
+```
+true usb-device::usb-ncm!
+reboot
+```
+
+for USB Network Control Model support (see `BUILDING_AND_USING_ZEPTOIP.md`).
+
+Note that for USB CDC console support, if `usb-device::usb-console!` is omitted or `false` is passed in the USB CDC console will be available, in that the user will be able to switch to it with `usb::usb-console`, but it will not be active on boot.
+
 ## Setting Up On-board FAT32 Filesystems
 
 On RP2040, RP2350, and STM32F746 DISCOVERY boards there is support for FAT32 filesystems in block storage in on-board Quad SPI flash. Note that FAT32 filesystems must be initialized prior to use.
@@ -209,7 +238,7 @@ Note that the general unsuitability of FAT32 for in-on board flash is tempered b
 
 ## Exposing Filesystems with USB Mass Storage Device Class
 
-If you have installed a `full_msc_only` or `full_usb` build, or one from `setup_full_usb_device.fs` or `setup_full_usb_console.fs` with the mass storage class selected, you can (except if you used a PicoCalc installer script, where the SD card is always selected as the block device to expose) select a block device to expose via the USB Mass Storage Device class. Unless you are using a PicoCalc, you must follow one of the sets of steps below before the USB Mass Storage Device class will become available.
+If you have installed a `full_usb_all`, `full_msc_only`, or `full_usb` build, or a `full_usb_console` or `full_usb_device` build` with the mass storage class selected, you can (except if you used a PicoCalc installer script, where the SD card is always selected as the block device to expose) select a block device to expose via the USB Mass Storage Device class. Unless you are using a PicoCalc, you must follow one of the sets of steps below before the USB Mass Storage Device class will become available.
 
 The simplest approach is to expose the block device that is already configured for be the default filesystem on boot. This can be done by compiling:
 

@@ -138,7 +138,7 @@ begin-module usb-device
   \ mini-dictionary.
   : find-flag ( addr bytes default -- flag )
     { default }
-    flash-latest find-all-dict ?dup if >xt execute else default then
+    flash-latest forth internal::find-dict ?dup if >xt execute else default then
   ;
 
   \ Compile a class flag to flash as a constant, whatever is being
@@ -157,13 +157,15 @@ begin-module usb-device
   ;
 
   \ Select or deselect a class from the next boot on
+  : usb-console! ( flag -- ) s" usb-console?" set-class-flag ;
   : usb-cdc! ( flag -- ) s" use-usb-cdc?" set-class-flag ;
   : usb-msc! ( flag -- ) s" use-usb-msc?" set-class-flag ;
   : usb-ncm! ( flag -- ) s" use-usb-ncm?" set-class-flag ;
 
   \ Read the class flags.  A USB console keeps CDC.
   : read-usb-class-flags ( -- )
-    s" use-usb-cdc?" usb-cdc? find-flag usb-console? or usb-cdc-enabled? !
+    s" use-usb-cdc?" usb-cdc? find-flag
+    s" usb-console?" false find-flag or usb-cdc-enabled? !
     s" use-usb-msc?" usb-msc? find-flag usb-msc-enabled? !
     s" use-usb-ncm?" usb-ncm? find-flag usb-ncm-enabled? !
   ;

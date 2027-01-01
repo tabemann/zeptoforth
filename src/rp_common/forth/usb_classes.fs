@@ -24,16 +24,6 @@
 \ It is usb.fs with the mass storage medium set through the class and the
 \ class modules imported.  usb.fs remains for usb_core_and_cdc.fs.
 
-0
-defined? usb-console? not [if]
-  ." 'usb-console?' constant must be defined" cr
-  1+
-[then]
-
-0> [if]
-  constant-not-defined
-[then]
-
 continue-module usb
 
   console import
@@ -188,7 +178,7 @@ continue-module usb
       \ the bus.
       usb-any-class? if usb-insert-device then
 
-      usb-console? if switch-to-usb-console then
+      s" usb-console?" false find-flag if switch-to-usb-console then
     ;
 
     \ Start the process of initializing USB
