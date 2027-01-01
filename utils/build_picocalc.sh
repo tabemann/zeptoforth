@@ -1,7 +1,7 @@
 #!/bin/sh
 set -e
 
-# Copyright (c) 2025-2026 Travis Bemann
+# Copyright (c) 2025-2027 Travis Bemann
 # Copyright (c) 2026 Yaroslav Salnikov
 #
 # Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -72,7 +72,7 @@ if [ "$#" -ge 5 ]; then
 else
     PICO_PLUS='not_pico_plus'
 fi
-if [ "$#" -eq 6 ]; then
+if [ "$#" -ge 6 ]; then
     if [ "$6" = 'core_0' ]; then
         CORE=0
     elif [ "$6" = 'core_1' ]; then

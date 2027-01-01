@@ -87,7 +87,7 @@ if [ "$#" -ge 8 ]; then
 else
     PICO_PLUS='not_pico_plus'
 fi
-if [ "$#" -eq 9 ]; then
+if [ "$#" -ge 9 ]; then
     if [ "$9" = 'core_0' ]; then
         CORE=0
     elif [ "$9" = 'core_1' ]; then
@@ -100,9 +100,9 @@ else
     CORE=0
 fi
 if [ "$#" -eq 10 ]; then
-    if [ "$10" = 'no_blocks_fat32' ]; then
+    if [ "${10}" = 'no_blocks_fat32' ]; then
         BLOCKS_FAT32='no_blocks_fat32'
-    elif [ "$10" = 'blocks_fat32' ]; then
+    elif [ "${10}" = 'blocks_fat32' ]; then
         BLOCKS_FAT32='blocks_fat32'
     else
         usage
