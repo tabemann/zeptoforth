@@ -172,8 +172,11 @@ begin-module fat32-tools
       ?raise
     ;
 
-    \ Width of a directory listing line
-    80 constant list-width
+    \ Default width of a directory listing line
+    80 constant default-list-width
+
+    \ Current width of a directory listing line
+    : list-width ( -- chars ) term-cols @ default-list-width min ;
 
     \ Width of the file size column of a directory listing
     10 constant list-size-width
@@ -183,7 +186,9 @@ begin-module fat32-tools
 
     \ Width of the name column of a directory listing, including the / which
     \ follows a directory name
-    list-width list-size-width - list-time-width - 2 - constant list-name-width
+    : list-name-width ( -- chars )
+      list-width list-size-width - list-time-width - 2 -
+    ;
 
     \ Number of months for which a modification time is listed with its time
     \ of day rather than its year
@@ -253,7 +258,7 @@ begin-module fat32-tools
 
     \ Type the header of a directory listing
     : list-header. ( -- )
-      cr ." filename" [ list-name-width 8 - ] literal spaces
+      cr ." filename" list-name-width 8 - spaces
       ."   file size modified"
       cr list-name-width dashes. space list-size-width dashes.
       space list-time-width dashes.
