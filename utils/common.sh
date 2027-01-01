@@ -130,7 +130,8 @@ screen_download() (
   sed '$d' inter.1 > inter
   sed 's/:00000001FF clone_end/:00000001FF/' inter > inter.1
   mv inter.1 ${TARGET}.ihex
-  arm-none-eabi-objcopy -I ihex -O binary ${TARGET}.ihex ${TARGET}.bin
+  # The dump omits erased ($FF) lines, so gaps must be filled with $FF, not $00
+  arm-none-eabi-objcopy --gap-fill 0xFF -I ihex -O binary ${TARGET}.ihex ${TARGET}.bin
   rm screenlog.0
   rm inter
 )

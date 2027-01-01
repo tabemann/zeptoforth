@@ -117,7 +117,7 @@ begin-module blk
       dup blk-lock init-lock
       false over write-through !
       true over blk-protect-block-zero !
-      block-internal::sector-count 1- block-internal::sector-block-count *
+      block-internal::sector-count 1- 0 max block-internal::sector-block-count *
       block-size sector-size / * over max-block-count !
       clear-blocks
     ; define new

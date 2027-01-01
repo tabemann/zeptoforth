@@ -32,6 +32,7 @@
         .equ XIP_CTRL_EN_SECURE, 0x00000001
         
 	.equ XIP_QMI_BASE, 0x400D0000
+	.equ XIP_QMI_ATRANS0_OFFSET, 0x34
 
         .equ TIMER_BASE, 0x400B0000
         .equ TIMERAWL, TIMER_BASE + 0x28
@@ -201,6 +202,7 @@
         .equ CMD_ENABLE_RESET, 0x66
         .equ CMD_RESET, 0x99
 	.equ CMD_READ_UUID, 0x4B
+	.equ CMD_READ_JEDEC_ID, 0x9F
 
 	@ QSPI Enable state
 	.equ QSPI_ENABLE_STATE, 0x02
@@ -220,6 +222,13 @@
 	.equ PADS_QSPI_GPIO_QSPI_SD2_OFFSET, 0x10
 	.equ PADS_QSPI_GPIO_QSPI_SD3_OFFSET, 0x14
 	.equ PADS_QSPI_GPIO_QSPI_SD0_SCHMITT_BITS, 0x02
+
+	@ Range of supported JEDEC flash capacity codes (log2 of the size in bytes)
+	.equ MIN_FLASH_CAPACITY_CODE, 0x15 @ 2 MiB
+	.equ MAX_FLASH_CAPACITY_CODE, 0x18 @ 16 MiB, all that the XIP window maps
+
+	@ Flash size assumed if the capacity code is not recognized
+	.equ DEFAULT_FLASH_CHIP_SIZE, 0x400000
 
 	@ QSPI page size
 	.equ QSPI_PAGE_SIZE, 256
@@ -287,6 +296,15 @@ _init_flash:
 
         push_tos
 	movs tos, r0
+
+	@ The UF2 coda holds a byte count. Only flash_dict_end is an XIP address.
+	push { r0 }
+	ldr r0, =(XIP_QMI_BASE + XIP_QMI_ATRANS0_OFFSET)
+	ldr r0, [r0]
+	ubfx r0, r0, #0, #12
+	lsls r0, #12
+	adds tos, tos, r0
+	rsb r0, r0, #flash_start
         push_tos
 
 @        push_tos
@@ -298,8 +316,10 @@ _init_flash:
 @        push_tos
 @        bl _h_8
 
-        ldr tos, =flash_dict_end - flash_start
-	bl _erase_range
+		ldr tos, =flash_dict_end
+		subs tos, tos, r0
+		pop { r0 }
+		bl _erase_range
 
         cpsie i
         bl _release_core
@@ -372,6 +392,36 @@ _reset_flash:
 	bmi 2b
         
         bl _force_flash_cs_high
+
+	@ Get the flash size from the JEDEC ID; this is the manufacturer, the
+	@ memory type, and log2 of the capacity in bytes
+	bl _force_flash_cs_low
+	ldr r0, =XIP_QMI_BASE
+	movs r1, #CMD_READ_JEDEC_ID
+	movs r3, #4
+3:	str r1, [r0, #QMI_DIRECT_TX_OFFSET]
+	push {r3}
+	bl _wait_qmi_busy
+	pop {r3}
+	ldr r0, =XIP_QMI_BASE
+	ldr r2, [r0, #QMI_DIRECT_RX_OFFSET]
+	movs r1, #0
+	subs r3, #1
+	bne 3b
+	push {r2}
+	bl _force_flash_cs_high
+	pop {r2}
+	uxtb r2, r2
+	ldr r1, =DEFAULT_FLASH_CHIP_SIZE
+	cmp r2, #MIN_FLASH_CAPACITY_CODE
+	blo 4f
+	cmp r2, #MAX_FLASH_CAPACITY_CODE
+	bhi 4f
+	movs r1, #1
+	lsls r1, r2
+4:	ldr r0, =flash_chip_size
+	str r1, [r0]
+
 	bl _enable_flush_xip_cache
 	bl _enter_xip
 	cpsie i
@@ -736,7 +786,14 @@ _erase_qspi_sector:
 	dsb
 	isb
 	bl _exit_xip
-	ldr r0, =flash_start
+
+	@ calculate start of partition offset in flash
+	ldr r0, =(XIP_QMI_BASE + XIP_QMI_ATRANS0_OFFSET)
+	ldr r0, [r0]
+	ubfx r0, r0, #0, #12
+	lsls r0, #12
+	rsb r0, r0, #flash_start
+
 	subs tos, r0
 	ldr r0, =0xFFFF
 	bics tos, r0
@@ -759,7 +816,14 @@ _erase_qspi_4k_sector:
 	dsb
 	isb
 	bl _exit_xip
-	ldr r0, =flash_start
+
+	@ calculate start of partition offset in flash
+	ldr r0, =(XIP_QMI_BASE + XIP_QMI_ATRANS0_OFFSET)
+	ldr r0, [r0]
+	ubfx r0, r0, #0, #12
+	lsls r0, #12
+	rsb r0, r0, #flash_start
+	
 	subs tos, r0
 	ldr r0, =0xFFF
 	bics tos, r0
@@ -794,7 +858,23 @@ _erase_range:
 	ldr r2, =0xFFFF
 	tst r1, r2
 	bne 3f
-        ldr r2, =flash_dict_main_end - flash_start
+	@ Alignment alone does not guarantee that the whole erase fits.
+	subs r2, r0, r1
+	cmp r2, #65536
+	blo 3f
+
+	@ calculate start of partition offset in flash
+	push { r0 }
+	ldr r0, =(XIP_QMI_BASE + XIP_QMI_ATRANS0_OFFSET)
+	ldr r0, [r0]
+	ubfx r0, r0, #0, #12
+	lsls r0, #12
+	rsb r0, r0, #flash_start
+	
+		ldr r2, =flash_dict_main_end
+		subs r2, r2, r0
+		pop { r0 }
+
         cmp r1, r2
         bhs 3f
 	push_tos
@@ -810,6 +890,9 @@ _erase_range:
 3:	ldr r2, =0x7FFF
 	tst r1, r2
 	bne 4f
+	subs r2, r0, r1
+	cmp r2, #32768
+	blo 4f
 	push_tos
 	movs tos, r1
 	push_tos
@@ -843,10 +926,17 @@ _erase_range:
 	define_internal_word "erase-after", visible_flag
 _erase_after:
 	push {lr}
-	ldr r0, =flash_start
+	@ calculate start of partition offset in flash
+	ldr r0, =(XIP_QMI_BASE + XIP_QMI_ATRANS0_OFFSET)
+	ldr r0, [r0]
+	ubfx r0, r0, #0, #12
+	lsls r0, #12
+	rsb r0, r0, #flash_start
+
 	subs tos, r0
         push_tos
-        ldr tos, =flash_main_end - flash_start
+        ldr tos, =flash_main_end
+		subs tos, tos, r0
 	bl _erase_range
         ldr r0, =reboot_hook
         ldr r1, =_do_nothing
@@ -860,10 +950,18 @@ _erase_after:
 	define_internal_word "erase-dict-after", visible_flag
 _erase_dict_after:
 	push {lr}
-	ldr r0, =flash_start
+
+	@ calculate start of partition offset in flash
+	ldr r0, =(XIP_QMI_BASE + XIP_QMI_ATRANS0_OFFSET)
+	ldr r0, [r0]
+	ubfx r0, r0, #0, #12
+	lsls r0, #12
+	rsb r0, r0, #flash_start
+
 	subs tos, r0
         push_tos
-        ldr tos, =flash_main_end - flash_start
+        ldr tos, =flash_main_end
+		subs tos, tos, r0
 	bl _erase_range
         ldr r0, =reboot_hook
         ldr r1, =_do_nothing
@@ -951,7 +1049,14 @@ _init_flash_write:
 	bl _exit_xip
 	bl _enable_flash_cmd
 	bl _enable_flash_write
-	ldr r1, =flash_start
+	
+	@ calculate start of partition offset in flash
+	ldr r1, =(XIP_QMI_BASE + XIP_QMI_ATRANS0_OFFSET)
+	ldr r1, [r1]
+	ubfx r1, r1, #0, #12
+	lsls r1, #12
+	rsb r1, r1, #flash_start
+
 	subs tos, r1
 	push_tos
 	ldr tos, =CMD_PAGE_PROGRAM
@@ -1029,7 +1134,14 @@ _store_mass_qspi:
 	bl _enable_flash_cmd
 	movs r0, tos
 	pull_tos
-	ldr r1, =flash_start
+
+	@ calculate start of partition offset in flash
+	ldr r1, =(XIP_QMI_BASE + XIP_QMI_ATRANS0_OFFSET)
+	ldr r1, [r1]
+	ubfx r1, r1, #0, #12
+	lsls r1, #12
+	rsb r1, r1, #flash_start
+
 	subs r0, r1
 	movs r1, tos
 	pull_tos
@@ -1356,6 +1468,15 @@ _get_flash_buffer_value_4:
         ldr tos, [tos]
         bx lr
         end_inlined
+
+	@ Get the size of the flash chip in bytes, detected on boot
+	define_internal_word "flash-chip-size", visible_flag
+_flash_chip_size:
+	push_tos
+	ldr r0, =flash_chip_size
+	ldr tos, [r0]
+	bx lr
+	end_inlined
 
         @ Get the Pico unique ID
 	define_word "unique-id", visible_flag
