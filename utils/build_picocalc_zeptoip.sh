@@ -114,15 +114,15 @@ fi
 BAUD=115200
 
 if [ "${PLATFORM}" = 'rp2350_16mib' ]; then
-    echo *** The rp2350_16mib platform is obsolete!   ***
-    echo *** This is replaced by the rp2350 platform! ***
+    echo '*** The rp2350_16mib platform is obsolete!   ***'
+    echo '*** This is replaced by the rp2350 platform! ***'
     PLATFORM='rp2350'
     sleep 3
 fi
 
 if [ "${PLATFORM}" = 'rp2350_1core_16mib' ]; then
-    echo *** The rp2350_1core_16mib platform is obsolete!   ***
-    echo *** This is replaced by the rp2350_1core platform! ***
+    echo '*** The rp2350_1core_16mib platform is obsolete!   ***'
+    echo '*** This is replaced by the rp2350_1core platform! ***'
     PLATFORM='rp2350_1core'
     sleep 3
 fi
